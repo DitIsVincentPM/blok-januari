@@ -1,0 +1,98 @@
+[
+ {
+  "type": "mc",
+  "q": "EF meldt `The dependent side could not be determined`. Wat pas je aan?",
+  "options": [
+   "`HasForeignKey<T>` toevoegen aan de een-op-een-relatie",
+   "`SaveChanges()` toevoegen in de seeder",
+   "De klasse registreren in `Program.cs`",
+   "`ThenInclude` toevoegen aan de query"
+  ],
+  "answer": [
+   0
+  ],
+  "why": "Bij een-op-een moet je zeggen welke klasse de FK krijgt. De andere oplossingen horen bij andere problemen."
+ },
+ {
+  "type": "mc",
+  "q": "Een webpagina geeft `Unable to resolve service for type 'IManager'`. Waar zoek je?",
+  "options": [
+   "In `Program.cs`, bij `builder.Services.AddScoped<IManager, Manager>()`",
+   "In `_ViewImports.cshtml`, bij `@addTagHelper`",
+   "In `OnModelCreating`, bij `HasOne`",
+   "In `launchSettings.json`, bij `applicationUrl`"
+  ],
+  "answer": [
+   0
+  ],
+  "why": "De controller vraagt een `IManager` in zijn constructor. De dependency injection moet weten welke klasse daarbij hoort."
+ },
+ {
+  "type": "mc",
+  "q": "De compiler kent `Include` niet op `_context.Books`. Wat ontbreekt?",
+  "options": [
+   "`using Microsoft.EntityFrameworkCore;`",
+   "`using System.Linq;`",
+   "`using System.ComponentModel.DataAnnotations;`",
+   "Een `ICollection` in de klasse `Book`"
+  ],
+  "answer": [
+   0
+  ],
+  "why": "`Include` is een extension method van Entity Framework. `System.Linq` is er al door implicit usings."
+ },
+ {
+  "type": "mc",
+  "q": "De seeder stopt met `NOT NULL constraint failed: DeliveryVans.ShopId`. Wat is er aan de hand?",
+  "options": [
+   "Een bestelwagen heeft geen winkel gekregen voor `SaveChanges`",
+   "Twee bestelwagens hebben dezelfde winkel",
+   "De tabel DeliveryVans bestaat niet",
+   "De winkel heeft geen naam"
+  ],
+  "answer": [
+   0
+  ],
+  "why": "De verplichte FK is leeg. Twee wagens voor één winkel zou een UNIQUE-fout geven."
+ },
+ {
+  "type": "fill",
+  "q": "Je krijgt 405 op `DELETE /api/garages`. Bestaat de URL wel of niet voor een andere HTTP-methode? Antwoord met wel of niet.",
+  "accept": [
+   "wel",
+   "ja, wel"
+  ],
+  "why": "405 Method Not Allowed: de URL bestaat, maar niet met deze methode. Bestond ze helemaal niet, dan kreeg je 404."
+ },
+ {
+  "type": "fill",
+  "q": "Welke sneltoets (standaard in Rider) hernoemt een methode ook in de interface en bij alle aanroepen?",
+  "accept": [
+   "Shift+F6",
+   "Shift F6",
+   "Shift + F6"
+  ],
+  "why": "Handig bij de N-Layer-vraag: `AddBike` in de repository wordt overal `CreateBike`."
+ },
+ {
+  "type": "open",
+  "q": "Tijdsoefening, 12 minuten. Neem de naslag en pas het patroon \"Een functie door alle lagen\" aan: haal alle `Employee`-objecten op met een optionele `department` (exact) en een optioneel maximum `age` (telt mee). Schrijf repository, interfaces en manager.",
+  "model": "```csharp\n// IRepository\nIEnumerable<Employee> ReadEmployeesBy(string department, int? maximumAge);\n\n// Repository\npublic IEnumerable<Employee> ReadEmployeesBy(string department, int? maximumAge)\n{\n    IQueryable<Employee> query = _context.Employees;\n    if (!string.IsNullOrEmpty(department))\n    {\n        query = query.Where(employee => employee.Department == department);\n    }\n    if (maximumAge.HasValue)\n    {\n        query = query.Where(employee => employee.Age <= maximumAge.Value);\n    }\n    return query.ToList();\n}\n\n// IManager\nIEnumerable<Employee> GetEmployeesBy(string department, int? maximumAge);\n\n// Manager\npublic IEnumerable<Employee> GetEmployeesBy(string department, int? maximumAge)\n{\n    return _repository.ReadEmployeesBy(department, maximumAge);\n}\n```",
+  "points": [
+   "Binnen 12 minuten klaar",
+   "Alle namen vervangen, geen `Book` meer",
+   "`<=` voor het maximum",
+   "Read in de DAL, Get in de BL"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "Doe de proef: zet je wifi uit en controleer of je alles hebt voor een openboekexamen zonder netwerk. Noteer wat je naloopt.",
+  "model": "- `PracticeExam1.sln` bouwt en de tests draaien zonder internet, dus de NuGet-packages staan lokaal.\n- De naslag en je cursusmateriaal openen offline.\n- Je eigen projectcode staat op de laptop, niet enkel op GitLab.\n- Rider start zonder melding over de licentie.\n- Er draait lokaal niets dat met een LLM te maken heeft, ook geen plugin in je IDE.",
+  "points": [
+   "Bouwen en testen geprobeerd met wifi uit",
+   "Materiaal lokaal beschikbaar",
+   "AI-plugins uitgeschakeld"
+  ]
+ }
+]

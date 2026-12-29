@@ -1,0 +1,21 @@
+// Klikt de quizflow na: fout antwoord, herhaling, proefexamen, voortgang na herladen, zoeken. `node flow.mjs`
+process.env.PLAYWRIGHT_BROWSERS_PATH = new URL('./tmp/pw', import.meta.url).pathname.slice(1); process.env.PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS = '1'
+import assert from 'node:assert/strict'; import { pathToFileURL } from 'node:url'; const { chromium } = await import('playwright')
+const b = await chromium.launch(), p = await b.newPage(), errs = []; p.on('pageerror', e => errs.push(e.message)); p.setDefaultTimeout(5000); p.setDefaultNavigationTimeout(25000)
+const go = async h => { await p.goto(pathToFileURL('site/index.html').href + h); await p.reload() }
+const t0 = Date.now(); await go('#/'); console.log('laden x2:', Date.now() - t0, 'ms'); const s = await p.evaluate(() => { const s = window.DATA.find(x => x.lessons.some(l => l.q.some(q => q.type === 'mc'))), l = s.lessons.find(l => l.q.some(q => q.type === 'mc')); return { s:s.id, l:l.id, i:l.q.findIndex(q => q.type === 'mc') } })
+await go(`#/q/${s.s}/${s.l}`); for (let i = 0; i < s.i; i++) await p.click('#skip')
+await p.click('form button.main'); assert.equal(await p.textContent('#r h3'), 'Niet juist')
+assert.ok(await p.locator('.opt.good').count() >= 1); await p.click('#b button')
+await go('#/'); assert.match(await p.textContent(`[data-s=${s.s}].exam`), /1 fout herhalen/)
+await go(`#/q/${s.s}/fout`); const good = await p.evaluate(() => { const q = window.DATA.flatMap(s => s.lessons.flatMap(l => l.q)).find(q => P.q[q.id] === 0); return q.answer })
+for (const v of good) await p.check(`input[value="${v}"]`); await p.click('form button.main'); assert.equal(await p.textContent('#r h3'), 'Juist')
+await go('#/'); assert.doesNotMatch(await p.textContent(`[data-s=${s.s}].exam`), /herhalen/)
+await go(`#/q/${s.s}/examen`); assert.match(await p.textContent('#clock'), /\d+:\d\d/)
+for (let i = 0; i < 60 && await p.locator('form').count(); i++) await p.click('form button.main')
+assert.match(await p.textContent('.score'), /\d+ \/ \d+/)
+await go(`#/l/${s.s}/${s.l}`); await p.click('#done'); await go('#/'); assert.match(await p.textContent(`[data-s=${s.s}].exam`), /1 van \d+ lessen gelezen/)
+await p.fill('#find', 'de'); await p.press('#find', 'Enter'); await p.waitForFunction(() => /lessen met/.test(document.querySelector('h1').textContent))
+await go('#/q/se/60-oefenexamen-1'); await p.click('summary'); assert.ok(await p.getByText('verhuurt fietsen vanuit meerdere vestigingen').isVisible())
+assert.ok(await p.evaluate(() => { const s = window.DATA.find(x => x.id === 'se'); return mixQ(s).length < allQ(s).length }))
+assert.deepEqual(errs, []); console.log('flow ok'); await b.close(); process.exit(0)

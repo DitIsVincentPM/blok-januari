@@ -1,0 +1,150 @@
+[
+ {
+  "type": "open",
+  "q": "**Oefening H3.1 apachetest.** Schrijf `httpdtest.sh`, dat een webserver test met `ab -n 100 -kc 10 ${url}` (de url moet voor `ab` eindigen op een slash).\na) Bestaat `ab` niet: \"Het programma ab is nodig. Installeren kan met sudo dnf install httpd-tools\" en exit code 1.\nb) Geen url meegegeven: gebruik 127.0.0.1. Usage: `./httpdtest [url]`.\nc) Test met `curl` of de url bereikbaar is. Zo niet: \"De url is niet bereikbaar\" en exit code 2.",
+  "model": "```bash\n#!/bin/bash\n# Functie:    Benchmark test voor een apache webserver\n# Naam:       httpdtest.sh\n# Argumenten: $1 url (optioneel, default 127.0.0.1)\n# Requires:   ab (pakket httpd-tools), curl\n# Exit:       1 = programma ontbreekt, 2 = url niet bereikbaar\n\nerror_ab=\"Het programma ab is nodig. Installeren kan met sudo dnf install httpd-tools\"\nerror_url=\"De url is niet bereikbaar\"\n\nif [ \"$1\" = \"--help\" ]; then\n  echo \"Usage: ./$(basename \"$0\") [url]\"\n  exit 0\nfi\n\ncommand -v ab >/dev/null 2>&1 || { echo \"$error_ab\" >&2; exit 1; }\n\nif [ -n \"$1\" ]\n  then\n    url=\"$1\"\n  else\n    url=\"127.0.0.1\"\nfi\n\ncurl -o /dev/null --silent --head --connect-timeout 1 \"$url\"\nif [ $? -ne 0 ]; then\n  echo \"$error_url\" >&2\n  exit 2\nfi\n\n# ab wil een slash op het einde: haal een bestaande weg, zet er een bij\nurl=\"${url%/}/\"\nab -n 100 -kc 10 \"$url\"\n```\n`${url%/}/` knipt een slash op het einde weg als die er staat en zet er een bij. Zo eindigt de url altijd op precies 1 slash.",
+  "points": [
+   "Controle op `ab` met exit 1, voor de rest",
+   "Default url zonder foutmelding",
+   "`curl` getest via `$?` (of `if ! curl ...`), exit 2",
+   "Url eindigt op een slash",
+   "Fouten naar kanaal 2"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "**Oefening H3.2 Grote bestanden.** Schrijf `findbig.sh` volgens de best practices, rond dit commando:\n```bash\nfind $path -type f -size \"+${size}M\" -exec stat -c '%s %n' {} \\;\n```\n`$1` is het pad (default `/`), `$2` de grootte in MB (default 10). `--help` toont enkel de help. `--version` toont enkel `findbig.sh version 0.1`. Ontbrekende argumenten geven geen fout.",
+  "model": "```bash\n#!/bin/bash\n# Functie:    Zoekt grote bestanden\n# Naam:       findbig.sh\n# Argumenten: $1 pad (default /), $2 grootte in MB (default 10)\n# Exit:       1 = foute argumenten\n\nversie=\"0.1\"\n\nif [ \"$1\" = \"--help\" ]; then\n  echo \"Usage: ./$(basename \"$0\") [pad] [grootte in MB]\"\n  echo \"       ./$(basename \"$0\") --help | --version\"\n  echo \"Ex.:   ./$(basename \"$0\") /home 50\"\n  exit 0\nelif [ \"$1\" = \"--version\" ]; then\n  echo \"$(basename \"$0\") version $versie\"\n  exit 0\nfi\n\npath=\"${1:-/}\"\nsize=\"${2:-10}\"\n\nif ! [ -d \"$path\" ]; then\n  echo \"Fout in $(basename \"$0\"): $path is geen directory\" >&2\n  exit 1\nfi\nif ! [ \"$size\" -ge 0 ] 2>/dev/null; then\n  echo \"Fout in $(basename \"$0\"): $size is geen geheel getal\" >&2\n  exit 1\nfi\n\nfind \"$path\" -type f -size \"+${size}M\" -exec stat -c '%s %n' {} \\;\n```\n`${1:-/}` neemt `/` als `$1` leeg is (H5). Met een gewone `if [ -z \"$1\" ]; then path=\"/\"; else path=\"$1\"; fi` is het even juist. `-exec ... {} \\;` voert `stat` uit voor elk gevonden bestand: `%s` is de grootte in bytes, `%n` de naam.",
+  "points": [
+   "`if`/`elif` voor `--help` en `--version`, telkens met `exit`",
+   "Defaults voor beide argumenten",
+   "Pad en grootte gecontroleerd",
+   "`{} \\;` op het einde van `-exec`"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "**Oefening H3.3 Systeemprogramma's.** Schrijf `cmdline.sh`, dat programma's toont die vanuit sbin zijn opgestart.\na) Doorloop `$(ls /proc/*/cmdline)` met een `for`-lus.\nb) Kijk na of de inhoud niet leeg is.\nc) Toon enkel de lijnen met \"sbin\".\nd) Kijk eerst na of het bestand nog bestaat.\n\nHint: bestanden in `/proc` zijn 0 bytes groot. Uitvoer: `/proc/1188/cmdline: /usr/sbin/cupsd-F`",
+  "model": "```bash\n#!/bin/bash\n# Functie: Toont de programma's die vanuit sbin zijn opgestart\n# Naam:    cmdline.sh\n\nif [ \"$1\" = \"--help\" ]; then\n  echo \"Usage: ./$(basename \"$0\")\"\n  exit 0\nfi\n\nfor bestand in $(ls /proc/*/cmdline)\ndo\n  # Het proces kan intussen gestopt zijn\n  if [ -f \"$bestand\" ]; then\n    # Argumenten zijn gescheiden door een nulkarakter: die halen we weg\n    inhoud=$(tr -d '\\0' 2>/dev/null < \"$bestand\")\n    if [ -n \"$inhoud\" ]; then\n      echo \"$bestand: $inhoud\" | grep \"sbin\"\n    fi\n  fi\ndone\nexit 0\n```\n- `-s` werkt hier niet: volgens het bestandssysteem is elk bestand 0 bytes. Daarom lees je de inhoud in een variabele en test je met `-n`.\n- Een proces kan stoppen tussen de `ls` en het lezen. Vandaar `-f`, en `2>/dev/null` voor de `<`, zodat ook een fout bij het openen verdwijnt.\n- De argumenten in `cmdline` zijn gescheiden door een nulkarakter. `tr -d '\\0'` haalt het weg, wat `cupsd-F` geeft zoals in de opgave. Met `tr '\\0' ' '` staat er een spatie.",
+  "points": [
+   "`-f` voor het lezen",
+   "Inhoud getest met `-n`, niet met `-s` op het bestand",
+   "Pad en inhoud samen getoond",
+   "Filter op `sbin`"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "**Oefening H3.4 Backup.** Schrijf `backup.sh`:\na) Bundel alle recent gewijzigde sh-bestanden in de subdirectories van `/home` in `Backup_2026_12_4_10_44.tar.gz` (datum en uur van nu).\nb) Een eerste argument vervangt `/home`.\nc) Bestaat die directory niet: \"Opstarten met een directory als eerste argument: bv. sudo ./backup.sh /home\".\nd) STDERR gaat naar `errorlog=\"/var/log/error_$(basename $0).log\"`.\ne) STDOUT gaat naar `backuplog=\"/var/log/backup_$(basename $0).log\"`.\nf) Geen root: \"Opstarten als root gebruiker: bv. sudo ./backup.sh\".",
+  "model": "```bash\n#!/bin/bash\n# Functie:    Backup van alle recent gewijzigde sh bestanden\n# Naam:       backup.sh\n# Argumenten: $1 directory (optioneel, default /home)\n# Requires:   tar, gzip\n# Exit:       1 = geen root, 2 = geen directory, 3 = backup mislukt\n\nbackupdir=\"${1:-/home}\"\nerrorlog=\"/var/log/error_$(basename \"$0\").log\"\nbackuplog=\"/var/log/backup_$(basename \"$0\").log\"\n\nif [ \"$(id -u)\" != \"0\" ]; then\n  echo \"Opstarten als root gebruiker: bv. sudo ./$(basename \"$0\")\" >&2\n  exit 1\nfi\n\nif ! [ -d \"$backupdir\" ]; then\n  echo \"Opstarten met een directory als eerste argument: bv. sudo ./$(basename \"$0\") /home\" >&2\n  exit 2\nfi\n\nbackupfile=\"${backupdir}/Backup_$(date +'%Y_%m_%d_%H_%M').tar\"\n\n# -mtime -5: minder dan 5 dagen geleden gewijzigd\n# tar -r: voeg toe aan het archief, -P: bewaar het volledige pad\nfind \"$backupdir\" -type f -mtime -5 -iname \"*.sh\" \\\n  -exec tar -rPvf \"$backupfile\" {} \\; >> \"$backuplog\" 2>> \"$errorlog\"\n\nif ! gzip \"$backupfile\" 2>> \"$errorlog\"; then\n  echo \"$(basename \"$0\"): backup mislukt, zie $errorlog\" >&2\n  exit 3\nfi\n```\n- `find ... -exec tar -r` voegt elk bestand toe aan 1 archief. Dat kan niet in een gecomprimeerd archief, dus `gzip` komt pas op het einde.\n- \"Recent\" is hier 5 dagen (`-mtime -5`), zoals in de oplossing van de docent (`backuptar.sh`).\n- Rootcontrole eerst: enkel root mag in `/var/log` schrijven.\n- Is er geen enkel recent bestand, dan bestaat er geen tar en mislukt `gzip`: het script meldt dat met exit 3.\n\nDe docentoplossing zelf heeft geen rootcontrole en bewaart het archief altijd in `/home`, ook als je een andere directory opgeeft.",
+  "points": [
+   "Rootcontrole met `id -u`",
+   "Default `/home`, argument gecontroleerd met `-d`",
+   "Datum met `date +'%Y_%m_%d_%H_%M'`",
+   "`>>` naar backuplog en `2>>` naar errorlog",
+   "Namen met spaties werken (geen `for` over `$(find)` zonder IFS)"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "**Oefening H3.5 Cron taak maken.** Schrijf `maakcron.sh`, dat in `/etc/cron.d` een bestand maakt waarmee een commando elke minuut loopt:\n```\n# Minute Hour Day_of_Month Month Day of Week User Command\n# (0-59) (0-23) (1-31) (1-12) (0-6)\n* * * * * root ${commando}\n```\nControleer: a) root, b) er is een eerste argument, c) dat is een leesbaar en uitvoerbaar bestand. d) `sudo ./maakcron.sh --remove /home/jancelis/backup.sh` verwijdert `/etc/cron.d/backup.sh.cron`, of toont een fout als dat ontbreekt. e) `-h` of `--help` toont de usage.",
+  "model": "```bash\n#!/bin/bash\n# Functie:    Maakt of verwijdert een crontaak die elke minuut loopt\n# Naam:       maakcron.sh\n# Argumenten: [--remove] command\n# Exit:       1 = fout gebruik, 2 = geen root, 3 = geen uitvoerbaar bestand,\n#             4 = cron bestand niet gevonden\n\nif [ \"$1\" = \"-h\" -o \"$1\" = \"--help\" ]; then\n  echo \"Usage: sudo ./$(basename \"$0\") [--remove] command\"\n  echo \"--remove   Remove cron file\"\n  echo \"--help     Display this help message\"\n  exit 0\nfi\n\nif [ \"$(id -u)\" != \"0\" ]; then\n  echo \"Opstarten als root gebruiker: bv. sudo ./$(basename \"$0\") command\" >&2\n  exit 2\nfi\n\nverwijderen=\"nee\"\nif [ \"$1\" = \"--remove\" ]; then\n  verwijderen=\"ja\"\n  shift                        # $2 wordt nu $1\nfi\n\nif [ -z \"$1\" ]; then\n  echo \"Geef een command als argument, zie ./$(basename \"$0\") --help\" >&2\n  exit 1\nfi\n\ncronfile=\"/etc/cron.d/$(basename \"$1\").cron\"\n\nif [ \"$verwijderen\" = \"ja\" ]; then\n  if ! [ -f \"$cronfile\" ]; then\n    echo \"$cronfile bestaat niet\" >&2\n    exit 4\n  fi\n  rm \"$cronfile\"\n  echo \"$cronfile is verwijderd\"\n  exit 0\nfi\n\nif ! [ -f \"$1\" -a -r \"$1\" -a -x \"$1\" ]; then\n  echo \"$1 is geen leesbaar en uitvoerbaar bestand\" >&2\n  exit 3\nfi\n\ncommando=$(realpath \"$1\")      # cron heeft het volledige pad nodig\n\necho \"# Minute Hour Day_of_Month Month Day_of_Week User Command\" > \"$cronfile\"\necho \"# (0-59) (0-23) (1-31) (1-12) (0-6)\" >> \"$cronfile\"\necho \"* * * * * root ${commando}\" >> \"$cronfile\"\necho \"$cronfile is aangemaakt\"\n```\n- De opgave noemt eerst `backupcron` en bij `--remove` `backup.sh.cron`. Met `$(basename \"$1\").cron` kloppen maken en verwijderen met elkaar.\n- `shift` schuift de argumenten op. Na `--remove` staat het commando in `$1`, zodat de rest van het script gelijk blijft.\n- `\"* * * * * root ...\"` moet tussen quotes. Anders vult bash de `*` in met bestandsnamen.\n- Cron start niet in jouw directory. Daarom maakt `realpath` er een volledig pad van.\n- Fouten zoeken: op AlmaLinux met `journalctl -u crond.service` (staat in de docentoplossing); `/var/log/syslog` uit de opgave is van Debian/Ubuntu.",
+  "points": [
+   "Help werkt ook zonder root",
+   "Vijf sterren, gebruiker `root`, dan het commando",
+   "Eerste `echo` met `>`, de volgende met `>>`",
+   "`--remove` controleert of het bestand bestaat",
+   "Leesbaar en uitvoerbaar getest"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "**Oefening H3.6 Openstaande poorten.** Schrijf `netcat.sh`. Het start met `nc -l 13` een luisterende poort. Zoek daarna met een lus welke processen poort 1 tot 100 openhebben, met `lsof -nPi tcp:8008 | grep -i \"listen\"` als voorbeeld. Geef een fout als het script niet als root loopt of als netcat ontbreekt.",
+  "model": "```bash\n#!/bin/bash\n# Functie:  Toont welke processen poort 1 tot 100 openhouden\n# Naam:     netcat.sh\n# Requires: nc (netcat), lsof\n# Exit:     1 = geen root, 2 = programma ontbreekt\n\nif [ \"$(id -u)\" != \"0\" ]; then\n  echo \"Opstarten als root gebruiker: bv. sudo ./$(basename \"$0\")\" >&2\n  exit 1\nfi\n\ncommand -v nc >/dev/null 2>&1 || { echo \"nc ontbreekt. Installeer: sudo dnf install netcat\" >&2; exit 2; }\ncommand -v lsof >/dev/null 2>&1 || { echo \"lsof ontbreekt. Installeer: sudo dnf install lsof\" >&2; exit 2; }\n\n# Dit start met netcat een luisterende poort op poort 13\n# De & is nodig, anders wacht het script hier eeuwig\nnc -l 13 &\nncpid=$!\nsleep 1                        # nc krijgt tijd om te starten\n\nfor poort in {1..100}\ndo\n  proces=$(lsof -nPi tcp:$poort | grep -i \"listen\")\n  if [ -n \"$proces\" ]; then\n    echo \"Poort $poort:\"\n    echo \"$proces\"\n  fi\ndone\n\nkill \"$ncpid\"                  # testpoort weer sluiten\n```\n- `nc -l 13` wacht op een verbinding. Zonder `&` komt je script nooit aan de lus.\n- `$!` is de PID van die `nc`, zodat je hem op het einde kan stoppen.\n- Poorten onder 1024 openen mag enkel root. Een gewone gebruiker ziet ook de processen van anderen niet.",
+  "points": [
+   "Rootcontrole en controle op `nc`",
+   "`nc` in de achtergrond met `&`",
+   "Lus `{1..100}`",
+   "Enkel tonen als er een resultaat is"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "**Oefening H3.7 autologin.** Schrijf `autologin.sh hostname username password`, dat automatisch met ssh inlogt via `expect`.\nc) Geen 3 argumenten: usage. d) ssh niet geïnstalleerd: fout en exit 1. e) De ssh service reageert niet (test met `nc -w 1 127.0.0.1 22 2>/dev/null >/dev/null`): fout en exit 1. f) Maak een testgebruiker. g) Laat het script dit `expect.sh` schrijven en opstarten:\n```\n#!/usr/bin/expect -f\nset timeout 20\nspawn ssh -o \"StrictHostKeyChecking no\" $username@127.0.0.1\nexpect \"*assword:*\"\nsend $paswoord\\r\ninteract\nexit\n```",
+  "model": "Testgebruiker maken (f):\n```bash\nsudo useradd -m test\nsudo passwd test\n```\n```bash\n#!/bin/bash\n# Functie:    Logt automatisch in met ssh\n# Naam:       autologin.sh\n# Argumenten: $1 hostname, $2 username, $3 password\n# Requires:   ssh (openssh-clients), expect, nc (netcat)\n# Exit:       1 = fout gebruik, programma ontbreekt of ssh reageert niet\n\ntmpexpect=\"./expect.sh\"\n\nif [ $# -ne 3 ]; then\n  echo \"Usage: ./$(basename \"$0\") hostname username password\" >&2\n  exit 1\nfi\nhost=\"$1\"\nusername=\"$2\"\npaswoord=\"$3\"\n\ncommand -v ssh >/dev/null 2>&1 || { echo \"ssh ontbreekt. Installeer: sudo dnf install openssh-clients\" >&2; exit 1; }\ncommand -v expect >/dev/null 2>&1 || { echo \"expect ontbreekt. Installeer: sudo dnf install expect\" >&2; exit 1; }\n\nnc -w 1 \"$host\" 22 2>/dev/null >/dev/null\nif [ $? -ne 0 ]; then\n  echo \"De ssh service op $host reageert niet\" >&2\n  exit 1\nfi\n\n# \\$ blijft een variabele van expect, $ zonder backslash vult bash in\ncat > \"$tmpexpect\" <<END\n#!/usr/bin/expect -f\nset timeout 20\nset username {$username}\nset paswoord {$paswoord}\nspawn ssh -o \"StrictHostKeyChecking no\" \\$username@$host\nexpect \"*assword:*\"\nsend \"\\$paswoord\\r\"\ninteract\nexit\nEND\nchmod 700 \"$tmpexpect\"         # het paswoord staat erin: enkel voor jezelf\n\n\"$tmpexpect\"\nrm -f \"$tmpexpect\"\n```\n- `nc` geeft exit code 0 als de poort antwoordt.\n- In het blok tot `END` vult bash `$username` in op de `set`-lijnen. `\\$username` blijft staan voor expect.\n- `expect.sh` bevat het paswoord, dus rechten 700 en na afloop verwijderen.\n\nDe docentoplossing `autologin.sh` schrijft het bestand met een reeks `echo ... >> $tmpexpect`. Dat is even goed.",
+  "points": [
+   "`$# -ne 3` geeft usage en exit 1",
+   "`command -v ssh` en test met `nc`",
+   "`expect.sh` krijgt een eigen shebang en wordt uitvoerbaar",
+   "Variabelen voor username en paswoord gedeclareerd in expect",
+   "Testgebruiker met `useradd` en `passwd`"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "**Oefening H3.8 apachetest2.** Schrijf een variant van oefening 1. Ontbreekt `ab`, vraag dan om httpd-tools te installeren (y/n). Bij y: installeer. Mislukt dat: \"Installatie httpd-tools mislukt\" en exit code 3; lukt het, voer dan de rest uit. Bij n: melding dat ab nodig is en exit code 1.",
+  "model": "```bash\n#!/bin/bash\n# Functie:    Benchmark test voor apache, installeert ab indien nodig\n# Naam:       httpdtest2.sh\n# Argumenten: $1 url (optioneel, default 127.0.0.1)\n# Requires:   ab (pakket httpd-tools), curl\n# Exit:       1 = ab ontbreekt, 2 = url niet bereikbaar, 3 = installatie mislukt\n\nif ! command -v ab >/dev/null 2>&1; then\n  read -p \"Het programma ab ontbreekt. httpd-tools installeren (y/n)? \" antwoord\n  case \"$antwoord\" in\n    y | Y)\n      sudo dnf -y install httpd-tools\n      if [ $? -ne 0 ]; then\n        echo \"Installatie httpd-tools mislukt\" >&2\n        exit 3\n      fi\n      ;;\n    *)\n      echo \"Het programma ab is nodig. Installeren kan met sudo dnf install httpd-tools\" >&2\n      exit 1\n      ;;\n  esac\nfi\n\nurl=\"${1:-127.0.0.1}\"\n\ncurl -o /dev/null --silent --head --connect-timeout 1 \"$url\"\nif [ $? -ne 0 ]; then\n  echo \"De url is niet bereikbaar\" >&2\n  exit 2\nfi\n\nab -n 100 -kc 10 \"${url%/}/\"\n```\n`dnf -y` antwoordt zelf ja op de vragen van dnf. Na een geslaagde installatie loopt het script door na `esac`; er is geen kopie van de rest nodig. Alles wat geen y is, behandelen we als n.",
+  "points": [
+   "`read -p` met y/n",
+   "Exit code van `dnf` gecontroleerd, exit 3",
+   "Bij n exit 1",
+   "Na succes loopt de rest gewoon door"
+  ]
+ },
+ {
+  "type": "mc",
+  "q": "(Voorbeeldvraag uit de slides) Een script test of een zoekopdracht gelukt is:\n```bash\ngrep \"fout\" bestaatniet.log 2>/dev/null | wc -l\nif [ $? -eq 0 ]\n  then\n    echo \"Zoeken gelukt\"\nfi\n```\nHet bestand bestaat niet, maar het script toont toch \"Zoeken gelukt\". Wat is de oorzaak?",
+  "options": [
+   "`2>/dev/null` zet de exitcode van `grep` altijd op 0",
+   "`wc -l` geeft het aantal regels terug als exitcode en dat is hier 0",
+   "`$?` bevat de exitcode van het laatste commando in de pipeline (`wc`), niet die van `grep`",
+   "`$?` kan niet gebruikt worden na een pipe en bevat dan altijd 0"
+  ],
+  "answer": [
+   2
+  ],
+  "why": "`wc` slaagt altijd, ook met lege invoer, dus `$?` is 0. Een redirect verandert geen exit code. `wc` toont het aantal op kanaal 1, niet als exit code. En `$?` werkt wel na een pipe: het is de code van het laatste commando."
+ },
+ {
+  "type": "mc",
+  "q": "(Voorbeeldvraag uit de slides) Een script bevat:\n```bash\nUSER=\"gast\"\necho \"Ingelogd als $USER\"\n```\nDe uitvoer is \"Ingelogd als gast\", ook als jan het script uitvoert. Welke uitspraken zijn juist? (meerdere antwoorden mogelijk)",
+  "options": [
+   "USER is een bestaande omgevingsvariabele met de naam van de aangemelde gebruiker; het script overschrijft die waarde",
+   "Programma's die het script daarna start en die `$USER` lezen, krijgen ook de waarde gast",
+   "USER is alleen-lezen, dus de toekenning geeft een foutmelding",
+   "Na de regel met de toekenning zet bash USER automatisch terug op jan",
+   "De correctie is een eigen naam in kleine letters te gebruiken, bijvoorbeeld `gebruiker=\"gast\"`"
+  ],
+  "answer": [
+   0,
+   1,
+   4
+  ],
+  "why": "USER is al geëxporteerd, dus de nieuwe waarde gaat mee naar elk programma dat het script start. De variabele is niet alleen-lezen en bash zet niets terug. Na afloop van het script is de USER van jans eigen shell wel ongewijzigd, want een script draait in een apart proces."
+ },
+ {
+  "type": "open",
+  "q": "(Voorbeeldvraag uit de slides) Dit fragment moet melden of alle hosts uit `hosts.txt` bereikbaar zijn:\n```bash\nfor host in $(cat hosts.txt)\ndo\n  ping -c 1 \"$host\" >/dev/null 2>&1\ndone\nif [ $? -eq 0 ]\n  then\n    echo \"Alle hosts bereikbaar\"\n  else\n    echo \"Niet alle hosts bereikbaar\" >&2\nfi\n```\nHet meldt soms \"Alle hosts bereikbaar\" terwijl er een host onbereikbaar is. Zoek de fout, leg uit waarom dit gebeurt en geef een gecorrigeerde versie.",
+  "model": "`$?` na de lus is de exit code van het laatste commando in de lus: de `ping` naar de **laatste** host. Elke ronde overschrijft de vorige exit code. Is enkel een eerdere host onbereikbaar, dan is `$?` toch 0.\n\nJe moet dus tijdens de lus onthouden dat er iets mislukte:\n```bash\nmislukt=0\nfor host in $(cat hosts.txt)\ndo\n  if ! ping -c 1 \"$host\" >/dev/null 2>&1; then\n    echo \"$host is niet bereikbaar\" >&2\n    mislukt=1\n  fi\ndone\n\nif [ $mislukt -eq 0 ]\n  then\n    echo \"Alle hosts bereikbaar\"\n  else\n    echo \"Niet alle hosts bereikbaar\" >&2\n    exit 1\nfi\n```",
+  "points": [
+   "`$?` hoort enkel bij de laatste `ping`",
+   "Uitgelegd dat elke ronde de code overschrijft",
+   "Variabele voor de lus op 0, in de lus aangepast",
+   "Test na de lus gebruikt die variabele"
+  ]
+ },
+ {
+  "type": "mc",
+  "q": "Wat doet deze lijn als `ab` ontbreekt?\n```bash\ncommand -v ab >/dev/null || (echo \"ab ontbreekt\" >&2 && exit 1)\necho \"Verder\"\n```",
+  "options": [
+   "Toont enkel \"ab ontbreekt\" en stopt het script met exit code 1",
+   "Toont \"ab ontbreekt\" en daarna ook \"Verder\"",
+   "Toont enkel \"Verder\", want de melding gaat naar kanaal 2",
+   "Geeft een syntaxfout, want na `||` moeten accolades staan"
+  ],
+  "answer": [
+   1
+  ],
+  "why": "Ronde haken starten een subshell en `exit 1` stopt enkel die. Het script zelf loopt door. Met `{ echo \"ab ontbreekt\" >&2; exit 1; }` stopt het wel. Kanaal 2 komt ook op het scherm, en ronde haken zijn hier geldige syntax."
+ }
+]

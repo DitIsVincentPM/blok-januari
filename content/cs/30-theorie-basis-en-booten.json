@@ -1,0 +1,123 @@
+[
+ {
+  "type": "fill",
+  "q": "Zet om: 250 MiB = ... MB (2 cijfers na de komma).",
+  "accept": [
+   "262,14",
+   "262.14",
+   "262,14 MB",
+   "262.14 MB"
+  ],
+  "why": "250 x 1024^2 = 262 144 000 bytes. Gedeeld door 10^6 is dat 262,14 MB."
+ },
+ {
+  "type": "fill",
+  "q": "Hoeveel GiB is een schijf van 500 GB (1 cijfer na de komma)?",
+  "accept": [
+   "465,7",
+   "465.7",
+   "465,7 GiB",
+   "465.7 GiB"
+  ],
+  "why": "500 x 10^9 / 1024^3 = 465,66, afgerond 465,7 GiB."
+ },
+ {
+  "type": "fill",
+  "q": "Schrijf `0x8000 0000` met een binair voorvoegsel (bv. \"3 Mi\").",
+  "accept": [
+   "2 Gi",
+   "2Gi",
+   "2 GiB"
+  ],
+  "why": "8 x 16^7 = 2^3 x 2^28 = 2^31 = 2 x 2^30 = 2 Gi."
+ },
+ {
+  "type": "fill",
+  "q": "8086: CS = `0x2A00` en IP = `0x0150`. Wat is het fysieke adres in hex?",
+  "accept": [
+   "0x2A150",
+   "2A150",
+   "0x2A150h",
+   "2A150h"
+  ],
+  "why": "CS x 16 = 0x2A000. Plus 0x0150 geeft 0x2A150."
+ },
+ {
+  "type": "mc",
+  "q": "Wat is het kenmerk van een Von Neumann-architectuur?",
+  "options": [
+   "Programma en data zitten samen in hetzelfde RAM",
+   "Programma en data hebben elk een eigen bus en geheugen",
+   "Het programma staat vast in ROM en data staat in RAM",
+   "Elke core heeft een eigen afgeschermd RAM-geheugen"
+  ],
+  "answer": [
+   0
+  ],
+  "why": "Een gemeenschappelijk geheugen maakt dat een OS programma's als data kan inladen en dan uitvoeren. Gescheiden geheugens met eigen bus zijn Harvard."
+ },
+ {
+  "type": "mc",
+  "q": "Wat doet de BIOS als laatste stap van het opstarten?",
+  "options": [
+   "De eerste sector van de schijf op 7C00 zetten en ernaartoe springen",
+   "De kernel in het filesysteem opzoeken en naar het RAM kopiëren",
+   "De EFI-file van de systeempartitie laden en die uitvoeren",
+   "De filesystemen mounten en de eerste processen opstarten"
+  ],
+  "answer": [
+   0
+  ],
+  "why": "BIOS kan enkel sectoren lezen, geen bestanden. De boot-loader zoekt de kernel, UEFI laadt EFI-files en mounten doet het OS zelf."
+ },
+ {
+  "type": "mc",
+  "q": "Welke uitspraken over UEFI zijn juist?",
+  "options": [
+   "Het gebruikt GPT met 128 partities van elk 128 byte",
+   "Het ondersteunt secure boot",
+   "Het kan een kernel rechtstreeks opstarten",
+   "Het laadt zijn code uit de eerste sector van de schijf"
+  ],
+  "answer": [
+   0,
+   1,
+   2
+  ],
+  "why": "UEFI laadt een EFI-file van de EFI-systeempartitie. Code uit de eerste sector (MBR) laden is de werkwijze van BIOS."
+ },
+ {
+  "type": "fill",
+  "q": "Op welk hexadecimaal adres binnen de MBR-sector begint de partitietabel?",
+  "accept": [
+   "0x1BE",
+   "1BE",
+   "01BE",
+   "0x01BE",
+   "1BEh"
+  ],
+  "why": "Voor de tabel staan 446 bytes boot-loadercode. 446 = 0x1BE. De tabel is 4 x 16 = 64 bytes, daarna volgt de signatuur op 0x1FE."
+ },
+ {
+  "type": "open",
+  "q": "Welke stappen worden uitgevoerd bij het opstarten van een pc met BIOS? Leg ook uit waarom de boot-loader in stukken geladen wordt.",
+  "model": "1. De processor voert de firmware in ROM uit: POST test de hardware en de HAL wordt klaargezet.\n2. BIOS leest de eerste sector (MBR) naar RAM-adres 7C00 en springt daarheen.\n3. Dat eerste stuk boot-loader laadt de rest van de boot-loader uit de volgende sectoren.\n4. De boot-loader kan een filesysteem lezen en laadt de kernel naar RAM en start die.\n5. De kernel start het volledige OS: processen, mounten van filesystemen, netwerk.\n\nDe boot-loader komt in stukken omdat de MBR maar 512 bytes is, waarvan 446 voor code. Dat is te klein voor code die een filesysteem kan lezen.",
+  "points": [
+   "POST en HAL in ROM genoemd",
+   "MBR naar 7C00",
+   "Rest van de boot-loader komt uit volgende sectoren",
+   "Boot-loader laadt de kernel, niet de BIOS",
+   "512 bytes als reden"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "Lab: je voert `sudo dd if=/dev/sda bs=512 count=1 | hexdump -v` uit. Wat doet elk deel, en wat verwacht je op het einde te zien?",
+  "model": "`dd` kopieert ruwe data. `if=/dev/sda` leest de hele schijf vanaf het begin, `bs=512` neemt blokken van 512 bytes en `count=1` neemt er een: dus de MBR. `hexdump` toont de bytes hexadecimaal, `-v` toont ook herhaalde regels. `sudo` is nodig omdat je een schijf rechtstreeks leest.\n\nDe laatste twee bytes zijn de bootsignatuur 55 AA. Gewone `hexdump` toont 16-bitwoorden in little-endian, dus op het scherm staat `aa55`.",
+  "points": [
+   "if, bs en count uitgelegd",
+   "Resultaat is de eerste sector of MBR",
+   "Bootsignatuur op het einde"
+  ]
+ }
+]

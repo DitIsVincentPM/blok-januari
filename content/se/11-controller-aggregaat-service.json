@@ -1,0 +1,114 @@
+[
+ {
+  "type": "mc",
+  "q": "`FactuurController` moet het totaal van een factuur tonen. `Factuur` is aggregate root van `FactuurLijn`. Wat doet de controller?",
+  "options": [
+   "Hij overloopt `factuur.getLijnen()` en telt de bedragen op",
+   "Hij vraagt elke lijn op via een `FactuurLijnRepository`",
+   "Hij roept `factuur.getTotaal()` op en geeft het resultaat door",
+   "Hij maakt een `TotaalService` die de lijnen overloopt"
+  ],
+  "answer": [
+   2
+  ],
+  "why": "De root is de ingang en de expert voor het totaal. Zelf overlopen koppelt de controller aan FactuurLijn. Een service is overbodig voor een taak binnen één aggregaat."
+ },
+ {
+  "type": "mc",
+  "q": "Wanneer is een domain service een goede keuze?",
+  "options": [
+   "Als een entity meer dan tien methoden heeft gekregen",
+   "Als de taak meerdere aggregaten nodig heeft en bij geen ervan hoort",
+   "Als een controller anders maar één regel code zou bevatten",
+   "Als een value object met een setter gewijzigd moet worden"
+  ],
+  "answer": [
+   1
+  ],
+  "why": "Een service vangt logica op die nergens natuurlijk past. Een controller met één regel is prima. Value objects hebben geen setters."
+ },
+ {
+  "type": "mc",
+  "q": "In een sequentiediagram loopt een pijl van `:BestelController` rechtstreeks naar `lijn:Bestellijn`. `Bestelling` is de aggregate root. Wat is het gevolg?",
+  "options": [
+   "Geen, want een controller mag elk domeinobject aanspreken",
+   "De lijn wordt twee keer bewaard in de databank",
+   "De controller wordt daardoor zelf de aggregate root",
+   "Bestelling kan haar regels en totaal niet meer bewaken"
+  ],
+  "answer": [
+   3
+  ],
+  "why": "Een wijziging buiten de root om kan regels breken, zoals \"betaalde bestelling wijzigt niet\". Ook hangt de controller nu af van de binnenkant van het aggregaat."
+ },
+ {
+  "type": "fill",
+  "q": "Welk zichtbaarheidsteken gebruik je in UML voor een methode die alleen binnen de package bereikbaar is, zoals een interne methode van een aggregaat?",
+  "accept": [
+   "~",
+   "tilde",
+   "~ (tilde)"
+  ],
+  "why": "`+` is public, `-` private, `#` protected en `~` package. In Java laat je dan het sleutelwoord weg."
+ },
+ {
+  "type": "open",
+  "q": "**Oef M05.06.** Gegeven: `Inschrijving`, `Opleidingsonderdeel` (doorlooptijdInDagen), `Inschrijvingsonderdeel` (startDatum) en `InschrijvingsController` met `getEindDatum(Inschrijving): Datum`. Een inschrijving voor een opleidingsonderdeel is een inschrijvingsonderdeel. De einddatum van een inschrijving is de datum waarop het laatste onderdeel eindigt.\n\n1. Voeg de associaties toe. 2. Bepaal aggregaat en root. 3. Teken het interactiediagram. 4. Vul het klassediagram aan.",
+  "model": "**1, 2 en 4**\n```mermaid\nclassDiagram\nclass InschrijvingsController {\n  +getEindDatum(i: Inschrijving) LocalDate\n}\nnamespace Aggregaat_Inschrijving {\n  class Inschrijving {\n    <<aggregate root>>\n    +getEindDatum() LocalDate\n  }\n  class Inschrijvingsonderdeel {\n    -startDatum: LocalDate\n    ~getEindDatum() LocalDate\n  }\n}\nclass Opleidingsonderdeel {\n  -doorlooptijdInDagen: int\n  +getDoorlooptijdInDagen() int\n}\nInschrijvingsController ..> Inschrijving : gebruikt\nInschrijving \"1\" *--> \"0..*\" Inschrijvingsonderdeel : onderdelen\nInschrijvingsonderdeel \"0..*\" --> \"1\" Opleidingsonderdeel : opleiding\n```\n**Aggregaat**: Inschrijving en Inschrijvingsonderdeel. Root: `Inschrijving`. Een onderdeel bestaat niet zonder inschrijving. `Opleidingsonderdeel` (het vak) hoort er niet bij: het bestaat los en wordt door veel inschrijvingen gebruikt.\n\n**3**\n```mermaid\nsequenceDiagram\nparticipant UI as :UI\nparticipant C as :InschrijvingsController\nparticipant I as i:Inschrijving\nparticipant D as deel:Inschrijvingsonderdeel\nparticipant O as opleiding:Opleidingsonderdeel\nUI->>C: getEindDatum(i)\nC->>I: getEindDatum()\nloop voor elk deel in i.onderdelen\n  I->>D: getEindDatum()\n  D->>O: getDoorlooptijdInDagen()\n  O-->>D: dagen\n  Note right of D: eind = startDatum.plusDays(dagen)\n  D-->>I: eind\n  Note right of I: bewaar de grootste einddatum\nend\nI-->>C: laatsteEindDatum\nC-->>UI: laatsteEindDatum\n```\n**Code**\n```java\nclass InschrijvingsController {\n    public LocalDate getEindDatum(Inschrijving i) {\n        return i.getEindDatum();\n    }\n}\n```\n```java\nclass Inschrijving {                                   // aggregate root\n    private final List<Inschrijvingsonderdeel> onderdelen = new ArrayList<>();\n\n    public void schrijfInVoor(Opleidingsonderdeel opleiding, LocalDate start) {\n        onderdelen.add(new Inschrijvingsonderdeel(opleiding, start));\n    }\n\n    public LocalDate getEindDatum() {\n        if (onderdelen.isEmpty()) {\n            throw new IllegalStateException(\"Inschrijving heeft geen onderdelen\");\n        }\n        LocalDate laatste = LocalDate.MIN;\n        for (Inschrijvingsonderdeel deel : onderdelen) {\n            LocalDate eind = deel.getEindDatum();\n            if (eind.isAfter(laatste)) {\n                laatste = eind;\n            }\n        }\n        return laatste;\n    }\n}\n```\n```java\nclass Inschrijvingsonderdeel {\n    private final Opleidingsonderdeel opleiding;\n    private final LocalDate startDatum;\n\n    Inschrijvingsonderdeel(Opleidingsonderdeel opleiding, LocalDate startDatum) {\n        this.opleiding = opleiding;\n        this.startDatum = startDatum;\n    }\n\n    LocalDate getEindDatum() {\n        return startDatum.plusDays(opleiding.getDoorlooptijdInDagen());\n    }\n}\n```\n\n**Redenering**: het onderdeel kent zijn startdatum en via zijn vak de duur, dus is het expert voor zijn eigen einddatum. De inschrijving kent alle onderdelen en neemt het maximum. Dit volgt de klasoplossing.\n\n**Let op**: het onderdeel dat het laatst **start** eindigt niet altijd het laatst. Start op 21/09 met 100 dagen eindigt op 30/12; start op 02/11 met 30 dagen eindigt al op 02/12.",
+  "points": [
+   "Controller praat alleen met Inschrijving",
+   "Opleidingsonderdeel buiten het aggregaat, gewone associatie",
+   "Einddatum per onderdeel berekend door het onderdeel zelf",
+   "Maximum van de einddatums, niet het laatste element",
+   "Lege inschrijving behandeld"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "**Oef M05.07.** Een programma genereert een `SprintBacklog` met een bepaald aantal storypoints. Het neemt de `UserStory`s met de hoogste prioriteit uit de `ProductBacklog` tot het totaal bereikt is. Gegeven: `ProjectController` met `generateSprint(storyPoints)`, `ProductBacklog 1 -- * UserStory * -- 1 SprintBacklog`, `UserStory` met `priority` en `storyPoints`.\n\nMaak met een DDD-service het interactiediagram, pas het klassediagram aan en schrijf de code.",
+  "model": "**Aannames**: prioriteit 1 is de hoogste. Past een story niet meer, dan slaan we ze over en proberen we de volgende. Stoppen bij de eerste die niet past is ook goed, als je het vermeldt. Een al geplande story komt niet opnieuw in een sprint.\n\n```mermaid\nsequenceDiagram\nparticipant UI as :UI\nparticipant C as :ProjectController\nparticipant S as :SprintPlanningService\nparticipant P as backlog:ProductBacklog\nUI->>C: generateSprint(storyPoints)\nC->>S: generateSprint(backlog, storyPoints)\nS->>P: getOpenStoriesByPriority()\nP-->>S: stories\ncreate participant B as sprint:SprintBacklog\nS-->>B: «create»(storyPoints)\nloop voor elke story in stories\n  S->>B: hasRoomFor(story)\n  B-->>S: past\n  opt past\n    S->>B: add(story)\n  end\nend\nS-->>C: sprint\nC-->>UI: sprint\n```\n```mermaid\nclassDiagram\nclass ProjectController {\n  +generateSprint(storyPoints: int) SprintBacklog\n}\nclass SprintPlanningService {\n  <<service>>\n  +generateSprint(backlog: ProductBacklog, storyPoints: int) SprintBacklog\n}\nclass ProductBacklog {\n  +getOpenStoriesByPriority() List~UserStory~\n}\nclass SprintBacklog {\n  -capacity: int\n  +hasRoomFor(story: UserStory) boolean\n  +add(story: UserStory) void\n  +getTotalStoryPoints() int\n}\nclass UserStory {\n  -priority: int\n  -storyPoints: int\n  -planned: boolean\n  +getStoryPoints() int\n  +isPlanned() boolean\n  ~markPlanned() void\n}\nProjectController --> \"1\" SprintPlanningService\nProjectController --> \"1\" ProductBacklog\nSprintPlanningService ..> ProductBacklog\nSprintPlanningService ..> SprintBacklog\nProductBacklog \"1\" --> \"*\" UserStory : stories\nSprintBacklog \"0..1\" --> \"*\" UserStory : stories\n```\nDe `1` bij SprintBacklog in de opgave wordt `0..1`: niet elke story zit al in een sprint.\n\n```java\nclass ProjectController {\n    private final ProductBacklog productBacklog;\n    private final SprintPlanningService planningService;\n\n    ProjectController(ProductBacklog productBacklog, SprintPlanningService planningService) {\n        this.productBacklog = productBacklog;\n        this.planningService = planningService;\n    }\n\n    public SprintBacklog generateSprint(int storyPoints) {\n        return planningService.generateSprint(productBacklog, storyPoints);\n    }\n}\n```\n```java\nclass SprintPlanningService {                          // «service», geen eigen gegevens\n    public SprintBacklog generateSprint(ProductBacklog backlog, int storyPoints) {\n        List<UserStory> stories = backlog.getOpenStoriesByPriority();\n        SprintBacklog sprint = new SprintBacklog(storyPoints);\n        for (UserStory story : stories) {\n            if (sprint.hasRoomFor(story)) {\n                sprint.add(story);\n            }\n        }\n        return sprint;\n    }\n}\n```\n```java\nclass ProductBacklog {\n    private final List<UserStory> stories = new ArrayList<>();\n\n    public void add(UserStory story) { stories.add(story); }\n\n    public List<UserStory> getOpenStoriesByPriority() {\n        return stories.stream()\n            .filter(story -> !story.isPlanned())\n            .sorted(Comparator.comparingInt(UserStory::getPriority))   // 1 = belangrijkst\n            .toList();\n    }\n}\n```\n```java\nclass SprintBacklog {\n    private final int capacity;\n    private final List<UserStory> stories = new ArrayList<>();\n\n    SprintBacklog(int capacity) { this.capacity = capacity; }\n\n    public boolean hasRoomFor(UserStory story) {\n        return getTotalStoryPoints() + story.getStoryPoints() <= capacity;\n    }\n\n    public void add(UserStory story) {\n        stories.add(story);\n        story.markPlanned();\n    }\n\n    public int getTotalStoryPoints() {\n        int totaal = 0;\n        for (UserStory story : stories) {\n            totaal += story.getStoryPoints();\n        }\n        return totaal;\n    }\n\n    public List<UserStory> getStories() { return List.copyOf(stories); }\n}\n```\n```java\nclass UserStory {\n    private final String title;\n    private final int priority;\n    private final int storyPoints;\n    private boolean planned = false;\n\n    UserStory(String title, int priority, int storyPoints) {\n        this.title = title;\n        this.priority = priority;\n        this.storyPoints = storyPoints;\n    }\n\n    public int getPriority()    { return priority; }\n    public int getStoryPoints() { return storyPoints; }\n    public boolean isPlanned()  { return planned; }\n    void markPlanned()          { planned = true; }\n\n    @Override public String toString() { return title + \"(\" + storyPoints + \")\"; }\n}\n```\n\n**Test**: stories A (13, prioriteit 1), B (5), C (8), D (2) en 20 punten geeft A, B en D samen 20. C past niet (13 + 5 + 8 = 26) en komt in de volgende sprint.\n\n**Waarom een service?** De taak gebruikt twee aggregaten. `ProductBacklog` hoeft niet te weten hoe een sprint gevuld wordt. `SprintBacklog` hoeft niet te zoeken in de product backlog. De service heeft geen eigen gegevens. **Expert** blijft gelden: `ProductBacklog` sorteert, `SprintBacklog` kent zijn eigen totaal.",
+  "points": [
+   "Controller geeft alleen door aan de service",
+   "Sorteren gebeurt in ProductBacklog",
+   "SprintBacklog bewaakt zelf de capaciteit",
+   "opt binnen de loop, «create» voor de loop",
+   "Aanname over niet-passende stories vermeld",
+   "Klassediagram bevat elke methode uit het interactiediagram"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "**Oef M05.08, deel 1.** Ontwerp `geefExamenVakken(): Map<Vak, Collection<Examen>>` voor Drill volgens GRASP. Uit het SSD: het systeem vraagt aan het `AdministratieSysteem` de vakIds van de student. Preconditie: de student is gekend. Geen postcondities. Teken het interactiediagram en motiveer.",
+  "model": "**Aannames**: de controller kent de aangemelde student (preconditie). `Vak` kent zijn examens. Vakken zonder Drill-gegevens slaan we over.\n\n```mermaid\nsequenceDiagram\nparticipant UI as :UI\nparticipant C as :ExamenController\nparticipant S as :ExamenService\nparticipant A as «interface» :Administratie\nparticipant R as :VakRepository\nparticipant V as vak:Vak\nUI->>C: geefExamenVakken()\nC->>S: geefExamenVakken(student)\nS->>A: geefExamenVakken(student)\nA-->>S: vakIds\ncreate participant M as result:Map\nS-->>M: «create»\nloop voor elke vakId in vakIds\n  S->>R: findById(vakId)\n  R-->>S: vak\n  opt vak bestaat\n    S->>V: getExamens()\n    V-->>S: examens\n    S->>M: put(vak, examens)\n  end\nend\nS-->>C: result\nC-->>UI: result\n```\n**Motivering**\n- **Controller**: `ExamenController` ontvangt de systeemoperatie en geeft door.\n- **Service (Pure Fabrication)**: de taak combineert een extern systeem met de aggregaten van Drill.\n- **Indirection en Protected Variations**: `Administratie` is een interface. De klasse die echt met KdG praat, kan wijzigen of in een test vervangen worden.\n- **Information Expert**: `VakRepository` kent alle vakken, `Vak` kent zijn examens.\n\n```java\nclass ExamenService {\n    private final Administratie administratie;\n    private final VakRepository vakRepository;\n\n    ExamenService(Administratie administratie, VakRepository vakRepository) {\n        this.administratie = administratie;\n        this.vakRepository = vakRepository;\n    }\n\n    public Map<Vak, Collection<Examen>> geefExamenVakken(Student student) {\n        List<String> vakIds = administratie.geefExamenVakken(student);\n        Map<Vak, Collection<Examen>> result = new LinkedHashMap<>();\n        for (String vakId : vakIds) {\n            Optional<Vak> vak = vakRepository.findById(vakId);\n            if (vak.isPresent()) {\n                result.put(vak.get(), vak.get().getExamens());\n            }\n        }\n        return result;\n    }\n\n    public ExamenDeelname startExamen(Student student, Examen examen) {\n        return student.startExamen(examen);\n    }\n}\n```\n\nDe echte modeloplossing van dit onderdeel staat achter login. Dit is een eigen uitwerking op basis van het SSD en de contracten.",
+  "points": [
+   "Controller, dan service",
+   "Extern systeem achter een interface",
+   "loop over vakIds met opzoeken in de repository",
+   "Returntype klopt met het contract",
+   "Er wordt niets gewijzigd: geen postcondities"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "**Oef M05.08, deel 2.** Ontwerp `startExamen(:Examen): ExamenDeelname`. Postcondities: een examendeelname is aangemaakt en verbonden met de student; het nodige aantal vragen is uit de pool van het examen geselecteerd en verbonden met de deelname. Teken het interactiediagram en één klassediagram voor beide operaties.",
+  "model": "```mermaid\nsequenceDiagram\nparticipant UI as :UI\nparticipant C as :ExamenController\nparticipant SV as :ExamenService\nparticipant S as student:Student\nparticipant E as examen:Examen\nparticipant L as deelnames:ExamenDeelname[*]\nUI->>C: startExamen(examen)\nC->>SV: startExamen(student, examen)\nSV->>S: startExamen(examen)\nS->>E: selecteerVragen()\nNote right of E: kies aantalVragen verschillende vragen uit de pool\nE-->>S: vragen\ncreate participant D as d:ExamenDeelname\nS-->>D: «create»(examen, vragen)\nS->>L: add(d)\nS-->>SV: d\nSV-->>C: d\nC-->>UI: d\n```\n**Elke postconditie terugvinden**\n\n| Postconditie | Waar |\n|---|---|\n| deelname aangemaakt | «create» |\n| verbonden met de student | `add(d)` op deelnames |\n| vragen geselecteerd uit de pool | `selecteerVragen()` |\n| vragen verbonden met de deelname | parameter `vragen` in «create» |\n\n**Motivering**: `Examen` kent de pool en het aantal → **Information Expert** voor het selecteren. `Student` verzamelt zijn deelnames → **Creator**. De service doet hier weinig; ze blijft omdat ze in een volledig systeem de deelname ook laat bewaren. De controller rechtstreeks naar `Student` sturen is ook verdedigbaar.\n\n```mermaid\nclassDiagram\nclass ExamenController {\n  +geefExamenVakken() Map\n  +startExamen(examen: Examen) ExamenDeelname\n}\nclass ExamenService {\n  <<service>>\n  +geefExamenVakken(s: Student) Map\n  +startExamen(s: Student, e: Examen) ExamenDeelname\n}\nclass Administratie {\n  <<interface>>\n  +geefExamenVakken(s: Student) List~String~\n}\nclass VakRepository {\n  <<interface>>\n  +findById(vakId: String) Optional~Vak~\n}\nclass Vak {\n  -id: String\n  +getExamens() Collection~Examen~\n}\nclass Examen {\n  -aantalVragen: int\n  +selecteerVragen() List~Vraag~\n}\nclass Vraag {\n  -tekst: String\n}\nclass Student {\n  -nummer: String\n  +startExamen(e: Examen) ExamenDeelname\n}\nclass ExamenDeelname {\n  -start: LocalDateTime\n}\nExamenController --> \"1\" ExamenService\nExamenController --> \"1\" Student : aangemeld\nExamenService --> \"1\" Administratie\nExamenService --> \"1\" VakRepository\nExamenService ..> Vak\nExamenService ..> Student\nVak \"1\" --> \"*\" Examen\nExamen \"1\" *--> \"*\" Vraag : pool\nStudent \"1\" --> \"*\" ExamenDeelname : deelnames\nExamenDeelname \"*\" --> \"1\" Examen\nExamenDeelname \"*\" --> \"*\" Vraag : vragen\n```\nDe twee `Map`s zijn van het type `Map<Vak, Collection<Examen>>`.\n\n```java\nclass Examen {\n    private final int aantalVragen;\n    private final List<Vraag> pool;\n\n    Examen(int aantalVragen, List<Vraag> pool) {\n        if (pool.size() < aantalVragen) {\n            throw new IllegalArgumentException(\"Te weinig vragen in de pool\");\n        }\n        this.aantalVragen = aantalVragen;\n        this.pool = List.copyOf(pool);\n    }\n\n    public List<Vraag> selecteerVragen() {\n        List<Vraag> kopie = new ArrayList<>(pool);\n        Collections.shuffle(kopie);\n        return List.copyOf(kopie.subList(0, aantalVragen));\n    }\n}\n```\n```java\nclass Student {\n    private final String nummer;\n    private final List<ExamenDeelname> deelnames = new ArrayList<>();\n    Student(String nummer) { this.nummer = nummer; }\n\n    public ExamenDeelname startExamen(Examen examen) {\n        List<Vraag> vragen = examen.selecteerVragen();\n        ExamenDeelname deelname = new ExamenDeelname(examen, vragen);\n        deelnames.add(deelname);\n        return deelname;\n    }\n\n    public List<ExamenDeelname> getDeelnames() { return List.copyOf(deelnames); }\n}\n```\nDe pool wordt eerst gekopieerd: anders zou je de volgorde van de echte pool door elkaar gooien.",
+  "points": [
+   "Elke postconditie is een zichtbare stap",
+   "Examen selecteert, Student maakt de deelname",
+   "Klassediagram bevat alle klassen en methoden van beide operaties",
+   "Navigatiepijlen volgen de berichten",
+   "Minstens drie GRASP-principes met reden"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "Ontwerp zelf. *Een bibliotheeklid verlengt een uitlening. `VerlengController` krijgt `verleng(lid, exemplaarNr): Date`. Een `Lid` heeft uitleningen. Een uitlening kan hoogstens 2 keer verlengd worden, telkens met 21 dagen. Mag het niet, dan blijft de datum gelijk.* Bepaal het aggregaat, teken het sequentiediagram en schrijf de code van `Uitlening`.",
+  "model": "**Aggregaat**: volgens deze opgave heeft `Lid` de uitleningen, dus `Lid` is root en `Uitlening` zit erin. Eén aggregaat, dus geen service.\n\n```mermaid\nsequenceDiagram\nparticipant UI as :UI\nparticipant C as :VerlengController\nparticipant L as lid:Lid\nparticipant U as uitlening:Uitlening\nUI->>C: verleng(lid, exemplaarNr)\nC->>L: verleng(exemplaarNr)\nL->>L: zoekUitlening(exemplaarNr)\nL->>U: verleng()\nopt aantalVerlengd is kleiner dan 2\n  U->>U: schuif einddatum 21 dagen op\nend\nU-->>L: eindDatum\nL-->>C: eindDatum\nC-->>UI: eindDatum\n```\n```java\nclass Uitlening {\n    private static final int MAX_VERLENGINGEN = 2;\n    private static final int DAGEN = 21;\n\n    private LocalDate eindDatum;\n    private int aantalVerlengd = 0;\n\n    Uitlening(LocalDate eindDatum) { this.eindDatum = eindDatum; }\n\n    LocalDate verleng() {\n        if (aantalVerlengd < MAX_VERLENGINGEN) {\n            eindDatum = eindDatum.plusDays(DAGEN);\n            aantalVerlengd++;\n        }\n        return eindDatum;\n    }\n}\n```\nDe regel staat bij **Uitlening**, want die kent het aantal verlengingen en de einddatum (Information Expert). `Lid` zoekt de uitlening, want het kent zijn uitleningen. De controller kent `Uitlening` niet.\n\nEen extra punt om te melden: bestaat er geen uitlening met dat nummer, dan heb je een preconditie of een foutmelding nodig.",
+  "points": [
+   "Controller gaat via Lid",
+   "Regel van 2 keer staat in Uitlening",
+   "Teller wordt verhoogd",
+   "Geval zonder uitlening vermeld"
+  ]
+ }
+]

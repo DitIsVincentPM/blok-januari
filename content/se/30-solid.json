@@ -1,0 +1,129 @@
+[
+ {
+  "type": "mc",
+  "q": "Een klasse `Factuur` berekent het totaal, schrijft zichzelf naar de databank en mailt zichzelf naar de klant. Welk principe is het meest rechtstreeks geschonden?",
+  "options": [
+   "Single Responsibility Principle",
+   "Liskov Substitution Principle",
+   "Interface Segregation Principle",
+   "Open/Closed Principle"
+  ],
+  "answer": [
+   0
+  ],
+  "why": "De klasse heeft drie redenen om te veranderen: rekenregels, databank en mail. Liskov gaat over subklassen, Interface Segregation over te brede interfaces, en Open/Closed over uitbreiden zonder te wijzigen. Daar is in deze beschrijving geen aanwijzing voor."
+ },
+ {
+  "type": "mc",
+  "q": "Wat drukt dit programma af? `Square` overschrijft `setWidth` en `setHeight` zodat beide zijden altijd gelijk zijn.\n```java\nRectangle r = new Square(4);\nr.setHeight(3);\nr.setWidth(6);\nSystem.out.println(r.getArea());\n```",
+  "options": [
+   "18",
+   "36",
+   "16",
+   "9"
+  ],
+  "answer": [
+   1
+  ],
+  "why": "Door dynamische binding loopt de versie van `Square`. `setHeight(3)` maakt beide zijden 3, daarna maakt `setWidth(6)` beide zijden 6. 6 x 6 = 36. Wie enkel `Rectangle` kent verwacht 18, en net dat verschil is de Liskov-overtreding."
+ },
+ {
+  "type": "mc",
+  "q": "Welke uitspraak over Dependency Inversion en Dependency Injection klopt?",
+  "options": [
+   "Het zijn twee namen voor hetzelfde: objecten maken via een framework zoals Spring",
+   "Inversion is de techniek met de constructor, Injection is het principe met interfaces",
+   "Inversion is het principe (hang af van een abstractie), Injection de techniek (geef het object mee)",
+   "Injection werkt enkel met Spring, Inversion kan je ook in gewone Java toepassen"
+  ],
+  "answer": [
+   2
+  ],
+  "why": "Het principe zegt waarvan je mag afhangen, de techniek zegt hoe het object binnenkomt. `new HandyKnight(new ErrandQuest())` is al injectie, zonder Spring."
+ },
+ {
+  "type": "mc",
+  "q": "Welke signalen wijzen op een schending van het Open/Closed Principle? (meerdere juist)",
+  "options": [
+   "Een `switch` op een enum met soorten",
+   "Een reeks `instanceof`-tests om het gedrag te kiezen",
+   "Een klasse met tien private hulpmethoden",
+   "Een attribuut van een interfacetype dat via de constructor binnenkomt"
+  ],
+  "answer": [
+   0,
+   1
+  ],
+  "why": "Bij een nieuwe soort moet je de `switch` of de `instanceof`-reeks openen en wijzigen. Private methoden zeggen niets over uitbreidbaarheid. Een geïnjecteerde interface is net de oplossing."
+ },
+ {
+  "type": "mc",
+  "q": "Waarom is compositie flexibeler dan overerving?",
+  "options": [
+   "Omdat een samengesteld object minder geheugen gebruikt dan een subklasse",
+   "Omdat je het onderdeel tijdens de uitvoering kan vervangen door een ander object",
+   "Omdat je bij compositie geen interfaces of extra methoden meer nodig hebt",
+   "Omdat Java bij overerving geen polymorfisme ondersteunt"
+  ],
+  "answer": [
+   1
+  ],
+  "why": "De klasse van een object ligt vast na `new`, een attribuut niet. Geheugen speelt geen rol. Compositie vraagt net wel doorgeefmethoden (delegatie), en overerving ondersteunt polymorfisme wel."
+ },
+ {
+  "type": "fill",
+  "q": "Een klasse `Pinguin extends Vogel` overschrijft `vlieg()` met `throw new UnsupportedOperationException()`. Welk SOLID-principe wordt hier door de subklasse geschonden? (letter of naam)",
+  "accept": [
+   "L",
+   "Liskov",
+   "LSP",
+   "Liskov Substitution",
+   "Liskov Substitution Principle"
+  ],
+  "why": "Code die met een `Vogel` werkt, mag verwachten dat `vlieg()` lukt. Met een `Pinguin` loopt ze fout. Een aparte interface `KanVliegen` lost het op."
+ },
+ {
+  "type": "open",
+  "q": "Leg uit waarom `UserAccount` met een methode `checkAccess()` die nakijkt of het e-mailadres op `kdg.be` eindigt, niet goed ontworpen is. Verbeter met een klassediagram en code.",
+  "model": "`UserAccount` heeft twee verantwoordelijkheden: gegevens bewaren en toegang beoordelen. Er zijn dus twee redenen om de klasse te wijzigen (SRP). Wijzigen de toegangsregels, dan open je een klasse die daar niets mee te maken heeft, met risico op fouten.\n\n```mermaid\nclassDiagram\nclass UserAccount {\n  -String phone\n  -String email\n  +changePhone(phone)\n}\nclass SecurityService {\n  +checkAccess(account) boolean\n}\nUserAccount --> SecurityService\n```\n\n```java\npublic void changePhone(String phone) {\n  if (security.checkAccess(this)) {\n    this.phone = phone;\n  }\n}\n```\nDe `SecurityService` komt via de constructor binnen.",
+  "points": [
+   "Je noemt SRP en de twee concrete verantwoordelijkheden",
+   "Je zegt wat er misloopt bij een wijziging",
+   "De toegangscontrole staat in een aparte klasse",
+   "Pijl van UserAccount naar SecurityService, en changePhone delegeert"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "Herwerk deze code zodat er een uil bij kan zonder bestaande klassen te wijzigen. Geef code en klassediagram, en noem het principe.\n```java\npublic boolean sleeps() {\n  return switch (species) {\n    case COW  -> time.isNight();\n    case BEAR -> time.isWinter();\n  };\n}\n```",
+  "model": "Open/Closed Principle: de `switch` moet open bij elke nieuwe soort. Vervang hem door polymorfisme.\n\n```java\npublic interface Animal { boolean sleeps(ZooTime time); }\npublic class Cow implements Animal {\n  public boolean sleeps(ZooTime time) { return time.isNight(); }\n}\npublic class Bear implements Animal {\n  public boolean sleeps(ZooTime time) { return time.isWinter(); }\n}\npublic class Owl implements Animal {\n  public boolean sleeps(ZooTime time) { return !time.isNight(); }\n}\n```\n```mermaid\nclassDiagram\nclass Animal {\n  <<interface>>\n  +sleeps(time) boolean\n}\nAnimal <|.. Cow\nAnimal <|.. Bear\nAnimal <|.. Owl\n```",
+  "points": [
+   "OCP genoemd en uitgelegd met de switch",
+   "Interface of abstracte klasse met de methode sleeps",
+   "Eén klasse per diersoort, geen switch meer",
+   "Streepjeslijn met open driehoek naar de interface"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "\"Een vierkant is een rechthoek, dus `Square extends Rectangle` is correct.\" Weerleg of verdedig, met een concreet testgeval.",
+  "model": "Wiskundig klopt het, in code met setters niet. Test:\n```java\nRectangle r = new Square(4);\nr.setWidth(5);\nr.setHeight(10);\n// verwacht 50, resultaat 100\n```\nDe gebruiker van `Rectangle` mag aannemen dat breedte en hoogte onafhankelijk zijn. `Square` breekt dat contract, dus je kan een `Square` niet overal invullen waar een `Rectangle` verwacht wordt: schending van Liskov. Oplossing: beide implementeren `Shape` met `getArea()`, of maak de klassen onveranderlijk zodat de setters verdwijnen.",
+  "points": [
+   "Liskov Substitution genoemd met de juiste definitie",
+   "Concreet testgeval met 50 tegenover 100",
+   "Uitleg over het gebroken contract, niet over de compiler",
+   "Een alternatief ontwerp"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "Een `Robot` kan rijden of vliegen en kan lassen of schilderen. Een collega stelt klassen voor als `RijdendeLasRobot`, `VliegendeLasRobot`, enzovoort. Geef een beter ontwerp met klassediagram en motiveer.",
+  "model": "Met overerving heb je voor elke combinatie een klasse: 2 x 2 = 4, en bij een derde beweging 6. Een robot kan ook niet meer wisselen. Gebruik compositie: een robot **heeft** een beweging en een gereedschap.\n\n```mermaid\nclassDiagram\nclass Robot {\n  +werk()\n}\nclass Beweging {\n  <<interface>>\n  +verplaats()\n}\nclass Gereedschap {\n  <<interface>>\n  +gebruik()\n}\nRobot o-- \"1\" Beweging\nRobot o-- \"1\" Gereedschap\nBeweging <|.. Rijden\nBeweging <|.. Vliegen\nGereedschap <|.. Lassen\nGereedschap <|.. Schilderen\n```\nNieuwe beweging = één nieuwe klasse (OCP). `Robot` kent enkel interfaces (DIP) en kan tijdens de uitvoering van gereedschap wisselen.",
+  "points": [
+   "Klassenexplosie bij overerving uitgelegd",
+   "Twee interfaces met elk hun implementaties",
+   "Robot heeft een associatie naar beide interfaces",
+   "Voordeel genoemd: wisselen tijdens uitvoering en uitbreiden zonder wijzigen"
+  ]
+ }
+]

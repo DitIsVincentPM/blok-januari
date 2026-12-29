@@ -1,0 +1,133 @@
+[
+ {
+  "type": "fill",
+  "q": "RAID-5 met 4 schijven, even pariteit. Schijf 1 is stuk. De andere lezen `1100 1010`, `0111 0001` en (pariteit) `0000 1111`. Wat stond op schijf 1?",
+  "accept": [
+   "1011 0100",
+   "10110100"
+  ],
+  "why": "XOR van de drie overblijvende bytes: 1100 1010 XOR 0111 0001 = 1011 1011, XOR 0000 1111 = 1011 0100."
+ },
+ {
+  "type": "fill",
+  "q": "Bereken de even pariteit van `1111 0000`, `1011 0100` en `0101 1010`.",
+  "accept": [
+   "0001 1110",
+   "00011110"
+  ],
+  "why": "1111 0000 XOR 1011 0100 = 0100 0100. XOR 0101 1010 = 0001 1110."
+ },
+ {
+  "type": "fill",
+  "q": "Je hebt 5 schijven van 2 TB in RAID-5. Hoeveel TB is bruikbaar voor data?",
+  "accept": [
+   "8",
+   "8 TB",
+   "8TB"
+  ],
+  "why": "De capaciteit van een schijf gaat naar pariteit: (5 - 1) x 2 = 8 TB."
+ },
+ {
+  "type": "mc",
+  "q": "Waarom schrijft RAID-5 sneller dan RAID-3?",
+  "options": [
+   "De pariteit is over alle schijven gespreid, zodat er geen vaste flessenhals is",
+   "De pariteit wordt pas berekend wanneer er een schijf uitvalt, niet bij het schrijven",
+   "De data wordt dubbel bewaard, zodat twee schijven tegelijk kunnen schrijven",
+   "De pariteit gebruikt Reed-Solomon-codes, die minder rekenwerk vragen dan XOR"
+  ],
+  "answer": [
+   0
+  ],
+  "why": "Bij RAID-3 moet elke schrijfactie naar dezelfde pariteitsschijf. Dubbele data is RAID-1, Reed-Solomon hoort bij RAID-6 en is net zwaarder."
+ },
+ {
+  "type": "mc",
+  "q": "Welke RAID-niveaus blijven werken na het uitvallen van een willekeurige schijf?",
+  "options": [
+   "RAID-1",
+   "RAID-5",
+   "RAID-6",
+   "RAID-0"
+  ],
+  "answer": [
+   0,
+   1,
+   2
+  ],
+  "why": "RAID-0 verspreidt data zonder redundantie: een schijf kwijt betekent alles kwijt. De andere hebben een kopie of pariteit."
+ },
+ {
+  "type": "mc",
+  "q": "Waarom mag je een SSD beter niet defragmenteren?",
+  "options": [
+   "Het kost schrijfbeurten en levert geen snelheid op, want er is geen kop",
+   "De blokken van een bestand staan op een SSD altijd aaneengesloten",
+   "TRIM heeft de vrije pages dan al samengevoegd tot een groot blok",
+   "De controller kan pages wel wissen maar nooit verplaatsen"
+  ],
+  "answer": [
+   0
+  ],
+  "why": "Cellen slijten bij schrijven. Verspreide blokken lezen is op een SSD bijna even snel. De controller verplaatst wel degelijk data, bij wear-leveling."
+ },
+ {
+  "type": "open",
+  "q": "Leg uit wat TRIM en wear-leveling doen en waarom een SSD ze nodig heeft.",
+  "model": "Een beschreven page kan niet overschreven worden: ze moet eerst leeggemaakt worden. Met TRIM geeft het OS bij het wissen van een bestand door welke pages niet meer nodig zijn. De controller kan die dan leegmaken.\n\nElke cel kan een beperkt aantal keer beschreven worden. Wear-leveling spreidt schrijf- en wisacties gelijk over de chips en verplaatst vaak gebruikte data naar minder gebruikte blokken. Zo slijt de SSD gelijkmatig.",
+  "points": [
+   "Page eerst leegmaken voor herschrijven",
+   "TRIM komt van het OS, wissen doet de controller",
+   "Beperkt aantal schrijfbeurten",
+   "Gelijk spreiden"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "Lab: geef de vier stappen en de commando's om met `/dev/sdb1` en `/dev/sdc1` een RAID 1 te maken en te gebruiken op `/mnt/raid1`.",
+  "model": "1. Partitioneren met `fdisk` op beide schijven.\n2. `mdadm --create /dev/md0 --level=mirror --raid-devices=2 /dev/sdb1 /dev/sdc1`\n3. `mkfs.ext4 /dev/md0`\n4. `mount /dev/md0 /mnt/raid1`\n\nControleren kan met `mdadm --detail /dev/md0`.",
+  "points": [
+   "Juiste volgorde",
+   "level=mirror en 2 devices",
+   "Formatteren en mounten van /dev/md0, niet van de losse partities"
+  ]
+ },
+ {
+  "type": "mc",
+  "q": "Wat maakt `zpool create new-pool /dev/sdb1 /dev/sdc1`?",
+  "options": [
+   "Een pool met striping over de twee partities, zonder redundantie",
+   "Een pool met mirroring over de twee partities, met redundantie",
+   "Een pool op sdb1 met sdc1 als reserveschijf voor bij een fout",
+   "Een ext4-filesysteem dat over de twee partities verspreid is"
+  ],
+  "answer": [
+   0
+  ],
+  "why": "Zonder het woord `mirror` krijg je striping. ZFS is bovendien zelf het filesysteem, er komt geen ext4 aan te pas."
+ },
+ {
+  "type": "mc",
+  "q": "Wat is het verschil tussen NAS en SAN?",
+  "options": [
+   "Een NAS deelt bestanden, een SAN deelt blokken",
+   "Een NAS deelt blokken, een SAN deelt bestanden",
+   "Een NAS gebruikt Fibre Channel, een SAN gebruikt SMB",
+   "Een NAS zit in de computer, een SAN zit op het netwerk"
+  ],
+  "answer": [
+   0
+  ],
+  "why": "Bij NAS staat het filesysteem op de NAS-box (SMB, NFS). Bij SAN ziet de computer ruwe blokken en beheert hij zelf het filesysteem (Fibre Channel, iSCSI)."
+ },
+ {
+  "type": "open",
+  "q": "Een collega zegt: \"We hebben RAID 1, dus back-ups zijn overbodig.\" Geef drie redenen waarom dat fout is.",
+  "model": "- Wist een gebruiker per ongeluk een bestand, dan is het op beide schijven weg.\n- Een spanningspiek kan alle schijven tegelijk vernielen.\n- Diefstal, brand of een natuurramp treft het hele systeem. Een back-up kan op een andere locatie liggen.\n\nRAID beschermt enkel tegen het uitvallen van een schijf.",
+  "points": [
+   "Gebruikersfout",
+   "Alle schijven tegelijk stuk",
+   "Andere locatie als voordeel van een back-up"
+  ]
+ }
+]

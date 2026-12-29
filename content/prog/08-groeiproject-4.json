@@ -1,0 +1,68 @@
+[
+ {
+  "type": "open",
+  "q": "Leg `sortedBy` uit. Wat geef je mee en wat doet `Comparator.comparing` ermee?",
+  "model": "Je geeft een `Function` mee die uit een `Planet` de waarde haalt waarop je sorteert, bijvoorbeeld `Planet::getName`. `Comparator.comparing` maakt daar een comparator van: die past de functie toe op beide planeten en vergelijkt de resultaten met `compareTo`. Eén methode vervangt zo alle `sortedOnXxx`-methoden en hun inner classes.",
+  "points": [
+   "De `Function` bepaalt het criterium",
+   "`comparing` vergelijkt met `compareTo` van het resultaat",
+   "Vervangt de inner classes"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "Herschrijf `filteredList` met een for-lus, zonder stream.",
+  "model": "```java\npublic static <T> List<T> filteredList(List<T> list, Predicate<T> predicate) {\n    List<T> result = new ArrayList<>();\n    for (T element : list) {\n        if (predicate.test(element)) {\n            result.add(element);\n        }\n    }\n    return result;\n}\n```\n\nEen verschil: deze lijst kan je nog wijzigen, die van `stream.toList()` niet.",
+  "points": [
+   "Roept `predicate.test` op",
+   "Nieuwe lijst, bron blijft gelijk"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "Toon de namen van de drie zwaarste planeten met één stream.",
+  "model": "```java\nplanetList.stream()\n        .sorted(Comparator.comparingDouble(Planet::getMassEarths).reversed())\n        .limit(3)\n        .map(Planet::getName)\n        .forEach(System.out::println);\n```\n\n`limit` staat na `sorted`, anders neem je eerst drie toevallige planeten.",
+  "points": [
+   "Dalend gesorteerd",
+   "`limit` na `sorted`",
+   "`map` na het sorteren op massa"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "Bereken per type de gemiddelde massa, met de types in de volgorde van de enum.",
+  "model": "```java\nMap<PlanetType, Double> gemiddelden = planetList.stream()\n        .collect(Collectors.groupingBy(Planet::getType, TreeMap::new,\n                Collectors.averagingDouble(Planet::getMassEarths)));\ngemiddelden.forEach((type, massa) -> System.out.printf(\"%-12s %.2f%n\", type, massa));\n```\n\nDe `TreeMap` sorteert de keys met `compareTo`, en die van een enum volgt de volgorde van declaratie.",
+  "points": [
+   "`groupingBy` met drie argumenten",
+   "`averagingDouble` als tweede collector",
+   "`TreeMap::new` voor de volgorde"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "Schrijf een generische methode `mapList` die elk element van een lijst omzet. Waarom zijn er twee typeparameters nodig?",
+  "model": "```java\npublic static <T, R> List<R> mapList(List<T> list, Function<T, R> mapper) {\n    return list.stream().map(mapper).toList();\n}\n```\n\n`T` is het type van de invoer, `R` dat van het resultaat. Met `Planet::getName` is `T` een `Planet` en `R` een `String`.",
+  "points": [
+   "`<T, R>` voor het returntype",
+   "`Function<T, R>` als parameter"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "In het voorbeeld telt \"ontdekt na 2010\" met `isAfter(LocalDate.of(2010, 1, 1))`. Wat klopt daar niet en hoe verbeter je het?",
+  "model": "Een planeet die op 5 mei 2010 ontdekt is, telt mee, terwijl 2010 niet na 2010 ligt. Verbetering: `p.getDiscovered().getYear() > 2010` of `isAfter(LocalDate.of(2010, 12, 31))`. Met de huidige data is de uitkomst gelijk (7), want geen enkele planeet is in 2010 ontdekt.",
+  "points": [
+   "Herkent dat de rest van 2010 meetelt",
+   "Correcte voorwaarde"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "Leg uit waarom `search` eindigt op `.findFirst().orElse(null)`.",
+  "model": "`findFirst` geeft een `Optional<Planet>`, want misschien voldoet geen enkele planeet. De methode moet volgens de opgave een `Planet` of `null` teruggeven. `orElse(null)` haalt de waarde eruit, of geeft `null` als de `Optional` leeg is. `get()` zou dan een `NoSuchElementException` gooien.",
+  "points": [
+   "`Optional` omdat er niets gevonden kan zijn",
+   "Verschil met `get()`"
+  ]
+ }
+]

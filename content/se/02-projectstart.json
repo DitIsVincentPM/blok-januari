@@ -1,0 +1,100 @@
+[
+ {
+  "type": "mc",
+  "q": "Wat hoort **niet** in een visiedocument?",
+  "options": [
+   "Het probleem dat de opdrachtgever wil oplossen",
+   "De functies die bewust buiten scope vallen",
+   "De tabellen en sleutels van de databank",
+   "De belanghebbenden en wat ze nodig hebben"
+  ],
+  "answer": [
+   2
+  ],
+  "why": "Een visie beschrijft waarom en wat, in de taal van de klant. Databanktabellen zijn een ontwerpbeslissing van later."
+ },
+ {
+  "type": "mc",
+  "q": "Een webshop stuurt betalingen naar een externe betaalprovider en bewaart bestellingen in een eigen databank. Wat teken je in het contextdiagram naast de webshop?",
+  "options": [
+   "Alleen de eigen databank, want daar gaan de gegevens naartoe",
+   "Alleen de betaalprovider, want die ligt buiten het systeem",
+   "De betaalprovider en de databank, want allebei zijn software",
+   "Geen van beide, want je tekent alleen menselijke actoren"
+  ],
+  "answer": [
+   1
+  ],
+  "why": "Het contextdiagram toont externe partijen. De eigen databank is een onderdeel van het systeem. Externe systemen zijn wel actoren."
+ },
+ {
+  "type": "mc",
+  "q": "Waarom maak je de woordenlijst vóór of samen met het domeinmodel?",
+  "options": [
+   "Omdat eenduidige begrippen de namen van klassen en attributen worden",
+   "Omdat UML verplicht dat elke klasse in een aparte tabel staat",
+   "Omdat de woordenlijst de multipliciteiten van associaties bevat",
+   "Omdat ontwikkelaars er de methoden van klassen uit genereren"
+  ],
+  "answer": [
+   0
+  ],
+  "why": "De woordenlijst legt de gedeelde taal vast. Zo krijgt één begrip één klasse. Multipliciteiten en methoden staan er niet in."
+ },
+ {
+  "type": "fill",
+  "q": "Hoe heet in Domain Driven Design de gedeelde taal die klant en ontwikkelaars in gesprekken, modellen én code gebruiken? (Engelse term)",
+  "accept": [
+   "ubiquitous language",
+   "ubiquitous",
+   "the ubiquitous language"
+  ],
+  "why": "Ubiquitous betekent \"overal aanwezig\": dezelfde woorden in gesprekken, diagrammen en code."
+ },
+ {
+  "type": "open",
+  "q": "**Oef M02.01.** Schrijf een korte visie voor het Drill oefenexamensysteem.",
+  "model": "**Probleem.** Studenten ontdekken vaak pas op het examen dat ze de stof niet beheersen. Docenten hebben geen tijd om voor iedereen proefexamens na te kijken.\n\n**Doel.** Drill laat studenten zelfstandig oefenexamens afleggen en toont meteen het resultaat. Doel na één jaar: 60% van de studenten legt per vak minstens één oefenexamen af.\n\n**Belanghebbenden.** Studenten (oefenen), docenten (examens beheren), alumni (vragen helpen maken), KdG-administratie (levert studentgegevens).\n\n**Belangrijkste functies.** Vakken en examens tonen, examen afleggen, resultaat tonen, vragen en examens beheren.\n\n**Buiten scope.** Officiële examens, punten doorsturen, lesmateriaal.\n\n**Randvoorwaarden.** Aanmelden via KdG, werkt in een browser, veel gelijktijdige gebruikers vlak voor de examens.\n\nHet cijfer 60% en de scope zijn aannames; je bespreekt ze met de opdrachtgever.",
+  "points": [
+   "Probleem, doel, belanghebbenden, functies en scope aanwezig",
+   "Doel is meetbaar",
+   "Geen technische ontwerpkeuzes",
+   "Er staat iets bij \"buiten scope\""
+  ]
+ },
+ {
+  "type": "open",
+  "q": "**Oef M02.02.** Maak een woordenlijst voor Drill. Welke woorden kunnen buiten het oefenexamendomein een andere betekenis hebben voor KdG?",
+  "model": "| Begrip | Definitie in Drill |\n|---|---|\n| Student | Persoon die bij KdG ingeschreven is en oefenexamens aflegt. |\n| Vak | Opleidingsonderdeel waarvoor oefenexamens bestaan. |\n| Examen | Oefenexamen: instellingen plus een pool van vragen. |\n| Pool | Alle vragen waaruit voor een examen gekozen wordt. |\n| Deelname | Eén poging van een student voor een examen. |\n| Antwoord | Wat de student bij één vraag invult. |\n| Resultaat | Score van een deelname, alleen ter info. |\n\n**Andere betekenis bij KdG:**\n- **Examen**: officieel, op een vast moment, met punten die tellen. In Drill een oefening die je mag herhalen.\n- **Resultaat**: een officieel punt op het rapport.\n- **Deelname**: een examenkans, waarvan er maar een beperkt aantal is. In Drill onbeperkt.\n- **Vak**: officieel \"opleidingsonderdeel\" met studiepunten.\n\nOplossing: spreek van \"oefenexamen\", of noteer in de definitie duidelijk dat het om het Drill-domein gaat. DDD noemt zo'n gebied waarin een woord één betekenis heeft een **bounded context**.",
+  "points": [
+   "Elke definitie is een volledige zin zonder het woord zelf te herhalen",
+   "Examen en Deelname zijn duidelijk verschillende begrippen",
+   "Minstens twee woorden met een andere officiële KdG-betekenis"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "Teken het contextdiagram voor deze casus.\n\n*Een bibliotheek wil een systeem waarmee leden boeken reserveren. Medewerkers registreren uitleningen. Het systeem stuurt herinneringen via een externe e-maildienst en controleert de identiteit van leden bij het eID-systeem van de overheid. De gegevens staan in een eigen databank. De uitgever levert boeken aan de bibliotheek.*",
+  "model": "```mermaid\nflowchart LR\nL((Lid)) -->|reserveert boeken| B[«system» Bibliotheek]\nM((Medewerker)) -->|registreert uitleningen| B\nB -->|verstuurt herinneringen| E[«system» E-maildienst]\nB -->|controleert identiteit| I[«system» eID]\n```\nDe databank is een intern onderdeel en staat er dus niet op. De uitgever levert boeken aan de bibliotheek als organisatie, maar gebruikt het softwaresysteem niet. Die laat je weg.",
+  "points": [
+   "Eén doos voor het systeem, zonder binnenkant",
+   "Twee menselijke actoren en twee externe systemen",
+   "Databank en uitgever ontbreken, met reden",
+   "Op elke pijl staat waarvoor die dient"
+  ]
+ },
+ {
+  "type": "mc",
+  "q": "Een casus zegt: \"De boekhouder krijgt elke maand een uitgeprint rapport van de zaakvoerder. De zaakvoerder maakt het rapport in het systeem.\" Wie is actor van het systeem?",
+  "options": [
+   "Alleen de boekhouder, want hij heeft het rapport nodig",
+   "Alleen de zaakvoerder, want hij werkt met het systeem",
+   "De boekhouder en de zaakvoerder, want beiden lezen het rapport",
+   "Geen van beiden, want een rapport is geen interactie"
+  ],
+  "answer": [
+   1
+  ],
+  "why": "Een actor praat rechtstreeks met het systeem. De boekhouder is een belanghebbende en kan in de visie staan, maar hij gebruikt het systeem zelf niet."
+ }
+]

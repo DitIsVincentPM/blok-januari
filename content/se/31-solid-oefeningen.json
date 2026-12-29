@@ -1,0 +1,103 @@
+[
+ {
+  "type": "mc",
+  "q": "Waarom is `else { writeDisk(c); }` in de tty-code extra gevaarlijk?",
+  "options": [
+   "Omdat een `else` trager is dan een `switch` wanneer er veel toestellen zijn",
+   "Omdat elk nieuw toestel zonder foutmelding als schijf behandeld wordt",
+   "Omdat `writeDisk` een exception gooit wanneer het toestel een printer is",
+   "Omdat private methoden niet opgeroepen mogen worden vanuit een lus"
+  ],
+  "answer": [
+   1
+  ],
+  "why": "Voeg je `SCREEN` toe aan de enum en vergeet je de `if`, dan schrijft het programma stil naar schijf. De andere uitspraken kloppen niet: snelheid speelt geen rol, en private methoden mag je binnen de klasse overal oproepen."
+ },
+ {
+  "type": "mc",
+  "q": "Welk principe is de hoofdreden om `Modem` te splitsen in `Connection` en `DataChannel`?",
+  "options": [
+   "Liskov Substitution, want `PhoneModem` erft van twee superklassen",
+   "Interface Segregation, want niet elke gebruiker heeft alle vier de methoden nodig",
+   "Dependency Inversion, want `Modem` was een concrete klasse",
+   "Open/Closed, want er stond een `switch` op het type modem"
+  ],
+  "answer": [
+   1
+  ],
+  "why": "Een datagebruiker hoeft `dial` niet te kennen. `Modem` was al een interface en bevatte geen `switch`. Interfaces implementeren is ook geen overerving van superklassen."
+ },
+ {
+  "type": "mc",
+  "q": "Hoeveel bestaande klassen moet je in de herwerkte `ProductFilter`-oplossing wijzigen om op prijs te kunnen filteren, als `Product` al een prijs heeft? (de aanroepende code niet meegerekend)",
+  "options": [
+   "Geen enkele",
+   "Eén: `ProductFilter`",
+   "Twee: `ProductFilter` en `AndCriterion`",
+   "Drie: alle bestaande criteria"
+  ],
+  "answer": [
+   0
+  ],
+  "why": "Je schrijft een nieuwe klasse `PriceCriterion implements Criterion`. `ProductFilter` en `AndCriterion` werken met de interface en merken er niets van."
+ },
+ {
+  "type": "mc",
+  "q": "Welke patronen herken je in de oplossing met `Criterion`, `ColorCriterion` en `AndCriterion`? (meerdere juist)",
+  "options": [
+   "Strategy",
+   "Composite",
+   "Singleton",
+   "Adapter"
+  ],
+  "answer": [
+   0,
+   1
+  ],
+  "why": "Het criterium is een verwisselbaar algoritme (Strategy). `AndCriterion` is zelf een criterium en bevat criteria (Composite). Er is geen beperking tot één instantie en geen vertaling van een vreemde interface."
+ },
+ {
+  "type": "fill",
+  "q": "In `Tty.copy(InputDevice in, OutputDevice out)` komen de toestellen als parameter binnen en worden ze niet bewaard. Welke relatie teken je van `Tty` naar `InputDevice`: associatie of afhankelijkheid (dependency)?",
+  "accept": [
+   "afhankelijkheid",
+   "dependency",
+   "een afhankelijkheid",
+   "afhankelijkheid (dependency)"
+  ],
+  "why": "Een associatie teken je als het object in een attribuut bewaard wordt. Enkel een parameter is een afhankelijkheid: streepjeslijn met open pijl."
+ },
+ {
+  "type": "open",
+  "q": "Herwerk de tty-code volledig op papier: interfaces, `Tty`, één invoer- en één uitvoertoestel, klassediagram, en motiveer met de principes.",
+  "model": "```java\npublic interface InputDevice  { int EOF = -1; int read(); }\npublic interface OutputDevice { void write(char c); }\n\npublic class Tty {\n  public void copy(InputDevice in, OutputDevice out) {\n    int c;\n    while ((c = in.read()) != InputDevice.EOF) {\n      out.write((char) c);\n    }\n  }\n}\npublic class Printer implements OutputDevice {\n  public void write(char c) { System.out.print(c); }\n}\n```\n`Keyboard implements InputDevice` met een `read()` die het volgende teken teruggeeft.\n\n```mermaid\nclassDiagram\nTty ..> InputDevice\nTty ..> OutputDevice\nclass InputDevice {\n  <<interface>>\n}\nclass OutputDevice {\n  <<interface>>\n}\nInputDevice <|.. Keyboard\nOutputDevice <|.. Printer\nOutputDevice <|.. Disk\n```\n- OCP: nieuw toestel = nieuwe klasse, `copy` blijft dicht.\n- DIP: de kopieerlogica hangt af van interfaces.\n- ISP: lezen en schrijven zijn aparte interfaces.",
+  "points": [
+   "Zowel invoer als uitvoer achter een interface",
+   "Geen if of enum meer in copy",
+   "OCP en DIP genoemd met een reden",
+   "Diagram met dependency-pijlen en realisatiepijlen"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "Een webshop filtert bestellingen met `filterByStatus`, `filterByCustomer` en `filterByStatusAndCustomer`. Er komen filters op datum bij. Ontwerp een uitbreidbare oplossing (code van interface, twee criteria en de filter).",
+  "model": "```java\npublic interface OrderCriterion { boolean matches(Order order); }\n\npublic class StatusCriterion implements OrderCriterion {\n  private final Status status;\n  public StatusCriterion(Status status) { this.status = status; }\n  public boolean matches(Order o) { return o.getStatus() == status; }\n}\npublic class AndCriterion implements OrderCriterion {\n  private final List<OrderCriterion> parts;\n  public AndCriterion(OrderCriterion... parts) { this.parts = List.of(parts); }\n  public boolean matches(Order o) {\n    return parts.stream().allMatch(c -> c.matches(o));\n  }\n}\npublic class OrderFilter {\n  public List<Order> filter(List<Order> orders, OrderCriterion criterion) {\n    return orders.stream().filter(criterion::matches).toList();\n  }\n}\n```\nDatum erbij = `DateCriterion`. Geen enkele bestaande klasse wijzigt (OCP).",
+  "points": [
+   "Eén filtermethode met een criterium als parameter",
+   "Interface met een booleaanse methode",
+   "Combineren gebeurt met een aparte klasse, niet met extra methoden",
+   "OCP benoemd"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "Gegeven de beschrijving van `Beeper`: een klasse die een paneel is, zijn eigen knop maakt, zelf de klik afhandelt en ook de `main` bevat. Noem de geschonden principes, leg uit en teken het verbeterde klassediagram.",
+  "model": "- SRP: weergave, gedrag bij een klik en opstarten zitten in één klasse. Drie redenen om te veranderen.\n- OCP: een andere reactie op de klik betekent de schermklasse wijzigen.\n\n```mermaid\nclassDiagram\nclass ActionListener {\n  <<interface>>\n  +actionPerformed(e)\n}\nBeeperPanel --> ActionListener\nActionListener <|.. BeepAction\nActionListener <|.. LogAction\nBeeperApp ..> BeeperPanel\nBeeperApp ..> BeepAction\n```\n`BeeperPanel` krijgt de luisteraar via zijn constructor en kent enkel de interface (DIP).",
+  "points": [
+   "SRP met minstens twee concrete verantwoordelijkheden",
+   "Gedrag in een aparte listenerklasse",
+   "Paneel kent enkel de interface en krijgt ze van buitenaf",
+   "Opstartcode apart"
+  ]
+ }
+]

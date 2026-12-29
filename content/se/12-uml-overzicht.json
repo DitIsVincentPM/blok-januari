@@ -1,0 +1,101 @@
+[
+ {
+  "type": "mc",
+  "q": "Een paspoortaanvraag is achtereenvolgens Ingediend, In behandeling, Goedgekeurd of Geweigerd, en Afgehaald. Je wil tonen welke overgangen toegelaten zijn. Welk diagram kies je?",
+  "options": [
+   "Een activity diagram",
+   "Een state diagram",
+   "Een sequentiediagram",
+   "Een objectdiagram"
+  ],
+  "answer": [
+   1
+  ],
+  "why": "Het gaat over de toestanden van één object, de aanvraag. Een activity diagram toont stappen van een proces, een sequentiediagram de samenwerking tussen objecten, een objectdiagram één moment."
+ },
+ {
+  "type": "mc",
+  "q": "In een activity diagram moeten \"eten klaarmaken\" en \"tafel dekken\" tegelijk kunnen, en daarna pas \"opdienen\". Wat teken je?",
+  "options": [
+   "Een ruit ervoor en een ruit erna",
+   "Een ruit ervoor en een balk erna",
+   "Een balk ervoor en een balk erna",
+   "Twee eindpunten, één per actie"
+  ],
+  "answer": [
+   2
+  ],
+  "why": "De eerste balk splitst in parallelle stappen, de tweede wacht tot beide klaar zijn. Een ruit kiest maar één weg."
+ },
+ {
+  "type": "mc",
+  "q": "Bij \"Bestelling plaatsen\" kan de klant soms een kortingscode ingeven. Aanmelden is altijd nodig. Welke relaties zijn juist?",
+  "options": [
+   "Kortingscode met include, Aanmelden met extend",
+   "Beide met include, want ze horen bij het bestellen",
+   "Beide met extend, want het zijn aparte use cases",
+   "Aanmelden met include, Kortingscode met extend"
+  ],
+  "answer": [
+   3
+  ],
+  "why": "Include is voor wat altijd gebeurt, extend voor wat soms gebeurt. De pijl van include wijst naar Aanmelden, die van extend wijst van Kortingscode naar Bestelling plaatsen."
+ },
+ {
+  "type": "fill",
+  "q": "Je wil aan een klant tonen op welke servers de webapplicatie en de databank geïnstalleerd worden. Welk UML-diagram gebruik je?",
+  "accept": [
+   "deployment",
+   "deploymentdiagram",
+   "deployment diagram",
+   "deployment-diagram"
+  ],
+  "why": "Een deployment diagram toont nodes (machines en omgevingen) en de artifacts die erop draaien, met het protocol op de lijnen."
+ },
+ {
+  "type": "mc",
+  "q": "Wat klopt over een objectdiagram?",
+  "options": [
+   "Het toont concrete objecten met waarden op één moment",
+   "Het toont welke methoden de objecten bij elkaar oproepen",
+   "Het toont klassen met multipliciteiten en navigatie",
+   "Het toont hoe één object van toestand verandert"
+  ],
+  "answer": [
+   0
+  ],
+  "why": "Een objectdiagram is een momentopname. Oproepen staan in een sequentiediagram, multipliciteiten in een klassediagram, toestanden in een state diagram."
+ },
+ {
+  "type": "open",
+  "q": "Teken het state diagram van een `ExamenDeelname` in Drill. *Na het starten is de deelname bezig. De student kan pauzeren en hervatten. Hij kan stoppen terwijl hij bezig is. Een gepauzeerde deelname vervalt na 24 uur. Bij het stoppen wordt de score berekend.* (De pauze en de 24 uur zijn verzonnen voor deze oefening.)",
+  "model": "```mermaid\nstateDiagram-v2\n[*] --> Bezig : start\nBezig --> Gepauzeerd : pauzeer\nGepauzeerd --> Bezig : hervat\nBezig --> Afgelopen : stop / bereken score\nGepauzeerd --> Vervallen : na 24 uur\nAfgelopen --> [*]\nVervallen --> [*]\n```\n- Toestanden zijn situaties: Bezig, Gepauzeerd, Afgelopen, Vervallen.\n- `bereken score` is een actie op de overgang en dus geen toestand.\n- \"na 24 uur\" is een tijdgebeurtenis; in UML schrijf je `after(24 uur)`.\n- Uit Gepauzeerd kan je niet stoppen: eerst hervatten. De tekst zegt namelijk \"terwijl hij bezig is\".",
+  "points": [
+   "Begin- en eindpunt aanwezig",
+   "Vier toestanden als situatie benoemd",
+   "Actie na een schuine streep",
+   "Geen pijl van Gepauzeerd naar Afgelopen"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "Teken een activity diagram met swimlanes voor: *De klant vraagt een offerte. De verkoper maakt ze op. Is het bedrag hoger dan 10 000 euro, dan keurt de manager ze eerst goed; weigert hij, dan past de verkoper de offerte aan. Daarna verstuurt de verkoper de offerte.*",
+  "model": "```mermaid\nflowchart TB\nsubgraph Klant\n  S((start)) --> A(Offerte vragen)\n  E((einde))\nend\nsubgraph Verkoper\n  B(Offerte opmaken) --> C{hoger dan 10 000 euro?}\n  G(Offerte aanpassen)\n  F(Offerte versturen)\nend\nsubgraph Manager\n  D(Offerte beoordelen) --> H{goedgekeurd?}\nend\nA --> B\nC -->|nee| F\nC -->|ja| D\nH -->|ja| F\nH -->|nee| G\nG --> C\nF --> E\n```\nNa het aanpassen ga je terug naar de controle op het bedrag, want het nieuwe bedrag kan onder de grens liggen. Terug naar de manager is ook te verdedigen. Op papier teken je de lanes als kolommen naast elkaar en zet je de voorwaarden tussen vierkante haken.",
+  "points": [
+   "Elke actie in de lane van wie ze uitvoert",
+   "Twee ruiten, met op elke uitgaande pijl een voorwaarde",
+   "Lus na weigering",
+   "Geen balk, want niets loopt parallel"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "Welk diagram kies je, en waarom?\n1. Je wil een nieuwe collega tonen welke packages van elkaar afhangen.\n2. Je wil controleren of je domeinmodel de situatie \"An zat eerst in INF201 en nu in INF203\" aankan.\n3. Je wil uitwerken hoe de controller, de service en de entities samenwerken voor `startExamen`.\n4. Je wil met de klant vastleggen wie wat kan doen met het systeem.",
+  "model": "1. **Package diagram**: toont groepen klassen en hun afhankelijkheden, en maakt cycli zichtbaar.\n2. **Objectdiagram**: je vult het model in met concrete objecten. `an:Student` met twee inschrijvingen, elk met een periode en een klasgroep. Lukt dat niet, dan klopt het model niet.\n3. **Sequentiediagram**: toont de berichten tussen objecten voor één operatie, in volgorde.\n4. **Use case diagram**: toont actoren en hun doelen in de taal van de klant. Een lijst user stories kan ook.",
+  "points": [
+   "Elk antwoord vertrekt van de vraag",
+   "Bij 2 een concrete invulling",
+   "Geen klassediagram gekozen voor samenwerking of volgorde"
+  ]
+ }
+]

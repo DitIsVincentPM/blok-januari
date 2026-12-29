@@ -1,0 +1,75 @@
+[
+ {
+  "type": "open",
+  "q": "Leg uit waarom de constructor van `Planet` de setters aanroept in plaats van de attributen rechtstreeks in te vullen.",
+  "model": "De controle op geldige waarden staat in de setters. Door ze in de constructor te gebruiken staat elke controle maar op één plaats, en kan er geen ongeldig object ontstaan. Wijzigt een regel, dan pas je alleen de setter aan.",
+  "points": [
+   "Controle staat op één plaats",
+   "Geen ongeldig object mogelijk via de constructor"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "Voeg aan `Planets` een methode `sortedOnMoons` toe: meeste manen eerst, bij gelijk aantal alfabetisch op naam. Gebruik het patroon van module 1 (geen lambda).",
+  "model": "```java\npublic List<Planet> sortedOnMoons() {\n    List<Planet> list = new ArrayList<>(planetSet);\n    list.sort(new MoonsComparator());\n    return list;\n}\n\nprivate static class MoonsComparator implements Comparator<Planet> {\n    @Override\n    public int compare(Planet p1, Planet p2) {\n        int result = Integer.compare(p2.getMoons(), p1.getMoons());\n        if (result == 0) {\n            result = p1.getName().compareTo(p2.getName());\n        }\n        return result;\n    }\n}\n```",
+  "points": [
+   "Sorteert een kopie, niet de set",
+   "Dalend door `p2` voor `p1`",
+   "Tweede criterium alleen bij gelijke stand",
+   "Comparator is een private inner class"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "Maak een planeet uniek op naam én stersysteem. Welke methoden pas je aan en hoe?",
+  "model": "Drie methoden, altijd samen:\n\n```java\n@Override\npublic boolean equals(Object o) {\n    if (this == o) return true;\n    if (o == null || getClass() != o.getClass()) return false;\n    Planet planet = (Planet) o;\n    return name.equals(planet.name) && starSystem.equals(planet.starSystem);\n}\n\n@Override\npublic int hashCode() {\n    return Objects.hash(name, starSystem);\n}\n\n@Override\npublic int compareTo(Planet other) {\n    int result = name.compareTo(other.name);\n    return result != 0 ? result : starSystem.compareTo(other.starSystem);\n}\n```\n\nOok `remove` en `search` krijgen best een tweede parameter, want de naam alleen wijst geen unieke planeet meer aan.",
+  "points": [
+   "`equals`, `hashCode` en `compareTo` samen gewijzigd",
+   "`compareTo` bepaalt wat de `TreeSet` weigert",
+   "Merkt op dat `remove` en `search` ook wijzigen"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "Schrijf `removeAll(PlanetType type)`: verwijder alle planeten van dat type en geef terug hoeveel het er waren.",
+  "model": "```java\npublic int removeAll(PlanetType type) {\n    int count = 0;\n    Iterator<Planet> iterator = planetSet.iterator();\n    while (iterator.hasNext()) {\n        if (iterator.next().getType() == type) {\n            iterator.remove();\n            count++;\n        }\n    }\n    return count;\n}\n```\n\nEnums vergelijk je met `==`, want van elke constante bestaat maar één object.",
+  "points": [
+   "Gebruikt een `Iterator` en `iterator.remove()`",
+   "`next()` maar één keer per ronde",
+   "Stopt niet bij de eerste treffer"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "Een docent verandert in je demo de naam van een planeet die al in de `TreeSet` zit. Wat kan er misgaan?",
+  "model": "De boom is geordend op de oude naam en wordt niet opnieuw gesorteerd. Zoekt de set met `contains` of `add`, dan kijkt ze op de verkeerde plaats. In een test gaf `contains` daarna `false` en lukte het om hetzelfde object nog eens toe te voegen. Oplossing: verwijder het object eerst, wijzig de naam en voeg het opnieuw toe. Of maak het sleutelattribuut onveranderlijk.",
+  "points": [
+   "De boom herschikt zich niet",
+   "Gevolg: object onvindbaar of dubbel",
+   "Oplossing: verwijderen, wijzigen, opnieuw toevoegen"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "Waarom geeft `sortedOnMass` een nieuwe `ArrayList` terug en niet de `TreeSet` zelf?",
+  "model": "Een `TreeSet` heeft één vaste volgorde, hier op naam. Voor een andere volgorde heb je dus een andere collection nodig. Een kopie beschermt ook de inkapseling: wijzigt de aanroeper de lijst, dan blijft de set in `Planets` ongewijzigd.",
+  "points": [
+   "`TreeSet` heeft maar één volgorde",
+   "Inkapseling blijft bewaard"
+  ]
+ },
+ {
+  "type": "mc",
+  "q": "De opgave zegt dat de `TreeSet` met `equals` en `hashCode` controleert op dubbels. Wat klopt er in werkelijkheid?",
+  "options": [
+   "De set gebruikt `compareTo`, dus dat moet overeenkomen met `equals`",
+   "De set gebruikt eerst `hashCode` en pas bij gelijke stand `compareTo`",
+   "De set gebruikt `equals`, maar alleen als `Comparable` ontbreekt",
+   "De set gebruikt `toString` om twee objecten te vergelijken"
+  ],
+  "answer": [
+   0
+  ],
+  "why": "Een `TreeSet` vergelijkt alleen met `compareTo` of een comparator. Zijn `compareTo` en `equals` op hetzelfde attribuut gebaseerd, dan zie je geen verschil."
+ }
+]

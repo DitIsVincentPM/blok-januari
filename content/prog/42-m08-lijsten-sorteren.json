@@ -1,0 +1,84 @@
+[
+ {
+  "type": "open",
+  "q": "Leg op papier merge sort uit op `[7, 3, 9, 1]` en verklaar de complexiteit.",
+  "model": "```text\n7 3 9 1\n7 3 | 9 1\n7 | 3 | 9 | 1\n3 7 | 1 9\n1 3 7 9\n```\nLaatste merge: 3 met 1, neem 1. Dan 3 met 9, neem 3. Dan 7 met 9, neem 7. Dan de rest, 9.\n\n\"Ik halveer log₂(n) keer. Op elke laag loop ik bij het mergen over alle n elementen. Samen is dat n · log n.\"",
+  "points": [
+   "Splitsen tot 1 element",
+   "Merge vergelijkt telkens de voorste twee",
+   "log n lagen maal n werk"
+  ]
+ },
+ {
+  "type": "mc",
+  "q": "Wat drukt `rec(3)` af?\n```java\nstatic void rec(int n) {\n    if (n == 0) return;\n    rec(n - 1);\n    System.out.print(n + \" \");\n    rec(n - 1);\n}\n```",
+  "options": [
+   "`3 2 1 1 2 1 1`",
+   "`1 2 1 3 1 2 1`",
+   "`1 1 2 1 1 2 3`",
+   "`1 2 3 2 1`"
+  ],
+  "answer": [
+   1
+  ],
+  "why": "Eerst volledig `rec(2)` (dat geeft `1 2 1`), dan `3`, dan nog eens `rec(2)`."
+ },
+ {
+  "type": "mc",
+  "q": "Wat is de tijdscomplexiteit van deze lus op een `LinkedList` uit Kollections met n elementen?\n```java\nfor (int i = 0; i < list.size(); i++) System.out.println(list.get(i));\n```",
+  "options": [
+   "O(n)",
+   "O(log n)",
+   "O(n log n)",
+   "O(n²)"
+  ],
+  "answer": [
+   3
+  ],
+  "why": "Elke `get(i)` loopt vanaf de root i stappen ver. 0 + 1 + ... + (n−1) is ongeveer ½n², dus O(n²). Bij een `ArrayList` zou het O(n) zijn."
+ },
+ {
+  "type": "open",
+  "q": "Vergelijk ArrayList en LinkedList: hoe zitten ze in elkaar en wanneer kies je welke?",
+  "model": "\"Een ArrayList zit rond een array. Element i opvragen is O(1), maar vooraan toevoegen is O(n) omdat alles moet opschuiven. Als de array vol is, wordt er een grotere gemaakt en alles gekopieerd. Een LinkedList is een ketting van nodes. Vooraan toevoegen is O(1): nieuwe node maken en de root verleggen. Opvragen is O(n), want ik moet van node naar node lopen. Vraag ik vaak op via index, dan ArrayList. Voeg ik vaak vooraan toe, dan LinkedList.\"",
+  "points": [
+   "Array tegenover ketting van nodes",
+   "Complexiteit van `get` en `add` vooraan",
+   "Keuze gekoppeld aan het gebruik"
+  ]
+ },
+ {
+  "type": "mc",
+  "q": "Selection sort krijgt een lijst van 1000 elementen die al gesorteerd is. Hoeveel vergelijkingen doet het?",
+  "options": [
+   "0",
+   "999",
+   "ongeveer 10 000",
+   "499 500"
+  ],
+  "answer": [
+   3
+  ],
+  "why": "Selection sort zoekt altijd het hele resterende stuk af: ½ · 1000 · 999 = 499 500, ongeacht de volgorde."
+ },
+ {
+  "type": "open",
+  "q": "`randomSort` uit de voorbeeldcode kiest n³ keer twee willekeurige plaatsen en wisselt ze als ze verkeerd staan. Geef de tijds- en geheugencomplexiteit. Is de array zeker gesorteerd?",
+  "model": "De lus loopt n·n·n keer en doet telkens een vast aantal stappen: tijd O(n³). Er komt geen geheugen bij dat van n afhangt; met de array zelf meegerekend, zoals in de slides, is dat O(n). De array is **niet zeker** gesorteerd: het toeval kan een paar overslaan, al is de kans daarop klein.",
+  "points": [
+   "O(n³)",
+   "Geheugen O(n) inclusief de array",
+   "Geen garantie op een juist resultaat"
+  ]
+ },
+ {
+  "type": "fill",
+  "q": "Welke voorwaarde moet een lijst vervullen voor je er binair in mag zoeken? Ze moet ... zijn.",
+  "accept": [
+   "gesorteerd",
+   "geordend",
+   "gesorteerd zijn"
+  ],
+  "why": "Alleen dan weet je aan welke kant van het midden je verder moet zoeken."
+ }
+]

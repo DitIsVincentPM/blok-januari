@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 430" width="820" height="430" font-family="Arial,sans-serif" font-size="14" fill="none" stroke="#222" stroke-width="1.4"><rect width="820" height="430" fill="#fff" stroke="none"/><defs><marker id="o" markerWidth="12" markerHeight="12" refX="10" refY="5" orient="auto"><path d="M0,0L10,5L0,10" stroke="#222" fill="none"/></marker><marker id="t" markerWidth="16" markerHeight="16" refX="13" refY="7" orient="auto"><path d="M1,1L13,7L1,13Z" fill="#fff" stroke="#222"/></marker><marker id="d" markerWidth="20" markerHeight="12" refX="0" refY="6" orient="auto"><path d="M0,6L8,1L16,6L8,11Z" fill="#222" stroke="#222"/></marker></defs>
+<rect x="20" y="15" width="96" height="24" fill="#eef4f8"/><rect x="20" y="39" width="330" height="166" fill="#f8fbfd"/>
+<text x="30" y="32" text-anchor="start" fill="#111" stroke="none" font-weight="bold">gebruiker</text>
+<rect x="440" y="15" width="72" height="24" fill="#eef4f8"/><rect x="440" y="39" width="360" height="166" fill="#f8fbfd"/>
+<text x="450" y="32" text-anchor="start" fill="#111" stroke="none" font-weight="bold">examen</text>
+<rect x="160" y="250" width="88" height="24" fill="#eef4f8"/><rect x="160" y="274" width="640" height="141" fill="#f8fbfd"/>
+<text x="170" y="267" text-anchor="start" fill="#111" stroke="none" font-weight="bold">deelname</text>
+<polyline points="110,92 150,150" marker-end="url(#t)"/>
+<polyline points="260,92 220,150" marker-end="url(#t)"/>
+<polyline points="560,76 640,76"/>
+<text x="570" y="70" text-anchor="middle" fill="#111" stroke="none">1</text>
+<text x="630" y="70" text-anchor="middle" fill="#111" stroke="none">*</text>
+<polyline points="700,92 700,150" marker-start="url(#d)"/>
+<text x="712" y="144" text-anchor="middle" fill="#111" stroke="none">*</text>
+<polyline points="640,166 590,166" marker-start="url(#d)"/>
+<text x="608" y="144" text-anchor="middle" fill="#111" stroke="none">2..*</text>
+<polyline points="360,316 420,316"/>
+<text x="370" y="310" text-anchor="middle" fill="#111" stroke="none">1</text>
+<text x="410" y="310" text-anchor="middle" fill="#111" stroke="none">*</text>
+<polyline points="550,316 630,316"/>
+<text x="562" y="310" text-anchor="middle" fill="#111" stroke="none">*</text>
+<text x="620" y="310" text-anchor="middle" fill="#111" stroke="none">1</text>
+<polyline points="485,332 485,370" marker-start="url(#d)"/>
+<text x="497" y="366" text-anchor="middle" fill="#111" stroke="none">*</text>
+<polyline points="420,386 360,386"/>
+<text x="410" y="380" text-anchor="middle" fill="#111" stroke="none">*</text>
+<text x="370" y="380" text-anchor="middle" fill="#111" stroke="none">1</text>
+<polyline points="300,274 300,205" stroke-dasharray="7 5" marker-end="url(#o)"/>
+<polyline points="700,274 700,205" stroke-dasharray="7 5" marker-end="url(#o)"/>
+<rect x="50" y="60" width="120" height="32" fill="#fff"/>
+<text x="110.0" y="80" text-anchor="middle" fill="#111" stroke="none" font-weight="bold">Student</text>
+<rect x="200" y="60" width="120" height="32" fill="#fff"/>
+<text x="260.0" y="80" text-anchor="middle" fill="#111" stroke="none" font-weight="bold">Docent</text>
+<rect x="120" y="150" width="130" height="32" fill="#fff"/>
+<text x="185.0" y="170" text-anchor="middle" fill="#111" stroke="none" font-weight="bold">Gebruiker</text>
+<rect x="470" y="60" width="90" height="32" fill="#fff"/>
+<text x="515.0" y="80" text-anchor="middle" fill="#111" stroke="none" font-weight="bold">Vak</text>
+<rect x="640" y="60" width="120" height="32" fill="#fff"/>
+<text x="700.0" y="80" text-anchor="middle" fill="#111" stroke="none" font-weight="bold">Examen</text>
+<rect x="640" y="150" width="120" height="32" fill="#fff"/>
+<text x="700.0" y="170" text-anchor="middle" fill="#111" stroke="none" font-weight="bold">Vraag</text>
+<rect x="470" y="150" width="120" height="32" fill="#fff"/>
+<text x="530.0" y="170" text-anchor="middle" fill="#111" stroke="none" font-weight="bold">Antwoordoptie</text>
+<rect x="190" y="300" width="170" height="32" fill="#fff"/>
+<text x="275.0" y="320" text-anchor="middle" fill="#111" stroke="none" font-weight="bold">gebruiker::Student</text>
+<rect x="420" y="300" width="130" height="32" fill="#fff"/>
+<text x="485.0" y="320" text-anchor="middle" fill="#111" stroke="none" font-weight="bold">ExamenDeelname</text>
+<rect x="630" y="300" width="150" height="32" fill="#fff"/>
+<text x="705.0" y="320" text-anchor="middle" fill="#111" stroke="none" font-weight="bold">examen::Examen</text>
+<rect x="420" y="370" width="130" height="32" fill="#fff"/>
+<text x="485.0" y="390" text-anchor="middle" fill="#111" stroke="none" font-weight="bold">Antwoord</text>
+<rect x="190" y="370" width="170" height="32" fill="#fff"/>
+<text x="275.0" y="390" text-anchor="middle" fill="#111" stroke="none" font-weight="bold">examen::Vraag</text></svg>

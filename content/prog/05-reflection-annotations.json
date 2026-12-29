@@ -1,0 +1,74 @@
+[
+ {
+  "type": "mc",
+  "q": "Je wil alle methoden die een klasse zelf declareert, ook de private, maar geen geërfde. Welke methode gebruik je?",
+  "options": [
+   "`getDeclaredMethods()`",
+   "`getMethods()`",
+   "`getClass().getMethods()`",
+   "`getPrivateMethods()`"
+  ],
+  "answer": [
+   0
+  ],
+  "why": "`getDeclaredMethods` geeft alles van de klasse zelf. `getMethods` geeft alleen public methoden, maar wel ook de geërfde."
+ },
+ {
+  "type": "mc",
+  "q": "Je annotation staat boven een methode, maar `getAnnotation` geeft altijd `null`. Wat is de meest waarschijnlijke oorzaak?",
+  "options": [
+   "`@Retention(RetentionPolicy.RUNTIME)` ontbreekt",
+   "`@Target(ElementType.METHOD)` ontbreekt",
+   "De annotation heeft geen `default`",
+   "De methode heeft geen parameters"
+  ],
+  "answer": [
+   0
+  ],
+  "why": "Zonder `@Retention` geldt `CLASS`: de annotation staat in het .class-bestand maar is tijdens het uitvoeren niet zichtbaar."
+ },
+ {
+  "type": "fill",
+  "q": "Een methode die je met `invoke` oproept, gooit zelf een `IllegalArgumentException`. Welke exception krijg je van `invoke`?",
+  "accept": [
+   "InvocationTargetException",
+   "java.lang.reflect.InvocationTargetException"
+  ],
+  "why": "De echte fout zit erin verpakt en vraag je op met `getCause()`."
+ },
+ {
+  "type": "mc",
+  "q": "Welke uitspraken over een annotation-element `String value() default \"dummy\";` kloppen?",
+  "options": [
+   "Je mag het element weglaten bij het gebruik",
+   "Je mag `@CanRun(\"Zon\")` schrijven zonder naam",
+   "Je leest de waarde met `canRun.value()`",
+   "De waarde kan bij het uitvoeren berekend worden"
+  ],
+  "answer": [
+   0,
+   1,
+   2
+  ],
+  "why": "Door de default is invullen niet verplicht, en bij `value` mag de naam weg. De waarde moet wel een constante zijn bij het compileren."
+ },
+ {
+  "type": "open",
+  "q": "Schrijf code die met reflection een object van `Class<?> c` maakt en daarop `setName(\"Pluto\")` oproept.",
+  "model": "```java\nObject object = c.getDeclaredConstructor().newInstance();\nMethod method = c.getMethod(\"setName\", String.class);\nmethod.invoke(object, \"Pluto\");\n```\n\nDe methode errond moet `ReflectiveOperationException` of de afzonderlijke checked exceptions doorgeven of opvangen.",
+  "points": [
+   "Default-constructor via `newInstance`",
+   "Naam en parametertype bij `getMethod`",
+   "Object als eerste argument van `invoke`"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "Geef een voorbeeld van een framework dat annotations met reflection gebruikt en een nadeel van reflection.",
+  "model": "JUnit zoekt in een testklasse alle methoden met `@Test` en roept ze op met `invoke`. Nadelen: fouten in namen of types merk je pas tijdens het uitvoeren, het is trager dan een gewone oproep, en met `setAccessible(true)` omzeil je de inkapseling.",
+  "points": [
+   "Werkend voorbeeld, zoals JUnit",
+   "Minstens één nadeel"
+  ]
+ }
+]

@@ -1,0 +1,114 @@
+[
+ {
+  "type": "mc",
+  "q": "Welke methode voert `/Garage/Details/2` uit met de standaardroute?",
+  "options": [
+   "`GarageController.Details(int id)` met `id` = 2",
+   "`DetailsController.Garage(int id)` met `id` = 2",
+   "`GarageController.Details(int garageId)` met `garageId` = 2",
+   "`GarageController.Index(int id)` met `id` = 2"
+  ],
+  "answer": [
+   0
+  ],
+  "why": "Het patroon is `{controller}/{action}/{id?}`. Heet de parameter `garageId`, dan vindt model binding geen waarde met die naam en blijft hij 0."
+ },
+ {
+  "type": "mc",
+  "q": "Na een fout in het formulier crasht de view met een `ArgumentNullException` bij `new SelectList(Model.Rooms, ...)`. Wat is de oorzaak?",
+  "options": [
+   "De POST-action vult `Rooms` niet opnieuw voor `View(viewModel)`",
+   "De gebruiker koos geen zaal",
+   "`Rooms` mist het attribuut `[Required]`",
+   "`asp-items` werkt niet samen met `asp-for`"
+  ],
+  "answer": [
+   0
+  ],
+  "why": "De browser stuurt enkel de gekozen waarde terug, niet de lijst. Na model binding is `Rooms` null."
+ },
+ {
+  "type": "mc",
+  "q": "Waarom gebruik je in een view model `[Required] public int? RoomId` en niet `int RoomId`?",
+  "options": [
+   "Een leeg formulier heeft dan geen waarde in plaats van 0, en leeg laten geeft een required-fout",
+   "Omdat `asp-for` enkel nullable types ondersteunt",
+   "Omdat een `int` niet via een formulier verstuurd kan worden",
+   "Omdat de databank anders geen id kan maken"
+  ],
+  "answer": [
+   0
+  ],
+  "why": "Een lege `int` toont 0 in het formulier. `asp-for` en model binding werken ook met `int`, maar dan met minder duidelijk gedrag."
+ },
+ {
+  "type": "mc",
+  "q": "Wat doet `return RedirectToAction(\"Index\", \"Home\");` na succesvol bewaren?",
+  "options": [
+   "De browser krijgt een 302 en doet een nieuwe GET naar `/`",
+   "De view `Home/Index` verschijnt binnen hetzelfde POST-request",
+   "De browser stuurt het formulier door naar `/`",
+   "De controller roept `HomeController.Index()` rechtstreeks op"
+  ],
+  "answer": [
+   0
+  ],
+  "why": "Dit is Post/Redirect/Get. Vernieuwen herhaalt dan enkel de GET, niet het bewaren."
+ },
+ {
+  "type": "fill",
+  "q": "Welk tag helper-attribuut toont op een `<span>` de foutmelding van één veld?",
+  "accept": [
+   "asp-validation-for"
+  ],
+  "why": "Bijvoorbeeld `<span asp-validation-for=\"Date\" class=\"text-danger\"></span>`."
+ },
+ {
+  "type": "mc",
+  "q": "Wat is het verschil tussen `@model` en `@Model` in een view?",
+  "options": [
+   "`@model` legt het type vast, `@Model` geeft de waarde",
+   "`@model` geeft de waarde, `@Model` legt het type vast",
+   "Er is geen verschil, Razor negeert hoofdletters",
+   "`@model` is voor formulieren, `@Model` voor detailpagina's"
+  ],
+  "answer": [
+   0
+  ],
+  "why": "Bovenaan staat één keer `@model Type`. Daarna gebruik je overal `@Model.Eigenschap`."
+ },
+ {
+  "type": "fill",
+  "q": "In `new SelectList(Model.Cars, \"Id\", \"LicensePlate\")`: welke property van de wagen ziet de gebruiker in de lijst?",
+  "accept": [
+   "LicensePlate",
+   "\"LicensePlate\"",
+   "nummerplaat"
+  ],
+  "why": "De tweede parameter wordt de `value` die verstuurd wordt, de derde de zichtbare tekst."
+ },
+ {
+  "type": "open",
+  "q": "Schrijf de action en de view voor `/Product/Details/1`, met naam en prijs. `_manager.GetProductById(id)` bestaat. Een onbekend id geeft 404.",
+  "model": "```csharp\n[HttpGet]\npublic IActionResult Details(int id)\n{\n    var product = _manager.GetProductById(id);\n    if (product == null)\n    {\n        return NotFound();\n    }\n\n    return View(product);\n}\n```\n\nIn `Views/Product/Details.cshtml`:\n\n```html\n@model Part2.BL.Domain.Product\n\n<h2>Product</h2>\n<ul>\n    <li>Naam: @Model.Name</li>\n    <li>Prijs: @Model.Price euro</li>\n</ul>\n```",
+  "points": [
+   "Parameter heet `id`",
+   "Controle op null met `NotFound()`",
+   "Model meegegeven aan `View`",
+   "Manager maar één keer aangeroepen",
+   "View in de juiste map met `@model`"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "Schrijf view model en beide actions om een `Loan` te maken met een verplichte datum en een gekozen lid (`Member` met `Id` en `Name`). De manager heeft `GetMembers()` en `AddLoan(int memberId, DateTime date)`. Na succes ga je naar de startpagina.",
+  "model": "```csharp\npublic class NewLoanViewModel\n{\n    [Required]\n    public DateTime? Date { get; set; }\n\n    [Required]\n    public int? MemberId { get; set; }\n\n    public IEnumerable<Member> Members { get; set; }\n}\n\n[HttpGet]\npublic IActionResult Add()\n{\n    return View(new NewLoanViewModel { Members = _manager.GetMembers() });\n}\n\n[HttpPost]\npublic IActionResult Add(NewLoanViewModel viewModel)\n{\n    if (!ModelState.IsValid)\n    {\n        viewModel.Members = _manager.GetMembers();\n        return View(viewModel);\n    }\n\n    _manager.AddLoan(viewModel.MemberId.Value, viewModel.Date.Value);\n    return RedirectToAction(\"Index\", \"Home\");\n}\n```",
+  "points": [
+   "Nullable properties met `[Required]`",
+   "`[HttpGet]` en `[HttpPost]`",
+   "Lijst opnieuw vullen bij fouten",
+   "Zelfde view model terug naar de view",
+   "Redirect na succes"
+  ]
+ }
+]

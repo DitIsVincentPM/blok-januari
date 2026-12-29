@@ -1,0 +1,70 @@
+[
+ {
+  "type": "open",
+  "q": "Leg dependency injection uit aan iemand die het niet kent, met een voorbeeld en twee voordelen.",
+  "model": "\"Mijn service heeft een DAO nodig om bij de databank te komen. Maakt ze die zelf met `new`, dan hangt ze vast aan die ene klasse. Bij dependency injection krijgt de service de DAO mee in haar constructor, met de interface als type. Wie de service aanmaakt, kiest de implementatie. Eerste voordeel: in een test geef ik een dummy mee, zodat ik enkel de service test, zonder databank. Tweede voordeel: ik kan later naar een andere databank overstappen zonder de service te wijzigen.\"",
+  "points": [
+   "Van buitenaf meegeven in plaats van `new`",
+   "Interface als type",
+   "Testbaarheid en vervangbaarheid"
+  ]
+ },
+ {
+  "type": "mc",
+  "q": "Een gebruiker mag geen student toevoegen zonder naam. In welke klasse hoort die controle volgens de architectuur?",
+  "options": [
+   "`StudentsView`, want daar wordt de naam ingetikt",
+   "`HSQLStudentDAO`, net voor de `INSERT`",
+   "`StudentsServiceImpl`, want het is een bedrijfsregel",
+   "`Main`, want daar komen alle lagen samen"
+  ],
+  "answer": [
+   2
+  ],
+  "why": "Regels horen in de service-laag. Zo gelden ze voor elke view en elke databank, en kan je ze testen met een dummy DAO."
+ },
+ {
+  "type": "mc",
+  "q": "Welke code gebruikt dependency injection?",
+  "options": [
+   "`private StudentDAO dao = new HSQLStudentDAO();`",
+   "`public ServiceImpl(StudentDAO dao) { this.dao = dao; }`",
+   "`public ServiceImpl() { this.dao = HSQLStudentDAO.getInstance(); }`",
+   "`public ServiceImpl() { StudentDAO dao = new HSQLStudentDAO(); }`"
+  ],
+  "answer": [
+   1
+  ],
+  "why": "Enkel daar komt de afhankelijkheid van buitenaf binnen. In de andere gevallen kiest de klasse zelf de implementatie, ook al is het type een interface."
+ },
+ {
+  "type": "open",
+  "q": "Wat gebeurt er in elke laag als de databank een `SQLException` geeft bij het bewaren?",
+  "model": "\"De DAO vangt de `SQLException`, logt ze op niveau warning en gooit een eigen unchecked exception met de SQLException als oorzaak. De service hoeft niets te doen, de exception gaat er gewoon doorheen. De presenter vangt de eigen exception in de event handler van de knop en toont de boodschap in een `Alert`. Zo weet de view niet dat er een SQL-databank onder zit.\"",
+  "points": [
+   "Loggen, wrappen met oorzaak, gooien",
+   "Service laat door",
+   "Alert in de presenter"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "Teken de klassen voor de use case \"toon alle boeken\" met MVP en DI, met interfaces.",
+  "model": "```mermaid\nclassDiagram\n  class BoekenService {\n    <<interface>>\n    getAllBoeken()\n  }\n  class BoekDao {\n    <<interface>>\n    getAllBoeken()\n  }\n  BoekenPresenter --> BoekenView\n  BoekenPresenter --> BoekenService\n  BoekenService <|.. BoekenServiceImpl\n  BoekenServiceImpl --> BoekDao\n  BoekDao <|.. BoekDbDao\n```\n`Main` maakt `BoekDbDao`, `BoekenServiceImpl`, `BoekenView` en `BoekenPresenter` aan en steekt ze in elkaar.",
+  "points": [
+   "Pijlen gaan naar interfaces",
+   "De view kent presenter noch service",
+   "`Main` als glue-code"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "Hoe werkt het singleton pattern, en is de gewone versie thread-safe?",
+  "model": "\"De constructor is private, dus niemand kan zelf een object maken. Er is een private static attribuut met de enige instantie en een static `getInstance` die ze bij het eerste gebruik aanmaakt. Dat uitstellen heet lazy instantiation. Het is niet thread-safe: twee threads kunnen tegelijk zien dat `instance` nog `null` is en er allebei een maken. Met `synchronized` op `getInstance` is dat opgelost.\"",
+  "points": [
+   "Private constructor, static attribuut, `getInstance`",
+   "Lazy instantiation",
+   "Race condition en oplossing"
+  ]
+ }
+]

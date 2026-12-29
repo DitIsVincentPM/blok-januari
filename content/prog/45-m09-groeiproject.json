@@ -1,0 +1,76 @@
+[
+ {
+  "type": "open",
+  "q": "\"Voeg een methode `remove` toe aan je HashMap.\" Toon de logica.",
+  "model": "```java\npublic String verwijder(String naam) {\n    int index = hash(naam);\n    Node vorige = null;\n    for (Node n = buckets[index]; n != null; vorige = n, n = n.next) {\n        if (n.naam.equals(naam)) {\n            if (vorige == null) buckets[index] = n.next;   // eerste van de bucket\n            else vorige.next = n.next;                     // eroverheen springen\n            size--;\n            return n.nummer;\n        }\n    }\n    return null;\n}\n```\n\nIk loop de bucket af en onthoud de vorige node. Is de gezochte node de eerste, dan verleg ik de bucket zelf. Anders laat ik de vorige naar de volgende wijzen. Daarna `size--`.",
+  "points": [
+   "Apart geval voor de eerste node",
+   "Vorige node bijhouden",
+   "`size` aanpassen"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "\"Laat je HashMap groeien als hij te vol is.\" Leg uit en schets de code.",
+  "model": "Bij te veel elementen per bucket worden de kettingen lang. Ik maak een dubbel zo grote array en plaats alle nodes opnieuw, want `hashCode % length` geeft met een andere lengte een andere index.\n```java\nprivate void resize() {\n    Node<K, V>[] oud = buckets;\n    buckets = new Node[oud.length * 2];\n    size = 0;\n    for (Node<K, V> bucket : oud) {\n        for (Node<K, V> n = bucket; n != null; n = n.next) {\n            put(n.key, n.value);\n        }\n    }\n}\n```\nIn `put`, voor het berekenen van de index: `if (size >= buckets.length) resize();`. Eén resize is O(n), maar gebeurt zelden.",
+  "points": [
+   "Herverdelen, niet gewoon kopiëren",
+   "Reden: de modulo verandert",
+   "`size` op 0 omdat `put` opnieuw telt"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "Leg uit waarom de gegeven `contains` van `TreeSet` traag is en verbeter hem.\n```java\nprivate boolean contains(TreeNode<T> node, T element) {\n    if (node == null) return false;\n    if (node.value.equals(element)) return true;\n    return contains(node.left, element) || contains(node.right, element);\n}\n```",
+  "model": "Deze versie doorzoekt beide takken. Zit het element er niet in, dan worden alle nodes bezocht: O(n). De ordening van de boom wordt niet gebruikt.\n```java\nprivate boolean contains(TreeNode<T> node, T element) {\n    if (node == null) return false;\n    int c = element.compareTo(node.value);\n    if (c == 0) return true;\n    return contains(c < 0 ? node.left : node.right, element);\n}\n```\nNu gaat het telkens één kant op: O(log n) in een evenwichtige boom.",
+  "points": [
+   "Ziet dat beide takken doorzocht worden",
+   "`compareTo` bepaalt de richting",
+   "O(n) wordt O(log n)"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "\"Voeg een methode toe die de hoogte van de boom geeft.\" Schrijf ze.",
+  "model": "```java\npublic int height() { return height(root); }\n\nprivate int height(Knoop k) {\n    if (k == null) return -1;                             // zo heeft een blad hoogte 0\n    return 1 + Math.max(height(k.left), height(k.right));\n}\n```\n\nDe hoogte is 1 plus de hoogte van de hoogste tak. Een lege boom telt als -1, zodat één enkele node hoogte 0 heeft, zoals in de slides (height is de grootste depth, en de root heeft depth 0).",
+  "points": [
+   "Stopconditie op `null`",
+   "`1 + Math.max(links, rechts)`",
+   "Kan -1 verklaren"
+  ]
+ },
+ {
+  "type": "mc",
+  "q": "Je verandert `hashCode` in `return naam.length();` met namen \"Pol1\" tot \"Pol1000\". Wat meet je bij 1000 keer `get`?",
+  "options": [
+   "Nog altijd juiste resultaten, maar veel meer `equals`-oproepen",
+   "Foute resultaten, want keys met dezelfde lengte overschrijven elkaar",
+   "Evenveel `equals`-oproepen, enkel de tijd verschilt",
+   "Een exception bij de eerste collision"
+  ],
+  "answer": [
+   0
+  ],
+  "why": "Er zijn maar vier verschillende lengtes (4 tot 7), dus vier volle buckets. Ongeveer 900 keys zitten samen. `equals` onderscheidt ze nog juist, maar je loopt lange kettingen af."
+ },
+ {
+  "type": "open",
+  "q": "Verklaar jouw meting: ArraySet geeft 499 500 equals en 0 compares, TreeSet 0 equals en ongeveer 16 000 compares.",
+  "model": "\"ArraySet zoekt bij elke `add` lineair of het element er al is, met `equals`. Het k-de element wordt met alle k−1 vorige vergeleken, samen ½ · 1000 · 999 = 499 500. Dat is O(n²) om te vullen. TreeSet gebruikt `compareTo` om telkens links of rechts te kiezen. Per element zijn dat ongeveer zoveel stappen als de boom diep is, gemiddeld een zestiental. Samen O(n log n).\"",
+  "points": [
+   "Formule ½·n·(n−1)",
+   "`equals` tegenover `compareTo` verklaard",
+   "Verband met de diepte van de boom"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "Waarom moesten `equals`, `hashCode` en `compareTo` in je basisklasse allemaal op hetzelfde attribuut werken?",
+  "model": "\"`HashMap` gebruikt `hashCode` en `equals`, `TreeSet` en `binarySearch` gebruiken `compareTo`. Werken die op andere attributen, dan zijn twee objecten voor de ene structuur gelijk en voor de andere niet. En als `equals` op naam werkt maar `hashCode` ook de datum meeneemt, kunnen twee gelijke objecten in een andere bucket terechtkomen. Dan vind ik een key niet terug.\"",
+  "points": [
+   "Welke structuur welke methode gebruikt",
+   "Contract tussen `equals` en `hashCode`",
+   "Concreet gevolg gegeven"
+  ]
+ }
+]

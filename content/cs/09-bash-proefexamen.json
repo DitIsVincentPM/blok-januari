@@ -1,0 +1,133 @@
+[
+ {
+  "type": "open",
+  "q": "**Opdracht 1: hostcheck.sh.** Het script krijgt optioneel een bestand (default `hosts.txt`) met 1 host per lijn.\n- Bestaat het bestand niet of is het leeg: foutmelding met de scriptnaam en exit 2.\n- Een functie `is_bereikbaar` test een host met 1 ping.\n- Toon per host \"naam ok\", of \"naam onbereikbaar\" op het foutkanaal.\n- Alles bereikbaar: \"Alle hosts bereikbaar\" en exit 0. Anders het aantal onbereikbare hosts en exit 1.",
+  "model": "```bash\n#!/bin/bash\n# Functie:    Kijkt na of alle hosts uit een bestand bereikbaar zijn\n# Naam:       hostcheck.sh\n# Argumenten: $1 bestand met 1 host per lijn (default hosts.txt)\n# Exit:       1 = minstens 1 host onbereikbaar, 2 = bestand ontbreekt\n\nbestand=\"${1:-hosts.txt}\"\nif ! [ -s \"$bestand\" ]; then\n  echo \"Fout in $(basename \"$0\"): $bestand bestaat niet of is leeg\" >&2\n  exit 2\nfi\n\nfunction is_bereikbaar() {\n  # $1 = host; de exit code van ping is de return waarde\n  ping -c 1 \"$1\" >/dev/null 2>&1\n}\n\nmislukt=0\nfor host in $(cat \"$bestand\")\ndo\n  if is_bereikbaar \"$host\"; then\n    echo \"$host ok\"\n  else\n    echo \"$host onbereikbaar\" >&2\n    mislukt=$((mislukt+1))\n  fi\ndone\n\nif [ $mislukt -gt 0 ]; then\n  echo \"$mislukt hosts onbereikbaar\" >&2\n  exit 1\nfi\necho \"Alle hosts bereikbaar\"\n```\nDe functie heeft geen `return` nodig: de exit code van `ping` is haar return waarde. De teller onthoudt mislukkingen over alle rondes. `$?` na de lus zou enkel iets zeggen over de laatste host.",
+  "points": [
+   "Default met `${1:-hosts.txt}` en test met `-s`",
+   "Functie met return waarde, gebruikt in `if` zonder haken",
+   "Teller in plaats van `$?` na de lus",
+   "Fouten naar `>&2`, exit codes 0, 1 en 2"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "**Opdracht 2: gemiddelde.sh.** Het script krijgt 1 of meer positieve gehele getallen en toont het gemiddelde, juist afgerond op 1 decimaal. `./gemiddelde.sh 5 6 6` geeft `Gemiddelde van 3 getallen: 5.7`.\n- Geen argumenten: usage en exit 1.\n- Een argument is geen getal: \"x is geen positief geheel getal\" en exit 2 (gebruik een regex).\n- `bc` ontbreekt: melding en exit 3.",
+  "model": "```bash\n#!/bin/bash\n# Functie:    Berekent het gemiddelde van gehele getallen, op 1 decimaal\n# Naam:       gemiddelde.sh\n# Argumenten: 1 of meer positieve gehele getallen\n# Requires:   bc\n# Exit:       1 = geen argumenten, 2 = ongeldig getal, 3 = bc ontbreekt\n\nif [ $# -lt 1 ]; then\n  echo \"Usage: ./$(basename \"$0\") getal [getal ...]\" >&2\n  exit 1\nfi\ncommand -v bc >/dev/null 2>&1 || { echo \"bc ontbreekt. Installeer: sudo dnf install bc\" >&2; exit 3; }\n\nregex=\"^[0-9]+$\"\nsom=0\nfor getal in \"$@\"\ndo\n  if ! [[ $getal =~ $regex ]]; then\n    echo \"$getal is geen positief geheel getal\" >&2\n    exit 2\n  fi\n  som=$((som+10#$getal))       # 10#: 08 is decimaal, niet octaal\ndone\n\n# scale kapt af: tel 0.05 op en deel door 1 om juist af te ronden\ngemiddelde=$(echo \"scale=3; x=$som/$#; scale=1; (x+0.05)/1\" | bc)\necho \"Gemiddelde van $# getallen: $gemiddelde\"\n```\n17/3 is 5.666. Met enkel `scale=1` krijg je 5.6. Daarom eerst 3 decimalen, dan 0.05 optellen en door 1 delen. `10#$getal` is nodig voor invoer zoals `08`; zonder die toevoeging geeft bash een fout.",
+  "points": [
+   "`for getal in \"$@\"`",
+   "Regex met `^` en `$`, zonder quotes in de test",
+   "Som met `$(( ))`",
+   "Juiste afronding, geen afkapping"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "**Opdracht 3: hernoem.sh.** `./hernoem.sh directory oud nieuw` verandert de extensie van alle bestanden in een directory, bv. `./hernoem.sh ./fotos jpeg jpg`.\n- Geen 3 argumenten: usage met een voorbeeld en exit 1. Geen directory: exit 2.\n- Toon per bestand `a b.jpeg -> a b.jpg`. Namen met spaties moeten werken.\n- Overschrijf nooit een bestaand bestand; geef dan een melding.\n- Toon het aantal. Is er niets hernoemd: melding en exit 3.",
+  "model": "```bash\n#!/bin/bash\n# Functie:    Verandert de extensie van alle bestanden in een directory\n# Naam:       hernoem.sh\n# Argumenten: $1 directory, $2 oude extensie, $3 nieuwe extensie\n# Exit:       1 = fout gebruik, 2 = geen directory, 3 = niets gevonden\n\nif [ $# -ne 3 ]; then\n  echo \"Usage: ./$(basename \"$0\") directory oud nieuw\" >&2\n  echo \"Ex.:   ./$(basename \"$0\") ./fotos jpeg jpg\" >&2\n  exit 1\nfi\nif ! [ -d \"$1\" ]; then\n  echo \"$1 is geen directory\" >&2\n  exit 2\nfi\n\nteller=0\nfor bestand in \"$1\"/*.\"$2\"\ndo\n  if [ -f \"$bestand\" ]; then\n    nieuw=\"${bestand%.*}.$3\"\n    if [ -e \"$nieuw\" ]; then\n      echo \"$nieuw bestaat al, overgeslagen\" >&2\n    elif mv \"$bestand\" \"$nieuw\"; then\n      echo \"${bestand##*/} -> ${nieuw##*/}\"\n      teller=$((teller+1))\n    fi\n  fi\ndone\n\nif [ $teller -eq 0 ]; then\n  echo \"Niets hernoemd\" >&2\n  exit 3\nfi\necho \"$teller bestanden hernoemd\"\n```\nIn `\"$1\"/*.\"$2\"` staat de `*` buiten de quotes, anders vult bash hem niet in. `${bestand%.*}` knipt de oude extensie weg, `${bestand##*/}` toont enkel de naam.",
+  "points": [
+   "Glob met `*` buiten de quotes",
+   "`${bestand%.*}` voor de nieuwe naam",
+   "Controle op bestaande bestanden",
+   "Teller en exit 3 bij 0"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "**Opdracht 4: schijfalarm.sh.** `./schijfalarm.sh [limiet] [mountpoint]` waarschuwt als een partitie voller is dan de limiet. Defaults: 80 en `/`.\n- De limiet moet een getal van 1 tot 100 zijn en het mountpoint moet bestaan, anders exit 2.\n- Een functie `fout` toont foutmeldingen en stopt. Een functie `gebruik_procent` geeft het percentage zonder `%` terug.\n- Boven de limiet: \"ALARM: / is 87% vol (limiet 80%)\" op kanaal 2 en exit 1. Anders dezelfde info zonder ALARM en exit 0.",
+  "model": "```bash\n#!/bin/bash\n# Functie:    Waarschuwt als een partitie voller is dan een limiet\n# Naam:       schijfalarm.sh\n# Argumenten: $1 limiet in procent (default 80), $2 mountpoint (default /)\n# Exit:       1 = limiet overschreden, 2 = foute argumenten\n\nlimiet=\"${1:-80}\"\nmountpoint=\"${2:-/}\"\n\nfunction fout() {\n  echo \"Fout in $(basename \"$0\"): $1\" >&2\n  exit 2\n}\n\nfunction gebruik_procent() {\n  # $1 = mountpoint, output: getal zonder %\n  local procent=$(df -P \"$1\" | tail -n 1 | tr -s ' ' | cut -d' ' -f5)\n  echo \"${procent%\\%}\"\n}\n\nif ! [ \"$limiet\" -ge 1 -a \"$limiet\" -le 100 ] 2>/dev/null; then\n  fout \"de limiet moet een getal van 1 tot 100 zijn\"\nfi\n[ -d \"$mountpoint\" ] || fout \"$mountpoint bestaat niet\"\n\nprocent=$(gebruik_procent \"$mountpoint\")\nif [ \"$procent\" -gt \"$limiet\" ]; then\n  echo \"ALARM: $mountpoint is $procent% vol (limiet $limiet%)\" >&2\n  exit 1\nfi\necho \"$mountpoint is $procent% vol (limiet $limiet%)\"\n```\n`df -P` houdt elke partitie op 1 lijn. `tr -s ' '` perst de spaties samen zodat `cut` kolom 5 vindt. `${procent%\\%}` knipt het procentteken achteraan weg; de backslash maakt duidelijk dat de tweede `%` gewone tekst is.",
+  "points": [
+   "Defaults voor beide argumenten",
+   "Getal en grenzen gecontroleerd, met `2>/dev/null`",
+   "Functie geeft tekst terug via `echo` en `$( )`",
+   "Procentteken weg voor je met `-gt` vergelijkt"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "**Opdracht 5: ipcheck.sh.** Het script krijgt een verplicht ip-adres en zegt of het een geldig IPv4-adres is.\n- Geen argument: gebruik parameter substitutie voor de usagemelding.\n- Controleer de vorm met een regex met 4 groepen.\n- Controleer met een lus of elk getal hoogstens 255 is, en noem anders het foute getal.\n- Exit 0 bij geldig, exit 1 bij ongeldig.",
+  "model": "```bash\n#!/bin/bash\n# Functie:    Kijkt na of een IPv4 adres geldig is\n# Naam:       ipcheck.sh\n# Argumenten: $1 ip adres\n# Exit:       0 = geldig, niet 0 = ongeldig of geen argument\n\nip=${1:?\"Usage: $(basename \"$0\") ip-adres\"}\n\nregex=\"^([0-9]{1,3})\\.([0-9]{1,3})\\.([0-9]{1,3})\\.([0-9]{1,3})$\"\nif ! [[ $ip =~ $regex ]]; then\n  echo \"$ip ongeldig: verwacht 4 getallen met punten\" >&2\n  exit 1\nfi\n\nfor nr in {1..4}\ndo\n  if [ \"${BASH_REMATCH[$nr]}\" -gt 255 ]; then\n    echo \"$ip ongeldig: ${BASH_REMATCH[$nr]} is groter dan 255\" >&2\n    exit 1\n  fi\ndone\necho \"$ip geldig\"\n```\nDe regex controleert enkel de vorm: `999.1.1.1` past ook. Daarom volgt nog een test op de waarde. `\\.` is nodig, want `.` zou ook `1x2x3x4` toelaten. In `BASH_REMATCH[$nr]` mag een variabele staan, zodat je de groepen in een lus kan aflopen.",
+  "points": [
+   "`${1:?...}` voor het verplichte argument",
+   "`\\.`, `^` en `$` in de regex",
+   "Groepen uitgelezen met `BASH_REMATCH`",
+   "Test op 255 met `-gt`"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "**Opdracht 6: logteller.sh.** Het script krijgt een logbestand:\n```\nINFO start\nERROR 404 /index.html\nERROR 500 /api/a b\nINFO stop\n```\n- Bestand ontbreekt of leeg: usage en exit 1. `bc` ontbreekt: exit 2.\n- Toon voor elke ERROR-lijn `Code 404: /index.html`.\n- Toon op het einde `2 van 4 lijnen zijn fouten (50.0%)`, met 1 decimaal.",
+  "model": "```bash\n#!/bin/bash\n# Functie:    Telt de ERROR lijnen in een logbestand en toont hun code en pad\n# Naam:       logteller.sh\n# Argumenten: $1 logbestand\n# Requires:   bc\n# Exit:       1 = bestand ontbreekt of leeg, 2 = bc ontbreekt\n\nif ! [ -s \"$1\" ]; then\n  echo \"Usage: ./$(basename \"$0\") logbestand (niet leeg)\" >&2\n  exit 1\nfi\ncommand -v bc >/dev/null 2>&1 || { echo \"bc ontbreekt. Installeer: sudo dnf install bc\" >&2; exit 2; }\n\nregex=\"^ERROR ([0-9]{3}) (.*)$\"\ntotaal=0\nfouten=0\nwhile IFS= read -r lijn\ndo\n  totaal=$((totaal+1))\n  if [[ $lijn =~ $regex ]]; then\n    fouten=$((fouten+1))\n    echo \"Code ${BASH_REMATCH[1]}: ${BASH_REMATCH[2]}\"\n  fi\ndone < \"$1\"\n\nprocent=$(echo \"scale=1; $fouten*100/$totaal\" | bc)\necho \"$fouten van $totaal lijnen zijn fouten ($procent%)\"\n```\nDe spaties in de regex zijn letterlijke spaties. `(.*)$` neemt ook een pad met spaties mee. Vermenigvuldig eerst met 100 en deel dan: met `scale=1` geeft `2/4*100` hier toevallig ook 50.0, maar `1/3*100` geeft 30.0 in plaats van 33.3.",
+  "points": [
+   "`while IFS= read -r` leest alle lijnen",
+   "`^ERROR`, zodat \"INFO ERROR 404\" niet meetelt",
+   "Code en pad uit de groepen",
+   "Eerst maal 100, dan delen"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "**Opdracht 7: maakgebruikers.sh.** Het script maakt gebruikers aan uit een csv-bestand met lijnen `login,Volledige Naam`.\n- Verkeerd aantal argumenten: usage, exit 1. Geen root: exit 2. Bestand ontbreekt of leeg: exit 3.\n- Haal login en naam uit de lijn met parameter substitutie.\n- Bestaat de login al (`getent passwd login`), meld dat en ga verder.\n- Maak de gebruiker met `useradd -c \"naam\" login` en controleer of dat lukte.\n- Toon op het einde hoeveel gebruikers aangemaakt zijn.",
+  "model": "```bash\n#!/bin/bash\n# Functie:    Maakt gebruikers aan uit een csv bestand (login,volledige naam)\n# Naam:       maakgebruikers.sh\n# Argumenten: $1 csv bestand\n# Exit:       1 = fout gebruik, 2 = geen root, 3 = bestand ontbreekt of leeg\n\nif [ $# -ne 1 -o \"$1\" = \"--help\" ]; then\n  echo \"Usage: sudo ./$(basename \"$0\") bestand.csv\" >&2\n  exit 1\nfi\nif [ \"$(id -u)\" != \"0\" ]; then\n  echo \"Opstarten als root gebruiker: bv. sudo ./$(basename \"$0\") $1\" >&2\n  exit 2\nfi\nif ! [ -s \"$1\" ]; then\n  echo \"$1 bestaat niet of is leeg\" >&2\n  exit 3\nfi\n\nteller=0\nwhile IFS= read -r lijn\ndo\n  login=\"${lijn%%,*}\"          # alles voor de eerste komma\n  naam=\"${lijn#*,}\"            # alles na de eerste komma\n  if getent passwd \"$login\" >/dev/null; then\n    echo \"$login bestaat al\" >&2\n  elif useradd -c \"$naam\" \"$login\"; then\n    echo \"$login aangemaakt ($naam)\"\n    teller=$((teller+1))\n  else\n    echo \"$login aanmaken mislukt\" >&2\n  fi\ndone < \"$1\"\necho \"$teller gebruikers aangemaakt\"\n```\n`%%,*` neemt alles voor de eerste komma, `#*,` alles erna. `getent` geeft exit code 0 als de gebruiker bestaat. Een bestaande gebruiker is geen reden om te stoppen, dus geen `exit` in de lus. Test dit op een virtuele machine; de controles zijn hier getest met een nagebootste `useradd`.",
+  "points": [
+   "Rootcontrole",
+   "`%%,*` en `#*,`",
+   "Naam met spatie tussen quotes bij `-c`",
+   "Lus loopt door na een bestaande gebruiker",
+   "Teller klopt"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "**Opdracht 8: instelling.sh.** `./instelling.sh bestand sleutel [waarde]` werkt met een configuratiebestand met lijnen `sleutel=waarde`.\n- Verkeerd aantal argumenten: exit 1. Bestand ontbreekt of is niet schrijfbaar: exit 2.\n- Zonder waarde: toon de huidige waarde (regex group).\n- Met waarde: vervang ze in het bestand. Andere lijnen blijven gelijk.\n- Sleutel niet gevonden: melding en exit 3; het bestand blijft ongewijzigd.",
+  "model": "```bash\n#!/bin/bash\n# Functie:    Leest of wijzigt een instelling (sleutel=waarde)\n# Naam:       instelling.sh\n# Argumenten: $1 configuratiebestand, $2 sleutel, $3 nieuwe waarde (optioneel)\n# Exit:       1 = fout gebruik, 2 = bestand niet bruikbaar, 3 = sleutel niet gevonden\n\nif [ $# -lt 2 -o $# -gt 3 ]; then\n  echo \"Usage: ./$(basename \"$0\") bestand sleutel [waarde]\" >&2\n  exit 1\nfi\nbestand=\"$1\"\nsleutel=\"$2\"\nif ! [ -f \"$bestand\" -a -w \"$bestand\" ]; then\n  echo \"$bestand bestaat niet of is niet schrijfbaar\" >&2\n  exit 2\nfi\n\nregex=\"^${sleutel}=(.*)$\"\ngevonden=\"nee\"\ntmpbestand=\"${bestand}.$$\"     # $$ maakt de naam uniek\n: > \"$tmpbestand\"\n\nwhile IFS= read -r lijn\ndo\n  if [[ $lijn =~ $regex ]]; then\n    gevonden=\"ja\"\n    if [ $# -eq 3 ]; then\n      lijn=\"${sleutel}=$3\"\n    else\n      echo \"${BASH_REMATCH[1]}\"\n    fi\n  fi\n  echo \"$lijn\" >> \"$tmpbestand\"\ndone < \"$bestand\"\n\nif [ $# -eq 3 -a \"$gevonden\" = \"ja\" ]; then\n  mv \"$tmpbestand\" \"$bestand\"\nelse\n  rm \"$tmpbestand\"\nfi\n\nif [ \"$gevonden\" = \"nee\" ]; then\n  echo \"$sleutel niet gevonden in $bestand\" >&2\n  exit 3\nfi\n```\nJe mag niet schrijven naar het bestand dat je aan het lezen bent. Daarom een tijdelijk bestand, met `$$` (de PID) voor een unieke naam, en pas op het einde `mv`. De regex staat tussen dubbele quotes bij de toekenning, zodat `${sleutel}` ingevuld wordt. Bij `=~` zelf staan er geen quotes.",
+  "points": [
+   "2 of 3 argumenten toegelaten",
+   "Regex met `^${sleutel}=(.*)$`",
+   "Tijdelijk bestand en daarna `mv`",
+   "Origineel onaangeroerd als de sleutel ontbreekt",
+   "Tijdelijk bestand altijd opgeruimd"
+  ]
+ },
+ {
+  "type": "mc",
+  "q": "Een script eindigt met:\n```bash\ncp \"$bron\" \"$doel\"\necho \"Kopie klaar\"\nexit $?\n```\n`cp` mislukt. Welke exit code geeft het script?",
+  "options": [
+   "De exit code van `cp`, verschillend van 0",
+   "0, want `$?` is de exit code van `echo`",
+   "1, want elke mislukking in een script geeft 1",
+   "Geen, want `$?` is leeg na een `echo`"
+  ],
+  "answer": [
+   1
+  ],
+  "why": "Elk commando overschrijft `$?`. De `echo` lukte, dus 0. Test `cp` meteen: `if ! cp \"$bron\" \"$doel\"; then ... exit 1; fi`."
+ },
+ {
+  "type": "fill",
+  "q": "Vul in zodat de teller het aantal `.log`-bestanden in `/var/log` bevat, zonder backquotes: `aantal=______` (gebruik `find` met `-type f` en `-name`, en `wc`).",
+  "accept": [
+   "$(find /var/log -type f -name \"*.log\" | wc -l)",
+   "$(find /var/log -type f -name '*.log' | wc -l)",
+   "$(find /var/log -name \"*.log\" -type f | wc -l)",
+   "$(find /var/log -name '*.log' -type f | wc -l)",
+   "$(find /var/log/ -type f -name \"*.log\" | wc -l)",
+   "$(find /var/log/ -name \"*.log\" -type f | wc -l)"
+  ],
+  "why": "`find` geeft 1 bestand per lijn, `wc -l` telt ze. De quotes rond `*.log` zorgen dat `find` het patroon krijgt en niet de shell."
+ },
+ {
+  "type": "mc",
+  "q": "Wat is de uitvoer?\n```bash\nfunction toon() {\n  echo \"$1 $#\"\n}\nset -- a b c\ntoon \"$2\"\n```",
+  "options": [
+   "`a 3`",
+   "`b 3`",
+   "`b 1`",
+   "`a 1`"
+  ],
+  "answer": [
+   2
+  ],
+  "why": "`set --` geeft het script drie argumenten: a, b en c. De functie krijgt er 1: de waarde van `$2`, dus `b`. Binnen de functie zijn `$1` en `$#` die van de functie."
+ }
+]

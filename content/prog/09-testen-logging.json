@@ -1,0 +1,77 @@
+[
+ {
+  "type": "mc",
+  "q": "Welke methode moet `static` zijn in een gewone JUnit-testklasse?",
+  "options": [
+   "De methode met `@BeforeAll`",
+   "De methode met `@BeforeEach`",
+   "De methode met `@Test`",
+   "De methode met `@AfterEach`"
+  ],
+  "answer": [
+   0
+  ],
+  "why": "`@BeforeAll` loopt één keer voor er een testobject bestaat. Hetzelfde geldt voor `@AfterAll`."
+ },
+ {
+  "type": "mc",
+  "q": "Welke assertion is de juiste manier om `0.1 + 0.2` te testen?",
+  "options": [
+   "`assertEquals(0.3, 0.1 + 0.2, 0.0001)`",
+   "`assertEquals(0.3, 0.1 + 0.2)`",
+   "`assertSame(0.3, 0.1 + 0.2)`",
+   "`assertTrue(0.3 == 0.1 + 0.2)`"
+  ],
+  "answer": [
+   0
+  ],
+  "why": "Doubles zijn benaderingen. De derde parameter is de delta, de toegelaten afwijking."
+ },
+ {
+  "type": "mc",
+  "q": "`be.kdg.level = FINER` staat in je configuratie, maar je `FINER`-berichten verschijnen niet op de console. Wat is de meest waarschijnlijke oorzaak?",
+  "options": [
+   "De `ConsoleHandler` staat nog op `INFO`",
+   "De `FileHandler` staat ook op `FINER`",
+   "De formatter ondersteunt `FINER` niet",
+   "De logger heeft een te lange naam"
+  ],
+  "answer": [
+   0
+  ],
+  "why": "Een bericht moet door het level van de logger en door dat van de handler. De `ConsoleHandler` staat standaard op `INFO`."
+ },
+ {
+  "type": "fill",
+  "q": "Welke JUnit-methode voert meerdere assertions uit en meldt alle fouten samen?",
+  "accept": [
+   "assertAll",
+   "assertAll()",
+   "Assertions.assertAll"
+  ],
+  "why": "Met losse assertions stopt de test bij de eerste fout."
+ },
+ {
+  "type": "mc",
+  "q": "Waarom krijgt `assertThrows` een lambda en geen gewone oproep?",
+  "options": [
+   "Zo voert JUnit de code zelf uit en kan het de exception opvangen",
+   "Zo loopt de code in een aparte thread en blijft de test actief",
+   "Zo wordt de code pas uitgevoerd nadat alle andere tests klaar zijn",
+   "Zo controleert de compiler of de exception echt gegooid wordt"
+  ],
+  "answer": [
+   0
+  ],
+  "why": "Een gewone oproep wordt uitgevoerd voor `assertThrows` start. De exception breekt de test dan af."
+ },
+ {
+  "type": "open",
+  "q": "Leg de rol uit van `Logger`, `Handler`, `Formatter` en `Level`.",
+  "model": "De `Logger` ontvangt berichten uit de code en gooit weg wat onder zijn level ligt. De `Handler` stuurt een bericht naar een bestemming, zoals console of bestand, en heeft een eigen level. De `Formatter` bepaalt de tekst van elke regel. Het `Level` geeft de ernst aan, van `SEVERE` tot `FINEST`.",
+  "points": [
+   "Logger ontvangt, handler verstuurt, formatter maakt op",
+   "Level op logger én handler"
+  ]
+ }
+]

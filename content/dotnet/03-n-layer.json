@@ -1,0 +1,115 @@
+[
+ {
+  "type": "mc",
+  "q": "Welke projectreferentie hoort er **niet** te zijn?",
+  "options": [
+   "DAL verwijst naar BL",
+   "BL verwijst naar DAL",
+   "UI verwijst naar Domain",
+   "DAL verwijst naar Domain"
+  ],
+  "answer": [
+   0
+  ],
+  "why": "De afhankelijkheid loopt van UI naar BL naar DAL. Verwijst de DAL terug naar de BL, dan krijg je een cirkel. Iedereen mag Domain kennen."
+ },
+ {
+  "type": "mc",
+  "q": "Welke code hoort niet in de BL?",
+  "options": [
+   "`Console.WriteLine($\"Boek {book.Id} toegevoegd\");`",
+   "`Validator.ValidateObject(book, new ValidationContext(book), validateAllProperties: true);`",
+   "`return _repository.ReadBooks();`",
+   "`private readonly IRepository _repository;`"
+  ],
+  "answer": [
+   0
+  ],
+  "why": "Uitvoer is werk van de UI. Valideren, de repository aanroepen en de interface bijhouden horen wel in de BL."
+ },
+ {
+  "type": "mc",
+  "q": "`ConsoleUi` maakt zelf `new Part1DbContext(...)` en leest `Bikes`. Wat is het hoofdprobleem?",
+  "options": [
+   "De UI slaat de BL over en hangt vast aan Entity Framework",
+   "Een `DbContext` kan enkel in een webapplicatie gebruikt worden",
+   "De `DbSet` heet `Bikes` in plaats van `ReadBikes`",
+   "Er is niets mis zolang de UI enkel leest"
+  ],
+  "answer": [
+   0
+  ],
+  "why": "De UI hoort enkel `IManager` te kennen. Ook voor lezen geldt dat. Een `DbContext` werkt ook in een console-applicatie, zie `Program.cs`."
+ },
+ {
+  "type": "fill",
+  "q": "In de startcode van Part3 heet het in de manager `AddGarage`. Hoe heet de overeenkomstige methode in de repository?",
+  "accept": [
+   "CreateGarage",
+   "CreateGarage()",
+   "CreateGarage(garage)",
+   "CreateGarage(Garage garage)"
+  ],
+  "why": "De DAL gebruikt Create/Read, de BL Add/Get."
+ },
+ {
+  "type": "fill",
+  "q": "Hoe heet volgens dezelfde afspraak de repositorymethode achter `GetCarById` in de manager?",
+  "accept": [
+   "ReadCarById",
+   "ReadCarById()",
+   "ReadCarById(id)",
+   "ReadCarById(int id)"
+  ],
+  "why": "Get in de BL wordt Read in de DAL."
+ },
+ {
+  "type": "mc",
+  "q": "`Program.cs` van `UI-CA` heeft `using Part1.DAL.EF;` en maakt een `Repository`. Is dat een N-Layer-fout?",
+  "options": [
+   "Nee, op één plaats moeten de concrete klassen gekozen en gekoppeld worden",
+   "Ja, dat hoort in `ConsoleUi` te gebeuren",
+   "Ja, `Manager` hoort zelf zijn `Repository` te maken",
+   "Nee, want de UI mag overal rechtstreeks de DAL aanspreken"
+  ],
+  "answer": [
+   0
+  ],
+  "why": "`Program.cs` start de applicatie en knoopt de lagen aan elkaar. Maakt `Manager` zelf een `Repository`, dan is het voordeel van `IRepository` weg."
+ },
+ {
+  "type": "mc",
+  "q": "Waarom heeft `Manager` een veld van het type `IRepository` en niet `Repository`?",
+  "options": [
+   "Zo kan je de implementatie vervangen zonder de BL te wijzigen",
+   "Zo wordt de code merkbaar sneller uitgevoerd",
+   "Omdat een klasse geen velden van een ander klassetype mag hebben",
+   "Omdat Entity Framework dat verplicht"
+  ],
+  "answer": [
+   0
+  ],
+  "why": "Een `MemoryRepository` en een EF-repository passen allebei. Dat is het punt van de interface; met snelheid of EF heeft het niets te maken."
+ },
+ {
+  "type": "open",
+  "q": "Vind de fouten tegen de N-Layer-afspraken en verbeter ze.\n\n```csharp\n// Domain\npublic class Book\n{\n    public int Id { get; set; }\n    public string Title { get; set; }\n    public override string ToString() => $\"*** {Title} *** (druk op Enter)\";\n}\n\n// DAL\npublic interface IRepository\n{\n    IEnumerable<Book> GetBooks();\n}\n\n// BL\npublic void ShowBooks()\n{\n    foreach (var book in _repository.GetBooks()) Console.WriteLine(book);\n}\n```",
+  "model": "1. `ToString` bevat schermtekst in het domein. Verplaats naar een extension method in de UI.\n2. De repositorymethode heet `GetBooks`; in de DAL is dat `ReadBooks`.\n3. De manager print. Laat hem de boeken teruggeven en print in de UI.\n\n```csharp\n// UI\npublic static class StringInfoExtensions\n{\n    public static string StringInfo(this Book book) => $\"*** {book.Title} *** (druk op Enter)\";\n}\n\n// DAL\nIEnumerable<Book> ReadBooks();\n\n// BL\npublic IEnumerable<Book> GetBooks()\n{\n    return _repository.ReadBooks();\n}\n\n// UI\nforeach (var book in _manager.GetBooks())\n{\n    Console.WriteLine(book.StringInfo());\n}\n```",
+  "points": [
+   "Presentatie uit het domein gehaald",
+   "Naamgeving Read in de DAL",
+   "Geen `Console` in de BL",
+   "De uitvoer blijft gelijk"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "Som op welke bestanden je aanpast om in de console alle fietsen van een bepaald type te tonen, en wat je in elk bestand schrijft.",
+  "model": "1. `DAL/IRepository.cs`: `IEnumerable<Bike> ReadBikesByType(BikeType type);`\n2. `DAL/EF/Repository.cs`: `return _context.Bikes.Where(bike => bike.Type == type).ToList();`\n3. `BL/IManager.cs`: `IEnumerable<Bike> GetBikesByType(BikeType type);`\n4. `BL/Manager.cs`: `return _repository.ReadBikesByType(type);`\n5. `UI-CA/ConsoleUi.cs`: type vragen, `_manager.GetBikesByType(type)` aanroepen en tonen.",
+  "points": [
+   "Beide interfaces staan erbij",
+   "Filter in de DAL, voor `ToList`",
+   "UI gaat via de manager"
+  ]
+ }
+]

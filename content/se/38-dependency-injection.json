@@ -1,0 +1,114 @@
+[
+ {
+  "type": "mc",
+  "q": "Er zijn twee componenten die `PaymentService` implementeren. `OrderService` vraagt in zijn constructor één `PaymentService payment`, zonder extra annotatie. Wat gebeurt er bij het starten?",
+  "options": [
+   "Spring neemt de eerste klasse in alfabetische volgorde",
+   "Spring geeft `null` mee aan de constructor",
+   "Spring start niet en meldt dat er twee kandidaten zijn",
+   "Spring maakt twee `OrderService`-beans, één per betaling"
+  ],
+  "answer": [
+   2
+  ],
+  "why": "Spring gokt nooit. Los het op met `@Qualifier`, `@Primary` of `@Profile`, of vraag een `List`."
+ },
+ {
+  "type": "mc",
+  "q": "Wanneer gebruik je `@Bean` in plaats van `@Component`?",
+  "options": [
+   "Als de klasse geen afhankelijkheden heeft",
+   "Als je de klasse niet zelf kan annoteren, zoals bij een bibliotheek",
+   "Als er telkens een nieuw object nodig is",
+   "Als de klasse in hetzelfde package staat als de main-klasse"
+  ],
+  "answer": [
+   1
+  ],
+  "why": "In een `@Bean`-methode schrijf jij de `new`, dus de klasse zelf blijft onaangeroerd. Telkens een nieuw object regel je met de scope, en de scan werkt net voor klassen in het package van de main."
+ },
+ {
+  "type": "mc",
+  "q": "Wat drukt dit af?\n```java\n@Component\n@Scope(\"prototype\")\npublic class ErrandQuest implements Mission { }\n\nMission a = context.getBean(Mission.class);\nMission b = context.getBean(Mission.class);\nSystem.out.println(a == b);\n```",
+  "options": [
+   "`true`",
+   "`false`",
+   "Een `NoUniqueBeanDefinitionException`",
+   "Niets, want de code compileert niet"
+  ],
+  "answer": [
+   1
+  ],
+  "why": "Prototype geeft bij elke vraag een nieuw object. Zonder `@Scope` was het `true`. De exception krijg je bij meerdere bean-**definities**, en hier is er maar één."
+ },
+ {
+  "type": "mc",
+  "q": "Welke voordelen heeft constructor-injectie tegenover injectie op het attribuut? (meerdere juist)",
+  "options": [
+   "Het attribuut kan `final` zijn",
+   "Je kan de klasse testen met een gewone `new`, zonder Spring",
+   "Je hebt geen interfaces meer nodig",
+   "Het object bestaat nooit zonder zijn afhankelijkheden"
+  ],
+  "answer": [
+   0,
+   1,
+   3
+  ],
+  "why": "Interfaces blijven nuttig om implementaties te wisselen. De drie andere zijn de redenen voor de voorkeur in de cursus."
+ },
+ {
+  "type": "fill",
+  "q": "In `application.properties` ontbreekt `hero.max`. Welke waarde krijgt de parameter `@Value(\"${hero.max:3}\") int max`?",
+  "accept": [
+   "3"
+  ],
+  "why": "Na de dubbele punt staat de defaultwaarde. Spring zet de tekst om naar `int`."
+ },
+ {
+  "type": "open",
+  "q": "Refactor naar constructor-injectie met Spring. Er moet ook een `SmsMelder` mogelijk zijn, gekozen per omgeving.\n```java\npublic class AfspraakService {\n  private final AfspraakDbRepository repo = new AfspraakDbRepository();\n  private final MailMelder melder = new MailMelder();\n  public void boek(Afspraak a) { repo.bewaar(a); melder.meld(a); }\n}\n```",
+  "model": "```java\npublic interface AfspraakRepository { void bewaar(Afspraak a); }\npublic interface Melder { void meld(Afspraak a); }\n\n@Repository\npublic class AfspraakDbRepository implements AfspraakRepository { /* ... */ }\n\n@Component\n@Profile(\"mail\")\npublic class MailMelder implements Melder { /* ... */ }\n\n@Component\n@Profile(\"sms\")\npublic class SmsMelder implements Melder { /* ... */ }\n\n@Service\npublic class AfspraakService {\n  private final AfspraakRepository repo;\n  private final Melder melder;\n  public AfspraakService(AfspraakRepository repo, Melder melder) {\n    this.repo = repo;\n    this.melder = melder;\n  }\n  public void boek(Afspraak a) { repo.bewaar(a); melder.meld(a); }\n}\n```\nIn `application.properties`: `spring.profiles.active=mail`.",
+  "points": [
+   "Twee interfaces, genoemd naar de taak",
+   "Service heeft enkel interfacetypes en een constructor",
+   "Passende annotaties Service, Repository en Component",
+   "Profile op beide melders en activering vermeld",
+   "Afspraak is geen bean"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "Leg in eigen woorden het verschil uit tussen Dependency Inversion, Dependency Injection en Inversion of Control. Gebruik één voorbeeld.",
+  "model": "Voorbeeld: `HandyKnight` met een `Mission`.\n- **Dependency Inversion** (principe): `HandyKnight` hangt af van de interface `Mission`, niet van `ErrandQuest`.\n- **Dependency Injection** (techniek): het missie-object wordt van buitenaf meegegeven via de constructor.\n- **Inversion of Control** (wie bestuurt): niet jouw code maar Spring beslist wanneer objecten gemaakt en gekoppeld worden. Spring gebruikt daarvoor DI.\n\nDI kan zonder Spring: `new HandyKnight(new ErrandQuest())`.",
+  "points": [
+   "Inversion: interface in plaats van concrete klasse",
+   "Injection: van buitenaf meegeven",
+   "IoC: framework heeft de controle",
+   "Eén voorbeeld dat overal klopt"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "Een webshop heeft `EmailNotification`, `AuditLogger` en later `TeamsNotification`. Na elke bestelling moeten ze allemaal reageren, en `OrderService` mag bij uitbreiding niet wijzigen. Schrijf de relevante code met Spring en noem het pattern.",
+  "model": "```java\npublic interface OrderObserver { void orderPlaced(Order order, BigDecimal total); }\n\n@Component\npublic class AuditLogger implements OrderObserver {\n  public void orderPlaced(Order order, BigDecimal total) {\n    System.out.println(\"[Audit] \" + order.id() + \" \" + total);\n  }\n}\n\n@Service\npublic class OrderService {\n  private final List<OrderObserver> observers;\n  public OrderService(List<OrderObserver> observers) { this.observers = observers; }\n\n  public void placeOrder(Order order, BigDecimal total) {\n    // betalen en bewaren\n    observers.forEach(o -> o.orderPlaced(order, total));\n  }\n}\n```\nPattern: Observer. Spring geeft alle beans van het type in de lijst mee, dus `TeamsNotification` met `@Component` doet meteen mee (Open/Closed).",
+  "points": [
+   "Eén interface voor alle meldingen",
+   "Constructorparameter is een List",
+   "Alle waarnemers worden in een lus opgeroepen",
+   "Observer genoemd",
+   "Uitgelegd waarom OrderService dicht blijft"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "Wat is er mis? Leg uit en verbeter.\n```java\n@Service\npublic class WinkelmandService {\n  private final List<String> producten = new ArrayList<>();\n  public void voegToe(String product) { producten.add(product); }\n  public List<String> toon() { return producten; }\n}\n```",
+  "model": "Een bean is standaard een singleton. Alle gebruikers delen dus dezelfde lijst: klant A ziet de producten van klant B. Bovendien geeft `toon()` de echte lijst terug, zodat iedereen ze kan wijzigen.\n\nVerbetering: maak de service stateless en bewaar per winkelmand in een repository.\n```java\n@Service\npublic class WinkelmandService {\n  private final WinkelmandRepository manden;\n  public WinkelmandService(WinkelmandRepository manden) { this.manden = manden; }\n  public void voegToe(long mandId, String product) {\n    Winkelmand mand = manden.findById(mandId).orElseThrow();\n    mand.voegToe(product);\n    manden.save(mand);\n  }\n}\n```",
+  "points": [
+   "Singleton als standaardscope genoemd",
+   "Gedeelde gebruikersdata herkend als probleem",
+   "Stateless service met een id als parameter",
+   "Toestand zit in een domeinobject via een repository"
+  ]
+ }
+]

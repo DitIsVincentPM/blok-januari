@@ -1,0 +1,132 @@
+[
+ {
+  "type": "fill",
+  "q": "Een bestand van 25 000 bytes staat op een filesysteem met blokken van 4096 bytes. Hoeveel bytes interne fragmentatie?",
+  "accept": [
+   "3672",
+   "3 672",
+   "3.672",
+   "3672 bytes"
+  ],
+  "why": "25 000 / 4096 = 6,1, dus 7 blokken = 28 672 bytes. 28 672 - 25 000 = 3672."
+ },
+ {
+  "type": "fill",
+  "q": "Op een schijf staan 250 000 bestanden. De blokgrootte is 8192 bytes. Hoeveel MB gaat gemiddeld verloren aan interne fragmentatie (decimale MB)?",
+  "accept": [
+   "1024",
+   "1024 MB",
+   "1.024",
+   "1 024"
+  ],
+  "why": "Gemiddeld een half blok per bestand: 250 000 x 4096 = 1 024 000 000 bytes = 1024 MB."
+ },
+ {
+  "type": "open",
+  "q": "Gegeven deze FAT (blokgrootte 2048 bytes, blokken 0 t.e.m. 3 zijn bootsector, 2 FAT's en root folder):\n\n| blok | FAT | blok | FAT | blok | FAT |\n|---|---|---|---|---|---|\n| 0 | 0 | 8 | 0 | 16 | 0 |\n| 1 | 0 | 9 | 12 | 17 | 18 |\n| 2 | 0 | 10 | FFFF | 18 | FFFF |\n| 3 | 0 | 11 | 0 | 19 | 0 |\n| 4 | 9 | 12 | 13 | 20 | 0 |\n| 5 | 6 | 13 | FFFF | 21 | 0 |\n| 6 | 7 | 14 | 10 | 22 | FFFF |\n| 7 | FFFF | 15 | 0 | 23 | 0 |\n\na) In welke blokken staat het bestand dat in blok 4 begint? b) Hoeveel bestanden zijn er? c) Hoeveel bytes zijn vrij? d) Voeg een bestand van 7000 bytes toe.",
+  "model": "a) 4, 9, 12, 13.\nb) 5 keer FFFF, dus 5 bestanden (start in 4, 5, 14, 17 en 22).\nc) Vrij: 8, 11, 15, 16, 19, 20, 21, 23 = 8 blokken x 2048 = 16 384 bytes.\nd) 7000 / 2048 = 3,4, dus 4 blokken: 8, 11, 15, 16.\nFAT[8] = 11, FAT[11] = 15, FAT[15] = 16, FAT[16] = FFFF, in beide FAT-kopieën. In de root directory komt een regel met start 8 en lengte 7000. Interne fragmentatie: 8192 - 7000 = 1192 bytes.",
+  "points": [
+   "Keten 4, 9, 12, 13",
+   "5 bestanden via FFFF",
+   "Blokken 0 t.e.m. 3 niet als vrij geteld",
+   "4 blokken, naar boven afgerond",
+   "Beide FAT's en de root directory aangepast"
+  ]
+ },
+ {
+  "type": "mc",
+  "q": "Waarom staan de eerste vier vakjes in de FAT uit de cursus op 0, maar mag je ze toch niet gebruiken?",
+  "options": [
+   "Die blokken bevatten bootsector, beide FAT's en de root folder",
+   "Die blokken zijn gereserveerd als reserve voor beschadigde blokken",
+   "Die blokken bevatten het laatste stuk van elk opgeslagen bestand",
+   "Die blokken bevatten de inodes van de bestanden in de root folder"
+  ],
+  "answer": [
+   0
+  ],
+  "why": "Ze horen niet bij een bestand, dus hebben ze geen keten, maar ze zijn wel bezet. FAT gebruikt geen inodes."
+ },
+ {
+  "type": "fill",
+  "q": "Unix-filesysteem, blokgrootte 1024 bytes, pointers van 32 bit. Hoe groot kan een bestand zijn zonder double indirects? Antwoord in bytes.",
+  "accept": [
+   "275456",
+   "275 456",
+   "275.456",
+   "275456 bytes"
+  ],
+  "why": "p = 1024 / 4 = 256. (13 + 256) x 1024 = 275 456 bytes."
+ },
+ {
+  "type": "open",
+  "q": "Bereken de maximale bestandsgrootte met inodes (13 directe pointers, single, double en triple indirect) voor een blokgrootte van 2048 bytes en pointers van 32 bit. Geef het resultaat ook in GiB.",
+  "model": "p = 2048 / 4 = 512 pointers per blok.\n\n- direct: 13\n- single: 512\n- double: 512^2 = 262 144\n- triple: 512^3 = 134 217 728\n\nSamen 134 480 397 blokken. Maal 2048 = 275 415 853 056 bytes. Gedeeld door 1024^3 is dat ongeveer 256,5 GiB.",
+  "points": [
+   "p = 512",
+   "Vier termen opgeteld",
+   "Maal de blokgrootte",
+   "Ongeveer 256,5 GiB"
+  ]
+ },
+ {
+  "type": "mc",
+  "q": "Een bestand van 1 000 000 bytes staat op een filesysteem met inodes, blokken van 512 bytes en 128 pointers per blok. Welke pointers zijn nodig?",
+  "options": [
+   "Directe, single indirect en double indirect",
+   "Enkel directe en single indirect",
+   "Directe, single, double en triple indirect",
+   "Enkel de dertien directe pointers"
+  ],
+  "answer": [
+   0
+  ],
+  "why": "1 000 000 / 512 = 1954 blokken (afgerond). Met single indirect geraak je tot 141 blokken, met double tot 16 525. Triple is dus niet nodig."
+ },
+ {
+  "type": "fill",
+  "q": "Een FAT-filesysteem gebruikt 12 bits per bloknummer en blokken van 4096 bytes. Wat is de maximale grootte in MiB (alle nummers bruikbaar)?",
+  "accept": [
+   "16",
+   "16 MiB",
+   "16MiB"
+  ],
+  "why": "2^12 x 2^12 = 2^24 bytes = 16 MiB."
+ },
+ {
+  "type": "mc",
+  "q": "Je kiest een grotere blokgrootte. Wat is het gevolg?",
+  "options": [
+   "Meer interne fragmentatie en minder externe fragmentatie",
+   "Minder interne fragmentatie en meer externe fragmentatie",
+   "Meer interne fragmentatie en een kleinere maximale filegrootte",
+   "Minder interne fragmentatie en een grotere FAT-tabel"
+  ],
+  "answer": [
+   0
+  ],
+  "why": "Er blijft meer ruimte over in het laatste blok, maar een bestand bestaat uit minder losse stukken. De maximale grootte stijgt."
+ },
+ {
+  "type": "fill",
+  "q": "Lab: `echo \"He\" > filetje` op een filesysteem met blokken van 4096 bytes. Hoeveel bytes interne fragmentatie heeft dit bestand?",
+  "accept": [
+   "4093",
+   "4 093",
+   "4.093",
+   "4093 bytes"
+  ],
+  "why": "`echo` voegt een newline (0a) toe: H, e en newline zijn 3 bytes. 4096 - 3 = 4093."
+ },
+ {
+  "type": "open",
+  "q": "Waarom is FAT traag, wat lost caching op en welk risico blijft?",
+  "model": "Voor elk blok dat je schrijft moet de FAT mee veranderen, en die bestaat in twee kopieën. De kop van de HDD beweegt daardoor steeds tussen de FAT en de data.\n\nMet caching blijft de FAT in het RAM en schrijft het OS ze af en toe naar schijf. Dat spaart veel kopbewegingen. Valt de stroom uit voor het wegschrijven, dan is de FAT op schijf niet meer juist en kan data verloren gaan.",
+  "points": [
+   "FAT aanpassen per blok",
+   "Twee kopieën",
+   "FAT in RAM houden",
+   "Verlies bij stroomuitval"
+  ]
+ }
+]

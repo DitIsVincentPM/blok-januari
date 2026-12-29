@@ -1,0 +1,113 @@
+[
+ {
+  "type": "mc",
+  "q": "Je code voor vraag 6 compileert vijf minuten voor het einde niet. Wat doe je eerst?",
+  "options": [
+   "De code terugzetten of in commentaar zetten tot alles compileert",
+   "Verder werken aan vraag 6, die telt voor 4 punten",
+   "De tests van Part3 verwijderen",
+   "Niets, Part1 en Part2 worden toch apart nagekeken"
+  ],
+  "answer": [
+   0
+  ],
+  "why": "De opgave zegt dat code die niet compileert niet wordt nagekeken. Testprojecten mag je niet aanpassen."
+ },
+ {
+  "type": "mc",
+  "q": "Waarom maak je in Part2 eerst vraag 2?",
+  "options": [
+   "Een onvolledige relatie kan het EF-model breken, en dan falen alle tests van Part2",
+   "Vraag 2 staat op de meeste punten",
+   "Vraag 3 gebruikt de bestelwagens",
+   "De tests moeten in volgorde uitgevoerd worden"
+  ],
+  "answer": [
+   0
+  ],
+  "why": "De opgave waarschuwt hiervoor. Vraag 2 staat op 2 punten, evenveel als 3 en 4, en het voorraadoverzicht gebruikt geen bestelwagens."
+ },
+ {
+  "type": "mc",
+  "q": "Alle tests van `Question1Tests` zijn groen. Wat weet je?",
+  "options": [
+   "Dat het toevoegen van een fiets nog werkt",
+   "Dat de drie N-Layer-fouten verbeterd zijn",
+   "Dat je 3 op 3 hebt",
+   "Dat de naamgeving klopt"
+  ],
+  "answer": [
+   0
+  ],
+  "why": "De tests controleren enkel het bewaren. Ze slagen ook op de onaangepaste startcode, die immers al werkt."
+ },
+ {
+  "type": "mc",
+  "q": "Welke zinnen in een opgave wijzen op `Include`?",
+  "options": [
+   "\"zonder bijkomende databankbevragingen\"",
+   "\"samen met hun voorraadlijnen en de bijbehorende producten\"",
+   "\"exacte overeenkomst\"",
+   "\"dat uur zelf telt mee\""
+  ],
+  "answer": [
+   0,
+   1
+  ],
+  "why": "De eerste twee vragen om gerelateerde objecten in dezelfde query. De andere gaan over de vergelijking in `Where`: `==` en `>=`."
+ },
+ {
+  "type": "fill",
+  "q": "Reken 120 minuten om naar 20 punten: hoeveel minuten per punt heb je hoogstens?",
+  "accept": [
+   "6",
+   "6 minuten",
+   "zes"
+  ],
+  "why": "120 / 20 = 6. Een vraag op 2 punten krijgt dus ongeveer 12 minuten, met lezen en testen erbij."
+ },
+ {
+  "type": "fill",
+  "q": "Welke property van de Tesla in Part3 is null, waardoor je in de view een vervangtekst nodig hebt?",
+  "accept": [
+   "EngineCapacityCc",
+   "cilinderinhoud",
+   "de cilinderinhoud"
+  ],
+  "why": "`int? EngineCapacityCc`. De screenshot toont \"niet van toepassing\"."
+ },
+ {
+  "type": "open",
+  "q": "Schrijf uit het hoofd de Fluent API en de navigaties voor `Shop 1 -- 0..1 DeliveryVan`.",
+  "model": "```csharp\n// Shop\npublic DeliveryVan DeliveryVan { get; set; }\n\n// DeliveryVan\n[Required]\npublic Shop Shop { get; set; }\n\nmodelBuilder.Entity<Shop>()\n    .HasOne(shop => shop.DeliveryVan)\n    .WithOne(deliveryVan => deliveryVan.Shop)\n    .HasForeignKey<DeliveryVan>(\"ShopId\")\n    .IsRequired();\n```",
+  "points": [
+   "FK bij `DeliveryVan`",
+   "`[Required]` enkel aan die kant",
+   "Navigatie in beide richtingen",
+   "Ook de seeder aangevuld"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "Maak vraag 4 zonder te kijken: repository, interfaces, manager en UI voor winkels zoeken op gemeente en minimaal sluitingsuur.",
+  "model": "```csharp\n// IRepository\nIEnumerable<Shop> ReadShopsBy(string city, int? minimumClosingHour);\n\n// Repository\npublic IEnumerable<Shop> ReadShopsBy(string city, int? minimumClosingHour)\n{\n    IQueryable<Shop> query = _context.Shops;\n    if (!string.IsNullOrEmpty(city))\n    {\n        query = query.Where(shop => shop.City == city);\n    }\n    if (minimumClosingHour.HasValue)\n    {\n        query = query.Where(shop => shop.ClosingHour >= minimumClosingHour.Value);\n    }\n    return query.ToList();\n}\n\n// IManager\nIEnumerable<Shop> GetShopsBy(string city, int? minimumClosingHour);\n\n// Manager\npublic IEnumerable<Shop> GetShopsBy(string city, int? minimumClosingHour)\n{\n    return _repository.ReadShopsBy(city, minimumClosingHour);\n}\n\n// ConsoleUi\nint? closingHour = null;\nif (!string.IsNullOrWhiteSpace(closingHourText))\n{\n    if (!int.TryParse(closingHourText, out var hour))\n    {\n        Console.WriteLine(\"Geef een geheel getal als uur.\");\n        return;\n    }\n    closingHour = hour;\n}\nforeach (var shop in _manager.GetShopsBy(city, closingHour))\n{\n    Console.WriteLine(shop.StringInfo());\n}\n```",
+  "points": [
+   "Nieuwe methodes, bestaande ongewijzigd",
+   "Filters voor `ToList`",
+   "`>=`",
+   "UI zet lege tekst om naar null",
+   "De vier voorbeelden uit de opgave kloppen"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "Schrijf de `.http`-berichten voor `CreateGarage` en leg uit waarom je precies die statuscodes kiest.",
+  "model": "201 komt van `CreatedAtAction`. 400 komt van `[ApiController]` samen met `[Required]` en `[StringLength(50)]` op `CreateGarageDto`.\n\n```http\n### 201 Created\nPOST http://localhost:5000/api/garages\nContent-Type: application/json\n\n{\n  \"name\": \"Garage Noord\",\n  \"city\": \"Antwerpen\"\n}\n\n### 400 Bad Request\nPOST http://localhost:5000/api/garages\nContent-Type: application/json\n\n{\n  \"name\": \"\",\n  \"city\": \"Antwerpen\"\n}\n```\n\nOptioneel: 415 met een ander `Content-Type`. Die code komt van het framework.",
+  "points": [
+   "201 en 400",
+   "400 verklaard door `[ApiController]`",
+   "`Content-Type` en lege regel aanwezig",
+   "Het foute bericht breekt één duidelijke regel"
+  ]
+ }
+]

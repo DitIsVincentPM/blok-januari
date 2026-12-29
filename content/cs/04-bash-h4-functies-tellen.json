@@ -1,0 +1,129 @@
+[
+ {
+  "type": "open",
+  "q": "**Oefening H4.1 progress.** Schrijf `countdown.sh`, dat via `let` een countdown doet van 60 naar 00 seconden. De countdown gebeurt op 1 lijn: de vorige waarde wordt overschreven.",
+  "model": "```bash\n#!/bin/bash\n# Functie: Telt af van 60 naar 00 op 1 lijn\n# Naam:    countdown.sh\n\nteller=60\nwhile [ $teller -ge 0 ]\ndo\n  if [ $teller -lt 10 ]\n    then\n      echo -ne \"\\r0$teller\"    # \\r: terug naar het begin van de lijn\n    else\n      echo -ne \"\\r$teller\"\n  fi\n  sleep 1\n  let teller-=1\ndone\necho                           # nieuwe lijn voor de prompt\n```\n`\\r` zet de cursor terug vooraan en `-n` houdt je op dezelfde lijn. Zonder de extra 0 zou na `10` het getal `9` als `90` op het scherm staan, omdat de oude `0` blijft staan.",
+  "points": [
+   "`let` om af te tellen",
+   "`echo -ne` met `\\r`",
+   "Getallen onder 10 met een nul vooraan",
+   "`sleep 1` en een stopvoorwaarde die 0 nog toont"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "**Oefening H4.2 wc emulator.** Schrijf `linecount.sh`, dat het aantal lijnen in een bestand telt met een `for`-lus en een teller in bash (niet met `wc`). Uitvoer van `linecount.sh /etc/passwd`: `59 /etc/passwd`",
+  "model": "```bash\n#!/bin/bash\n# Functie:    Telt het aantal lijnen in een bestand, zonder wc\n# Naam:       linecount.sh\n# Argumenten: $1 bestand\n# Exit:       1 = geen (leesbaar) bestand\n\nif ! [ -f \"$1\" -a -r \"$1\" ]; then\n  echo \"Usage: ./$(basename \"$0\") bestand\" >&2\n  exit 1\nfi\n\nteller=0\nIFS=$'\\n'\n# cat -n zet een nummer voor elke lijn: zo tellen lege lijnen ook mee\nfor lijn in $(cat -n \"$1\")\ndo\n  teller=$((teller+1))\ndone\nunset IFS\n\necho \"$teller $1\"\n```\nMet gewoon `$(cat \"$1\")` slaat `for` lege lijnen over en tel je te weinig. `cat -n` zet voor elke lijn een nummer, dus geen enkele lijn is nog leeg. Voor `/etc/passwd`, zonder lege lijnen, geeft gewone `cat` hetzelfde resultaat. Met `while read` werkt het ook, maar de opgave vraagt `for`.",
+  "points": [
+   "`IFS=$'\\n'`, anders tel je woorden",
+   "Teller start op 0 en gaat omhoog met `$(( ))` of `let`",
+   "Bestand gecontroleerd",
+   "Uitvoer: getal, spatie, bestandsnaam"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "**Oefening H4.3 tijdsmeting.** Schrijf `tijdsmeting.sh`. Het voert dit uit:\n```bash\ndialog --title \"Klik Ok\" --msgbox \"Test bericht op $(date)\" 8 45\n```\nen meet met `date` hoelang dat duurt. Toon de tijd in nanoseconden, milliseconden en seconden. Hint: `date +'%s%N'`.",
+  "model": "```bash\n#!/bin/bash\n# Functie:  Meet hoelang een commando duurt\n# Naam:     tijdsmeting.sh\n# Requires: dialog, bc\n\nfor programma in dialog bc\ndo\n  command -v \"$programma\" >/dev/null 2>&1 || { echo \"$programma ontbreekt. Installeer: sudo dnf install $programma\" >&2; exit 1; }\ndone\n\nstart=$(date +'%s%N')\ndialog --title \"Klik Ok\" --msgbox \"Test bericht op $(date)\" 8 45\neinde=$(date +'%s%N')\n\nnano=$((einde-start))\nmilli=$((nano/1000000))\nseconden=$(echo \"scale=3; $nano/1000000000\" | bc)\n\necho \"Nanoseconden:  $nano\"\necho \"Milliseconden: $milli\"\necho \"Seconden:      $seconden\"\n```\nMilliseconden mogen in bash zelf, want een geheel getal volstaat. Voor seconden met cijfers na de komma heb je `bc` nodig. Onder 1 seconde toont `bc` `.399` zonder nul.",
+  "points": [
+   "Tijd net voor en net na het commando",
+   "Verschil met `$(( ))`",
+   "Delen door 1000000 en 1000000000",
+   "`bc` met `scale` voor seconden"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "**Oefening H4.4 geolocate.** Schrijf `geolocate.sh`, dat de locatie van een ip-adres of domeinnaam aanduidt op `geolocate.jpg`.\na) Haal latitude en longitude op. De uitvoer is bv. `    37.751000 <double>`; filter het getal met `tr` en `cut`:\n```bash\nmmdblookup --file /usr/share/GeoIP/GeoLite2-City.mmdb --ip 8.8.8.8 location latitude\n```\nb) Zet om naar een Mercator-projectie:\n```\nmapWidth = 2058; mapHeight = 1746\nx = (longitude+180)*(mapWidth/360)\nlatRad = latitude*PI/180\nmercN = log(tan((PI/4)+(latRad/2)))\ny = (mapHeight/2)-(mapWidth*mercN/(2*PI))\nycircle = y+10\n```\nc) Teken de cirkel:\n```bash\nconvert -page ${mapWidth}x${mapHeight} geolocate.jpg -fill red -draw \"circle ${x},${y} ${x},${ycircle}\" -layers flatten geolocatenew.jpg\n```",
+  "model": "```bash\n#!/bin/bash\n# Functie:    Duidt de locatie van een ip adres of domein aan op een kaart\n# Naam:       geolocate.sh\n# Argumenten: $1 ip adres of domeinnaam\n# Requires:   mmdblookup (libmaxminddb), bc, convert (ImageMagick), geolocate.jpg\n# Exit:       1 = fout gebruik of iets ontbreekt, 2 = locatie niet gevonden\n\ndatabase=\"/usr/share/GeoIP/GeoLite2-City.mmdb\"\nkaart=\"geolocate.jpg\"\nmapWidth=2058\nmapHeight=1746\n\nif [ $# -ne 1 ]; then\n  echo \"Usage: ./$(basename \"$0\") ip-of-domein\" >&2\n  exit 1\nfi\nfor programma in mmdblookup bc convert\ndo\n  command -v \"$programma\" >/dev/null 2>&1 || { echo \"$programma ontbreekt\" >&2; exit 1; }\ndone\nif ! [ -f \"$kaart\" -a -f \"$database\" ]; then\n  echo \"$kaart of $database ontbreekt\" >&2\n  exit 1\nfi\n\n# mmdblookup wil een ip adres: getent vertaalt een domeinnaam (en laat een ip staan)\nip=$(getent ahostsv4 \"$1\" | head -n 1 | cut -d' ' -f1)\n\nfunction zoek() {\n  # $1 = latitude of longitude; \"  37.751000 <double>\" wordt \"37.751000\"\n  mmdblookup --file \"$database\" --ip \"$ip\" location \"$1\" 2>/dev/null | tr -d ' \\n' | cut -d'<' -f1\n}\n\nlatitude=$(zoek latitude)\nlongitude=$(zoek longitude)\nif [ -z \"$latitude\" -o -z \"$longitude\" ]; then\n  echo \"Geen locatie gevonden voor $1\" >&2\n  exit 2\nfi\n\n# bc -l kent s (sinus), c (cosinus), l (natuurlijke logaritme), a (arctangens)\nx=$(echo \"x=($longitude+180)*($mapWidth/360); scale=2; x/1\" | bc -l)\ny=$(echo \"pi=4*a(1); r=$latitude*pi/180; h=pi/4+r/2; n=l(s(h)/c(h)); y=$mapHeight/2-$mapWidth*n/(2*pi); scale=2; y/1\" | bc -l)\nycircle=$(echo \"$y+10\" | bc)\n\necho \"$1: latitude $latitude, longitude $longitude, x $x, y $y\"\nconvert -page ${mapWidth}x${mapHeight} \"$kaart\" -fill red \\\n  -draw \"circle ${x},${y} ${x},${ycircle}\" -layers flatten geolocatenew.jpg\n```\n- `tr -d ' \\n'` verwijdert spaties en newlines, `cut -d'<' -f1` neemt alles voor `<`.\n- `bc` heeft geen tangens: `tan(h) = s(h)/c(h)`. Pi is `4*a(1)`. `log` in de pseudocode is de natuurlijke logaritme, dus `l()`.\n- `scale=2; x/1` kapt af op 2 decimalen.\n- `mmdblookup` aanvaardt enkel een ip-adres. `getent ahostsv4` zet een domeinnaam om.\n\nControle met latitude 37.384499 en longitude -122.088097: x is 331.06. Voor y vermeldt de opgave 642.50; de formules geven exact nagerekend 642.28 (afgekapt 642.27).",
+  "points": [
+   "Getal gefilterd met `tr` en `cut`",
+   "`bc -l` gebruikt voor de wiskunde",
+   "tan geschreven als sinus gedeeld door cosinus",
+   "x klopt met de controlewaarde",
+   "`convert` met de berekende waarden"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "**Oefening H4.5 separator fout.** Dit script moet het bestand lijn per lijn tonen, maar doet dat niet. Corrigeer het met IFS.\n```bash\n#!/bin/bash\nbestand=\"users.csv\"\necho \"jcelis,Jan Celis\" > $bestand\necho \"pboedt,Piet Boedt\" >> $bestand\nfor lijn in `cat $bestand`; do echo $lijn;done\n```",
+  "model": "`for` knipt op spaties, dus `jcelis,Jan` en `Celis` komen op aparte lijnen. Laat bash enkel knippen op een newline:\n```bash\n#!/bin/bash\n# Functie: Toont een csv bestand lijn per lijn\n# Naam:    separator.sh\n\nbestand=\"users.csv\"\necho \"jcelis,Jan Celis\" > \"$bestand\"\necho \"pboedt,Piet Boedt\" >> \"$bestand\"\n\nIFS=$'\\n'                      # enkel splitsen op een newline\nfor lijn in $(cat \"$bestand\")\ndo\n  echo \"$lijn\"\ndone\nunset IFS                      # terug naar spatie, tab en newline\n```\n`$'\\n'` met `$` en enkele quotes is een echte newline. `IFS=\"\\n\"` is fout: dat zijn de tekens `\\` en `n`.",
+  "points": [
+   "Oorzaak benoemd: knippen op spaties",
+   "`IFS=$'\\n'` voor de lus",
+   "`unset IFS` na de lus"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "**Oefening H4.6 functies.** Herschrijf `autologin.sh` (oefening H3.7) met functies: a) een die de usage geeft, b) een die foutmeldingen schrijft en afsluit met exit 1, c) een die kijkt of ssh geïnstalleerd is, d) een die met `nc` de ssh server test, e) een die `expect.sh` schrijft en opstart.",
+  "model": "```bash\n#!/bin/bash\n# Functie:    Logt automatisch in met ssh, geschreven met functies\n# Naam:       autologinfunctie.sh\n# Argumenten: $1 hostname, $2 username, $3 password\n# Requires:   ssh (openssh-clients), expect, nc (netcat)\n\ntmpexpect=\"./expect.sh\"\n\nfunction toon_usage() {\n  echo \"Usage: ./$(basename \"$0\") hostname username password\"\n}\n\nfunction fout() {\n  # $1 = foutmelding\n  echo \"Fout in $(basename \"$0\"): $1\" >&2\n  exit 1\n}\n\nfunction check_ssh() {\n  command -v ssh >/dev/null 2>&1\n}\n\nfunction test_server() {\n  # $1 = host\n  nc -w 1 \"$1\" 22 >/dev/null 2>&1\n}\n\nfunction start_expect() {\n  # $1 = host, $2 = username, $3 = paswoord\n  cat > \"$tmpexpect\" <<END\n#!/usr/bin/expect -f\nset timeout 20\nset username {$2}\nset paswoord {$3}\nspawn ssh -o \"StrictHostKeyChecking no\" \\$username@$1\nexpect \"*assword:*\"\nsend \"\\$paswoord\\r\"\ninteract\nexit\nEND\n  chmod 700 \"$tmpexpect\"\n  \"$tmpexpect\"\n  rm -f \"$tmpexpect\"\n}\n\nif [ $# -ne 3 ]; then\n  toon_usage >&2\n  exit 1\nfi\ncheck_ssh || fout \"ssh ontbreekt. Installeer: sudo dnf install openssh-clients\"\ncommand -v expect >/dev/null 2>&1 || fout \"expect ontbreekt. Installeer: sudo dnf install expect\"\ntest_server \"$1\" || fout \"De ssh service op $1 reageert niet\"\nstart_expect \"$1\" \"$2\" \"$3\"\n```\n`check_ssh` en `test_server` hebben geen `return` nodig: hun laatste commando bepaalt de return waarde. Daardoor leest het hoofdprogramma als `test || fout \"...\"`. De argumenten van het script geef je door aan de functies, want binnen een functie betekent `$1` iets anders.",
+  "points": [
+   "Vijf functies, allemaal boven het hoofdprogramma",
+   "`fout` schrijft naar `>&2` en doet `exit 1`",
+   "Ja/nee-functies gebruiken hun return waarde",
+   "Scriptargumenten doorgegeven aan de functies"
+  ]
+ },
+ {
+  "type": "fill",
+  "q": "(Voorbeeldvraag uit de slides) Je voert dit script uit als root. Wat is de uitvoer?\n```bash\nfunction log(){\n  echo \"Melding van $(whoami): $1\"\n}\nlog Server is gestart\n```",
+  "accept": [
+   "Melding van root: Server"
+  ],
+  "why": "Zonder quotes krijgt de functie drie argumenten. `$1` is enkel `Server`. Voor de hele zin schrijf je `log \"Server is gestart\"`."
+ },
+ {
+  "type": "mc",
+  "q": "(Voorbeeldvraag uit de slides) Gegeven: `echo \"scale=2; 3.14159*2\" | bc`. De uitvoer is 6.28318 in plaats van een getal met 2 decimalen. Wat is de oorzaak en de correctie?",
+  "options": [
+   "`scale` moet na de berekening staan: `echo \"3.14159*2; scale=2\" | bc`",
+   "`scale` werkt enkel met de optie `-l`: `echo \"scale=2; 3.14159*2\" | bc -l`",
+   "Het sterretje wordt door de shell geëxpandeerd, het moet `\\*` zijn",
+   "`scale` beperkt enkel de decimalen bij een deling. Deel door 1: `echo \"scale=2; 3.14159*2/1\" | bc`"
+  ],
+  "answer": [
+   3
+  ],
+  "why": "Bij een vermenigvuldiging behoudt `bc` hier alle decimalen van 3.14159. Een deling door 1 past `scale` wel toe en geeft 6.28. Een instelling na de berekening komt te laat, `-l` verandert enkel de standaardscale en laadt functies, en tussen quotes wordt `*` niet geëxpandeerd."
+ },
+ {
+  "type": "mc",
+  "q": "(Voorbeeldvraag uit de slides) Wat is het resultaat van dit script?\n```bash\na=1;b=2\nsom=$(($a+$b))\nsom=$((som+a+b))\nsom=$(($som + a + b))\necho $som\n```",
+  "options": [
+   "3",
+   "6",
+   "9",
+   "foutmelding: syntax error in expression"
+  ],
+  "answer": [
+   2
+  ],
+  "why": "Elke lijn telt er 3 bij: 3, 6, 9. Binnen `$(( ))` mag je variabelen met of zonder `$` schrijven, en spaties zijn toegelaten."
+ },
+ {
+  "type": "mc",
+  "q": "Wat is de uitvoer?\n```bash\nteller=1\nfunction verhoog() {\n  local extra=5\n  teller=$((teller+extra))\n  return 3\n}\nverhoog\necho \"$? $teller $extra\"\n```",
+  "options": [
+   "`3 6` (en daarna niets)",
+   "`0 6 5`",
+   "`3 1` (en daarna niets)",
+   "`3 6 5`"
+  ],
+  "answer": [
+   0
+  ],
+  "why": "`$?` is de return waarde 3. `teller` is globaal, dus de functie past hem aan naar 6. `extra` is `local` en bestaat buiten de functie niet."
+ },
+ {
+  "type": "open",
+  "q": "Schrijf een functie `gemiddelde` die twee gehele getallen als argument krijgt en het gemiddelde op 2 decimalen teruggeeft. Toon hoe je het resultaat voor 5 en 8 in een variabele zet.",
+  "model": "```bash\n#!/bin/bash\n# Functie: Gemiddelde van twee getallen op 2 decimalen\n\nfunction gemiddelde() {\n  # $1 en $2 = getallen\n  echo \"scale=2; ($1+$2)/2\" | bc\n}\n\nresultaat=$(gemiddelde 5 8)\necho \"Gemiddelde: $resultaat\"      # 6.50\n```\n`return` kan enkel gehele getallen van 0 tot 255 teruggeven, dus hier moet het via de uitvoer en `$( )`. Afronden is niet nodig: delen door 2 geeft nooit meer dan 1 decimaal.",
+  "points": [
+   "Definitie voor de oproep",
+   "Waarde teruggegeven met uitvoer, niet met `return`",
+   "Opgevangen met `$( )`",
+   "`bc` met `scale=2` en haakjes rond de som"
+  ]
+ }
+]

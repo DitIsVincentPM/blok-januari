@@ -1,0 +1,76 @@
+[
+ {
+  "type": "mc",
+  "q": "Je staat op `main`. Sinds je `feature` aanmaakte, kreeg `main` geen nieuwe commits. Wat doet `git merge feature` standaard?",
+  "options": [
+   "Een merge commit maken met twee ouders",
+   "De naam `main` vooruitschuiven naar de laatste commit van `feature`",
+   "De commits van `feature` kopiëren met een nieuwe hash",
+   "Weigeren tot je eerst een rebase uitvoert"
+  ],
+  "answer": [
+   1
+  ],
+  "why": "Dit is een fast-forward: er is niets samen te voegen. Een merge commit komt er pas als beide branches verder gingen. Kopieën met een nieuwe hash horen bij rebase."
+ },
+ {
+  "type": "mc",
+  "q": "Waarom mag je een branch waarop teamgenoten verder werken niet rebasen?",
+  "options": [
+   "Omdat rebase alle conflicten automatisch oplost in het voordeel van `main`",
+   "Omdat rebase de commits van teamgenoten van hun computer verwijdert",
+   "Omdat jouw commits een nieuwe hash krijgen en hun kopie niet meer overeenkomt",
+   "Omdat rebase enkel werkt zolang er nog geen remote bestaat"
+  ],
+  "answer": [
+   2
+  ],
+  "why": "Rebase vervangt commits door nieuwe versies. Wie op de oude voortbouwt, zit met twee versies van hetzelfde werk. Conflicten moet je ook bij rebase zelf oplossen, en op andermans computer gebeurt niets."
+ },
+ {
+  "type": "mc",
+  "q": "Een foute commit staat al op de gedeelde `main`. Hoe maak je hem het veiligst ongedaan?",
+  "options": [
+   "`git reset --hard HEAD~1` en daarna een force push",
+   "`git revert` met de hash van de commit",
+   "`git restore` op alle gewijzigde bestanden",
+   "`git rebase main` op je eigen branch"
+  ],
+  "answer": [
+   1
+  ],
+  "why": "`revert` voegt een omgekeerde commit toe, zodat niemand zijn geschiedenis kwijt is. Reset met force push herschrijft gedeelde geschiedenis. `restore` werkt op niet-gecommitte wijzigingen."
+ },
+ {
+  "type": "fill",
+  "q": "Je loste een conflict in `Order.java` op tijdens een merge. Welk commando geef je nu, vóór `git commit`?",
+  "accept": [
+   "git add Order.java",
+   "git add .",
+   "git add -A"
+  ],
+  "why": "Met `git add` zeg je dat het conflict in dat bestand opgelost is."
+ },
+ {
+  "type": "open",
+  "q": "Teken de commitgrafiek. Op `main` staan A en B. Vanaf B start `feature` met commits C en D. Op `main` komt intussen E. Teken de toestand (1) na `git merge feature` op `main` en (2) in plaats daarvan na `git rebase main` op `feature`.",
+  "model": "(1) Merge: nieuwe commit M met ouders E en D.\n```mermaid\ngitGraph\n  commit id: \"A\"\n  commit id: \"B\"\n  branch feature\n  commit id: \"C\"\n  commit id: \"D\"\n  checkout main\n  commit id: \"E\"\n  merge feature id: \"M\"\n```\n(2) Rebase: C' en D' staan na E, `main` wijst nog naar E.\n```mermaid\ngitGraph\n  commit id: \"A\"\n  commit id: \"B\"\n  commit id: \"E\"\n  branch feature\n  commit id: \"C'\"\n  commit id: \"D'\"\n```",
+  "points": [
+   "Merge commit heeft twee ouders",
+   "Na rebase een rechte lijn A, B, E, C', D'",
+   "Nieuwe commits C' en D', niet dezelfde als C en D",
+   "main staat na de rebase nog op E"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "Leg uit wanneer je merge en wanneer je rebase kiest, met telkens een concreet voorbeeld.",
+  "model": "Rebase: je werkt alleen op een lokale feature branch en wilt die bijwerken met de laatste `main` voor je een merge request maakt. De geschiedenis blijft recht.\nMerge: een afgewerkte of gedeelde branch samenbrengen met `main`. Bestaande commits blijven onveranderd, dus niemand komt in de problemen, en je ziet waar de feature binnenkwam.\nRegel: nooit rebasen wat anderen al hebben.",
+  "points": [
+   "Rebase herschrijft commits, merge niet",
+   "Voorbeeld van een eigen, niet-gedeelde branch bij rebase",
+   "Voorbeeld van een gedeelde branch bij merge",
+   "Gouden regel vermeld"
+  ]
+ }
+]

@@ -1,0 +1,73 @@
+[
+ {
+  "type": "open",
+  "q": "De docent zet `synchronized` bij `public void run()` van je attacker en haalt je blok weg. \"Is dit nog goed?\" Antwoord en verklaar.",
+  "model": "\"Nee. Een synchronized methode lockt op `this`. Elke attacker is een ander object, dus elke thread heeft zijn eigen lock en ze lopen nog altijd tegelijk door de list. Ik moet locken op iets dat ze delen: de list zelf, of een `static final Object LOCK`.\"",
+  "points": [
+   "`this` is per thread een ander object",
+   "Gedeeld lock-object voorgesteld"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "Leg uit waarom je zonder synchronisatie een `ConcurrentModificationException` of overgebleven elementen krijgt.",
+  "model": "\"`removeIf` loopt door de array van de ArrayList, schuift elementen op en past `size` aan. Doen drie threads dat tegelijk, dan overschrijven ze elkaars verschuivingen: verwijderde elementen kunnen terugkomen of er ontstaan `null`-plaatsen, en dat laatste geeft een `NullPointerException`. De ArrayList houdt ook een teller van wijzigingen bij. Ziet `removeIf` dat die intussen veranderd is, dan gooit hij een `ConcurrentModificationException`. Die controle is geen garantie, soms merk je niets en is het resultaat gewoon fout.\"",
+  "points": [
+   "Gelijktijdig opschuiven en `size` aanpassen",
+   "Wijzigingsteller",
+   "Fout kan ook stil gebeuren"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "Je basisklasse krijgt een attribuut `List<String> opties`. Zorg dat ze immutable blijft.",
+  "model": "```java\nprivate final List<String> opties;\n\npublic Auto(..., List<String> opties) {\n    this.opties = new ArrayList<>(opties);     // kopie bij het binnenkomen\n}\n\npublic List<String> getOpties() {\n    return new ArrayList<>(opties);            // kopie bij het buitengaan\n}\n```\n`final` alleen is niet genoeg: dat verhindert enkel dat het attribuut naar een andere lijst wijst, niet dat de inhoud wijzigt. Strings hoef ik niet te kopiëren, die zijn zelf immutable. `List.copyOf(opties)` in de constructor kan ook; die lijst mag ik daarna gewoon teruggeven.",
+  "points": [
+   "Kopie in constructor en getter",
+   "`final` beschermt de referentie, niet de inhoud"
+  ]
+ },
+ {
+  "type": "mc",
+  "q": "Je drie threads zijn samen even traag als één thread. Je code:\n```java\nfor (Thread t : threads) {\n    t.start();\n    t.join();\n}\n```\nWat is de oorzaak?",
+  "options": [
+   "`join` geeft de processor niet vrij aan andere threads",
+   "De main thread wacht op elke thread voor hij de volgende start",
+   "Een thread uit een array wordt als daemon gestart",
+   "`start` wacht zelf al tot de thread klaar is"
+  ],
+  "answer": [
+   1
+  ],
+  "why": "`join` blokkeert de main thread. De volgende `start` komt dus pas als de vorige thread klaar is. Gebruik twee lussen."
+ },
+ {
+  "type": "open",
+  "q": "\"Laat twee threads afwisselend `ping` en `pong` afdrukken.\" Schrijf de gedeelde klasse.",
+  "model": "```java\nclass Beurt {\n    private boolean pingAanZet = true;\n\n    public synchronized void speel(boolean ping) throws InterruptedException {\n        while (pingAanZet != ping) wait();\n        System.out.print(ping ? \"ping \" : \"pong \");\n        pingAanZet = !ping;\n        notifyAll();\n    }\n}\n```\n\nThread 1 roept in een lus `speel(true)` op, thread 2 `speel(false)`, op **hetzelfde** `Beurt`-object. Is het niet jouw beurt, dan wacht je. Na het afdrukken draai je de beurt om en maak je de andere wakker.",
+  "points": [
+   "Toestand (wiens beurt) in het gedeelde object",
+   "`wait` in een `while`, binnen `synchronized`",
+   "`notifyAll` na de wijziging"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "Twee threads voeren dezelfde lambda uit die 1 tot 10 afdrukt. Zorg dat je `1 ... 10 1 ... 10` krijgt en niet alles door elkaar.",
+  "model": "```java\nfinal Object lock = new Object();\nRunnable teller = () -> {\n    synchronized (lock) {                    // hele lus in de lock: na elkaar, niet door elkaar\n        for (int i = 1; i <= 10; i++) System.out.print(i + \" \");\n    }\n};\nThread een = new Thread(teller);\nThread twee = new Thread(teller);\neen.start();\ntwee.start();\n```\n\nDe hele lus zit in het blok. Zet ik enkel de `print` erin, dan kan de andere thread nog altijd tussen twee getallen komen. In een lambda verwijst `this` naar het omringende object en in een static `main` bestaat het niet. Daarom gebruik ik een apart lock-object.",
+  "points": [
+   "Lock rond de hele lus",
+   "Gedeeld lock-object",
+   "Verschil tussen `this` in een lambda en in een anonieme klasse"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "Leg in je `XxxRunnable` de regel met `Stream.generate` uit. Wat gebeurt er als je `limit` en `filter` omwisselt?",
+  "model": "\"`Stream.generate` krijgt een `Supplier`, hier een method reference naar mijn factory, en levert oneindig veel random objecten. `filter` laat enkel door wat aan het predicate voldoet. `limit(1000)` stopt zodra er 1000 door de filter geraakt zijn, dus ik heb er exact 1000. Wissel ik om, dan neem ik 1000 willekeurige objecten en filter ik daarna, dus ik houd er meestal minder over.\"",
+  "points": [
+   "`Supplier` en oneindige stream",
+   "Exact 1000 door filter voor limit"
+  ]
+ }
+]

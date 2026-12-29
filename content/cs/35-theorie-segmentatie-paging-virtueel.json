@@ -1,0 +1,129 @@
+[
+ {
+  "type": "open",
+  "q": "Logische adressen van 16 bit, waarvan 2 bits segmentnummer. Segment table:\n\n| segment | start | lengte |\n|---|---|---|\n| 0 | 0x1000 | 0x0400 |\n| 1 | 0x8000 | 0x0C00 |\n| 2 | 0x2400 | 0x1000 |\n| 3 | 0x6000 | 0x0200 |\n\nVertaal `0x02F0`, `0x4A10`, `0x8FFF` en `0xC300`.",
+  "model": "- 0x02F0: segment 00, offset 0x2F0, kleiner dan 0x400. Fysiek 0x1000 + 0x2F0 = 0x12F0.\n- 0x4A10: segment 01, offset 0x0A10, kleiner dan 0xC00. Fysiek 0x8000 + 0xA10 = 0x8A10.\n- 0x8FFF: segment 10, offset 0x0FFF, kleiner dan 0x1000. Fysiek 0x2400 + 0xFFF = 0x33FF.\n- 0xC300: segment 11, offset 0x300, groter dan 0x200. Segmentation fault.",
+  "points": [
+   "Eerste 2 bits als segmentnummer",
+   "Lengtecontrole bij elk adres",
+   "0x12F0, 0x8A10, 0x33FF",
+   "Fault bij het laatste adres"
+  ]
+ },
+ {
+  "type": "fill",
+  "q": "Logisch adres `0x1FF0`, pages van 4 KiB. Page 0 zit in frame 5, page 1 in frame 2, page 3 in frame 7. Wat is het fysieke adres in hex?",
+  "accept": [
+   "0x2FF0",
+   "2FF0"
+  ],
+  "why": "4 KiB = 12 offsetbits = 3 hex-cijfers. Page 1, offset 0xFF0. Frame 2 geeft 0x2FF0."
+ },
+ {
+  "type": "fill",
+  "q": "Pages van 1 KiB. Page 2 zit in frame 25. Wat is het fysieke adres (decimaal) van logisch adres 3000?",
+  "accept": [
+   "26552",
+   "26 552",
+   "26.552"
+  ],
+  "why": "3000 / 1024 = 2 rest 952. 25 x 1024 + 952 = 26 552."
+ },
+ {
+  "type": "fill",
+  "q": "Een logisch adres heeft 4 bits segmentnummer en 12 bits offset. Hoe groot kan een segment maximaal zijn, in bytes?",
+  "accept": [
+   "4096",
+   "4096 bytes",
+   "4 KiB",
+   "4KiB",
+   "4.096",
+   "4 096"
+  ],
+  "why": "2^12 = 4096 bytes. Er zijn maximaal 2^4 = 16 segmenten."
+ },
+ {
+  "type": "fill",
+  "q": "Adressen van 32 bit en pages van 4 KiB. Hoeveel pages kan een proces maximaal hebben? (getal of met voorvoegsel)",
+  "accept": [
+   "1048576",
+   "1 048 576",
+   "1.048.576",
+   "1 Mi",
+   "1Mi",
+   "2^20"
+  ],
+  "why": "12 bits offset, dus 20 bits paginanummer: 2^20 = 1 048 576 = 1 Mi pages."
+ },
+ {
+  "type": "mc",
+  "q": "Waarom is adresvertaling bij paging eenvoudiger dan bij segmentatie?",
+  "options": [
+   "De pagegrootte is een macht van 2, dus frame en offset plak je aan elkaar",
+   "De page table zit in het proces zelf, dus er is maar een geheugentoegang",
+   "De pages staan aaneengesloten in RAM, dus een beginadres volstaat",
+   "De offset is bij paging altijd nul, dus enkel het frame telt mee"
+  ],
+  "answer": [
+   0
+  ],
+  "why": "Er is geen optelling nodig. Er zijn wel twee geheugentoegangen, tenzij de page table gecachet is, en pages hoeven niet aaneengesloten te staan."
+ },
+ {
+  "type": "open",
+  "q": "Een proces is 50 000 bytes groot, de pages zijn 4 KiB. Hoeveel frames heeft het nodig en hoeveel bytes interne fragmentatie is er? Waarom is er geen externe fragmentatie?",
+  "model": "50 000 / 4096 = 12,2, dus 13 frames. 13 x 4096 = 53 248. Interne fragmentatie = 53 248 - 50 000 = 3248 bytes, enkel in de laatste page.\n\nExterne fragmentatie is er niet, omdat elk vrij frame even groot is en voor eender welke page gebruikt kan worden. Pages hoeven niet naast elkaar te staan.",
+  "points": [
+   "13 frames",
+   "3248 bytes",
+   "Elk vrij frame is bruikbaar"
+  ]
+ },
+ {
+  "type": "mc",
+  "q": "Wat gebeurt er bij een page fault?",
+  "options": [
+   "Het OS laadt de page van schijf in een frame en hervat het proces",
+   "Het OS stopt het proces omdat het een ongeldig adres gebruikte",
+   "Het OS schuift alle processen samen om een vrij blok te maken",
+   "Het OS verhoogt de pagegrootte zodat het adres toch past"
+  ],
+  "answer": [
+   0
+  ],
+  "why": "Een page fault is een normale interrupt bij virtueel geheugen. Een ongeldig adres geeft een segmentation fault, samenschuiven is compactation."
+ },
+ {
+  "type": "fill",
+  "q": "Hoe heet de situatie waarin het OS meer tijd besteedt aan swappen dan aan het uitvoeren van processen?",
+  "accept": [
+   "thrashing",
+   "trashing"
+  ],
+  "why": "Dit treedt op als er te weinig RAM is voor de pages die processen echt nodig hebben."
+ },
+ {
+  "type": "open",
+  "q": "Gecombineerd: 2 bits segment, 4 bits page, 10 bits offset. De page table van segment 2 bevat: page 0 in frame 12, page 1 op disk, page 3 in frame 6. Vertaal `0x8D10` en `0x8500`.",
+  "model": "0x8D10 = 10 0011 0100010000. Segment 2, page 3, offset 0x110 = 272. Frame 6: 6 x 1024 + 272 = 6416 = 0x1910.\n\n0x8500 = 10 0001 0100000000. Segment 2, page 1. Die staat op disk, dus page fault: het OS laadt de page in een frame, past de page table aan en hervat.",
+  "points": [
+   "Juist geknipt in 2, 4 en 10 bits",
+   "6416 of 0x1910",
+   "Page fault voor het tweede adres"
+  ]
+ },
+ {
+  "type": "mc",
+  "q": "Met welk commando vraag je in Linux de pagegrootte op?",
+  "options": [
+   "`getconf PAGESIZE`",
+   "`lsmod PAGESIZE`",
+   "`mkfs.ext4 -b`",
+   "`du -h --apparent-size`"
+  ],
+  "answer": [
+   0
+  ],
+  "why": "Meestal is het antwoord 4096. `lsmod` toont kernelmodules, `mkfs.ext4 -b` stelt de blokgrootte van een filesysteem in en `du` toont bestandsgroottes."
+ }
+]

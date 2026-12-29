@@ -1,0 +1,84 @@
+[
+ {
+  "type": "open",
+  "q": "Vergelijk `Runnable` en `Callable`, en leg uit wat een `Future` is.",
+  "model": "\"`Runnable` heeft een methode `run` zonder resultaat, die geen checked exceptions mag gooien. `Callable<V>` heeft `call`, die een `V` teruggeeft en wel exceptions mag gooien. Een Callable geef ik met `submit` aan een ExecutorService. Ik krijg meteen een `Future<V>` terug: een belofte van een resultaat. Met `get()` haal ik het op, en als het nog niet klaar is, wacht ik. Dat is tegelijk een soort `join`. Ging er iets mis, dan gooit `get` een `ExecutionException` met de oorzaak erin.\"",
+  "points": [
+   "Returnwaarde en exceptions",
+   "`submit` geeft meteen een Future",
+   "`get` blokkeert"
+  ]
+ },
+ {
+  "type": "mc",
+  "q": "Een `ArrayBlockingQueue` met capaciteit 10 is vol. Welke oproep laat de producer wachten tot er plaats is?",
+  "options": [
+   "`queue.add(x)`",
+   "`queue.offer(x)`",
+   "`queue.put(x)`",
+   "`queue.poll()`"
+  ],
+  "answer": [
+   2
+  ],
+  "why": "`put` blokkeert tot er plaats is. `add` gooit `IllegalStateException: Queue full`, `offer` geeft meteen `false` en `poll` neemt net iets weg."
+ },
+ {
+  "type": "open",
+  "q": "Wat is hier fout?\n```java\npublic void run() {\n    Lock lock = new ReentrantLock();\n    try {\n        if (lock.tryLock(1, TimeUnit.SECONDS)) {\n            teller++;\n        }\n    } catch (InterruptedException e) {\n        e.printStackTrace();\n    } finally {\n        lock.unlock();\n    }\n}\n```",
+  "model": "Twee fouten:\n1. De lock is een lokale variabele. Elke thread maakt een eigen lock, dus er is geen uitsluiting. De lock moet een gedeeld attribuut zijn.\n2. `unlock()` wordt ook uitgevoerd als `tryLock` `false` gaf of onderbroken werd. Dat geeft een `IllegalMonitorStateException`. Zet een `try/finally` met `unlock` **binnen** de `if`.",
+  "points": [
+   "Lock moet gedeeld zijn",
+   "`unlock` enkel na een geslaagde `tryLock`"
+  ]
+ },
+ {
+  "type": "mc",
+  "q": "Waarom kan het dat je de uitvoer van `CompletableFuture.supplyAsync(...).thenAccept(System.out::println)` niet ziet als dit de laatste regel van `main` is?",
+  "options": [
+   "`thenAccept` voert niets uit zonder een oproep van `get`",
+   "`System.out` is niet thread-safe en verliest de tekst",
+   "De taak draait in daemon threads, en die stoppen samen met `main`",
+   "`supplyAsync` start pas als er een eigen ExecutorService is"
+  ],
+  "answer": [
+   2
+  ],
+  "why": "Zonder eigen pool gebruikt `supplyAsync` de gemeenschappelijke fork/join-pool met daemon threads. Is `main` klaar, dan eindigt de JVM. `join()` op de future of een eigen pool lost dat op."
+ },
+ {
+  "type": "open",
+  "q": "Leg Fork/Join uit aan de hand van een taak die een array optelt.",
+  "model": "\"Ik maak een klasse die `RecursiveTask<Long>` uitbreidt, met de array en een begin- en eindindex. In `compute` kijk ik of het stuk onder de drempel zit. Zo ja, dan tel ik het gewoon op in een lus. Zo nee, dan splits ik in twee helften, start ik beide met `invokeAll` en tel ik de twee resultaten op. De ForkJoinPool verdeelt de taken over zijn threads. Wie niets meer te doen heeft, neemt taken over van een ander. Als ik geen resultaat nodig heb, gebruik ik `RecursiveAction`.\"",
+  "points": [
+   "Drempel als stopconditie",
+   "Splitsen, `invokeAll`, combineren",
+   "Work stealing",
+   "`RecursiveTask` tegenover `RecursiveAction`"
+  ]
+ },
+ {
+  "type": "mc",
+  "q": "In welke situatie is een parallelle stream waarschijnlijk een goede keuze?",
+  "options": [
+   "Een wiskundige berekening op 10 miljoen getallen in een array",
+   "200 bestanden na elkaar van een trage schijf lezen",
+   "Een `LinkedList` van 500 elementen filteren",
+   "Een stream waarin elk element het vorige resultaat nodig heeft"
+  ],
+  "answer": [
+   0
+  ],
+  "why": "Veel data, onafhankelijk rekenwerk en een bron die makkelijk te splitsen is. Bij I/O, kleine of slecht splitsbare bronnen en afhankelijke stappen weegt de overhead niet op tegen de winst."
+ },
+ {
+  "type": "open",
+  "q": "Wanneer gebruik je virtual threads en wanneer niet?",
+  "model": "\"Virtual threads zijn licht: de JVM bewaart ze als objecten en zet ze enkel op een OS-thread als ze iets te doen hebben. Als ik heel veel taken heb die vooral wachten, zoals netwerk- of databankoproepen, zijn ze ideaal: een wachtende virtual thread houdt geen OS-thread bezet. Voor zwaar rekenwerk helpen ze niet, want het aantal cores blijft de grens. Ook bij veel locking zijn ze volgens de cursus minder zinvol.\"",
+  "points": [
+   "Beheerd door de JVM, gekoppeld aan OS-threads",
+   "Wel bij I/O en massale gelijktijdigheid",
+   "Niet bij CPU-intensief werk"
+  ]
+ }
+]

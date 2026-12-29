@@ -1,0 +1,117 @@
+[
+ {
+  "type": "mc",
+  "q": "Diagram: `Person 1 -- 0..1 Passport`. Waar komt de vreemde sleutel?",
+  "options": [
+   "Bij `Passport`, want een paspoort kan niet zonder persoon",
+   "Bij `Person`, want een persoon kan een paspoort hebben",
+   "In een aparte koppeltabel",
+   "In beide tabellen"
+  ],
+  "answer": [
+   0
+  ],
+  "why": "Het afhankelijke object krijgt de FK. Een persoon kan zonder paspoort bestaan, omgekeerd niet."
+ },
+ {
+  "type": "fill",
+  "q": "Vul aan voor `Person 1 -- 0..1 Passport`: `.HasForeignKey___(\"PersonId\")`",
+  "accept": [
+   "<Passport>"
+  ],
+  "why": "Bij een-op-een moet je zeggen welke klasse afhankelijk is."
+ },
+ {
+  "type": "mc",
+  "q": "`\"ShopId\"` staat als tekst in `HasForeignKey(\"ShopId\")` en `StockItem` heeft geen property `ShopId`. Wat is dit?",
+  "options": [
+   "Een shadow property: ze bestaat in het EF-model en de tabel, niet in de klasse",
+   "Een fout: de compiler vindt `ShopId` niet",
+   "Een alias voor `Shop.Id` in de tabel Shops",
+   "Een index zonder kolom"
+  ],
+  "answer": [
+   0
+  ],
+  "why": "EF maakt de kolom `ShopId` in de tabel van `StockItem`. De klasse houdt enkel de navigatie `Shop`."
+ },
+ {
+  "type": "mc",
+  "q": "Welke code haalt garages op met hun beurten en de wagen van elke beurt, in één keer?",
+  "options": [
+   "`_context.Garages.Include(g => g.MaintenanceVisits).ThenInclude(v => v.Car).ToList()`",
+   "`_context.Garages.Include(g => g.MaintenanceVisits).Include(v => v.Car).ToList()`",
+   "`_context.Garages.ToList().Include(g => g.MaintenanceVisits).ThenInclude(v => v.Car)`",
+   "`_context.Garages.Where(g => g.MaintenanceVisits.Any()).ToList()`"
+  ],
+  "answer": [
+   0
+  ],
+  "why": "`Include` vertrekt altijd van `Garage`, dus een tweede `Include` kent `Car` niet. Na `ToList` is het geen query meer. `Where` filtert, maar laadt niets bij."
+ },
+ {
+  "type": "mc",
+  "q": "Je leest een winkel zonder voorraad in een nieuwe context. Wat is `shop.StockItems`?",
+  "options": [
+   "Zonder `Include` null, met `Include` een lege collectie",
+   "In beide gevallen null",
+   "In beide gevallen een lege collectie",
+   "Zonder `Include` leeg, met `Include` null"
+  ],
+  "answer": [
+   0
+  ],
+  "why": "Zonder `Include` raakt EF de navigatie niet aan. Met `Include` weet EF dat er geen lijnen zijn en maakt een lege collectie."
+ },
+ {
+  "type": "mc",
+  "q": "Je leest 50 winkels en laadt in een lus per winkel de voorraad met een aparte query. Hoeveel queries zijn dat, en hoe heet dit?",
+  "options": [
+   "51, het N+1-probleem",
+   "50, eager loading",
+   "1, lazy loading",
+   "100, change tracking"
+  ],
+  "answer": [
+   0
+  ],
+  "why": "Eén query voor de winkels plus één per winkel. Eager loading met `Include` lost dit op."
+ },
+ {
+  "type": "mc",
+  "q": "`StockItem` heeft `HasKey(\"ShopId\", \"ProductId\")`, `MaintenanceVisit` heeft een eigen `Id`. Waarom dat verschil?",
+  "options": [
+   "Een wagen kan meermaals naar dezelfde garage, een product staat maar één keer per winkel",
+   "Een `MaintenanceVisit` heeft een datum en een `StockItem` niet",
+   "EF laat maar één samengestelde sleutel per databank toe",
+   "Een samengestelde sleutel mag niet met een verplichte relatie"
+  ],
+  "answer": [
+   0
+  ],
+  "why": "Met de twee FK's als sleutel is elke combinatie uniek. Voor herhaalde beurten heb je dus een eigen sleutel nodig."
+ },
+ {
+  "type": "open",
+  "q": "Werk uit voor `Employee 1 -- 0..1 Locker` (een kastje hoort bij precies één werknemer): domeinklassen en Fluent API, in de stijl van PracticeExam1.",
+  "model": "```csharp\npublic class Employee\n{\n    public int Id { get; set; }\n    public Locker Locker { get; set; }\n}\n\npublic class Locker\n{\n    public int Id { get; set; }\n\n    [Required]\n    public Employee Employee { get; set; }\n}\n\nmodelBuilder.Entity<Employee>()\n    .HasOne(employee => employee.Locker)\n    .WithOne(locker => locker.Employee)\n    .HasForeignKey<Locker>(\"EmployeeId\")\n    .IsRequired();\n```",
+  "points": [
+   "Navigatie in beide klassen",
+   "`[Required]` enkel op `Locker.Employee`",
+   "`HasForeignKey<Locker>`",
+   "`IsRequired()`",
+   "Geen FK-property in de klasse"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "`Student * -- * Course` met een `Score` per combinatie. Een student volgt een vak hoogstens één keer. Schrijf de koppelklasse en de volledige configuratie.",
+  "model": "```csharp\npublic class Enrollment\n{\n    public int Score { get; set; }\n\n    [Required]\n    public Student Student { get; set; }\n\n    [Required]\n    public Course Course { get; set; }\n}\n\n// Student en Course hebben elk: public ICollection<Enrollment> Enrollments { get; set; }\n\nmodelBuilder.Entity<Student>()\n    .HasMany(student => student.Enrollments)\n    .WithOne(enrollment => enrollment.Student)\n    .HasForeignKey(\"StudentId\")\n    .IsRequired();\n\nmodelBuilder.Entity<Course>()\n    .HasMany(course => course.Enrollments)\n    .WithOne(enrollment => enrollment.Course)\n    .HasForeignKey(\"CourseId\")\n    .IsRequired();\n\nmodelBuilder.Entity<Enrollment>()\n    .HasKey(\"StudentId\", \"CourseId\");\n```",
+  "points": [
+   "`Score` staat in de koppelklasse",
+   "Twee keer een-op-veel",
+   "Samengestelde sleutel, na de relaties",
+   "`ICollection` in beide hoofdklassen"
+  ]
+ }
+]

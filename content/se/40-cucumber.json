@@ -1,0 +1,102 @@
+[
+ {
+  "type": "mc",
+  "q": "Je scenario's gebruiken Spring en een repository in het geheugen. Elk scenario slaagt apart, maar samen faalt het tweede. Wat is de waarschijnlijkste oorzaak?",
+  "options": [
+   "Cucumber hergebruikt hetzelfde stepobject voor alle scenario's",
+   "De repository bevat nog gegevens van het eerste scenario",
+   "De Background loopt enkel voor het eerste scenario",
+   "Spring maakt voor elk scenario een andere repository"
+  ],
+  "answer": [
+   1
+  ],
+  "why": "De context en dus de singleton-repository wordt hergebruikt. Het stepobject is wel nieuw per scenario, en de Background loopt voor elk scenario. Een nieuwe repository per scenario zou het probleem net vermijden."
+ },
+ {
+  "type": "mc",
+  "q": "Welke stap past het best als `Then`?",
+  "options": [
+   "Then the customer clicks on \"Pay\"",
+   "Then the service calls `repository.save()`",
+   "Then the customer has paid 90 euros",
+   "Then there is a product of 100 euros"
+  ],
+  "answer": [
+   2
+  ],
+  "why": "Een `Then` beschrijft een resultaat dat de klant herkent. Klikken is een actie (`When`), een methodeoproep is techniek, en het product is een beginsituatie (`Given`)."
+ },
+ {
+  "type": "mc",
+  "q": "Een step definition heeft `@Given(\"a guest of {int} years\")`. In de feature staat `And a guest of 12 years`. Wat gebeurt er?",
+  "options": [
+   "De stap is niet gedefinieerd, want er is geen methode met `@And`",
+   "De methode wordt opgeroepen met de waarde 12",
+   "De methode wordt opgeroepen met de tekst \"12\"",
+   "Cucumber slaat de stap over"
+  ],
+  "answer": [
+   1
+  ],
+  "why": "Het sleutelwoord telt niet mee bij het zoeken, enkel de tekst. `{int}` zet de waarde om naar een getal."
+ },
+ {
+  "type": "mc",
+  "q": "Wat hoort beter in een hook dan in de `Background`?",
+  "options": [
+   "De databank leegmaken",
+   "Drie producten met hun prijs klaarzetten",
+   "Vermelden dat de klant ingelogd is",
+   "De openingsuren van de winkel instellen"
+  ],
+  "answer": [
+   0
+  ],
+  "why": "Leegmaken is techniek en zegt de klant niets. De andere zijn context die nodig is om de scenario's te begrijpen."
+ },
+ {
+  "type": "fill",
+  "q": "Hoe heet het package waarin Cucumber naar step definitions en hooks zoekt, zoals ingesteld in `cucumber.properties`?",
+  "accept": [
+   "glue",
+   "de glue",
+   "cucumber.glue"
+  ],
+  "why": "`cucumber.glue=be.kdg.cucumberSteps`. Staat dit fout, dan krijg je \"undefined step\"."
+ },
+ {
+  "type": "open",
+  "q": "Schrijf een feature met een Background en drie scenario's: \"Als lid wil ik een boek ontlenen zodat ik het thuis kan lezen. Een lid mag maximaal 3 boeken hebben. Een uitgeleend boek kan niet ontleend worden.\"",
+  "model": "```gherkin\nFeature: Borrow a book\n  As a library member\n  I want to borrow a book\n  So that I can read it at home\n\n  Background:\n    Given the following books\n      | id | title      |\n      | 1  | Dune       |\n      | 2  | Foundation |\n      | 3  | Neuromancer |\n      | 4  | Hyperion   |\n    And member \"An\"\n    And member \"Bob\"\n\n  Scenario: Borrow an available book\n    When \"An\" borrows book 1\n    Then \"An\" has 1 borrowed book\n\n  Scenario: A member cannot have more than 3 books\n    Given \"An\" has borrowed books 1, 2 and 3\n    When \"An\" borrows book 4\n    Then the loan is refused\n    And \"An\" has 3 borrowed books\n\n  Scenario: A borrowed book is not available\n    Given \"Bob\" has borrowed book 1\n    When \"An\" borrows book 1\n    Then the loan is refused\n    And \"An\" has 0 borrowed books\n```",
+  "points": [
+   "Feature met rol, wens en reden",
+   "Gemeenschappelijke gegevens in de Background met een tabel",
+   "Eén actie per scenario",
+   "Grens (3 boeken) en uitzondering elk in een eigen scenario",
+   "Controles in klantentaal"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "Schrijf de step definitions voor dit scenario. `LoanController` heeft `borrow(String member, int bookId)` en gooit een `LoanRefusedException`; `countLoans(String member)` geeft een aantal.\n```gherkin\nWhen \"An\" borrows book 4\nThen the loan is refused\nAnd \"An\" has 3 borrowed books\n```",
+  "model": "```java\npublic class LoanSteps {\n  @Autowired LoanController controller;\n  private LoanRefusedException error;\n\n  @When(\"{string} borrows book {int}\")\n  public void borrows(String member, int bookId) {\n    try {\n      controller.borrow(member, bookId);\n    } catch (LoanRefusedException e) {\n      error = e;\n    }\n  }\n  @Then(\"the loan is refused\")\n  public void refused() { assertNotNull(error); }\n\n  @Then(\"{string} has {int} borrowed books\")\n  public void hasBooks(String member, int count) {\n    assertEquals(count, controller.countLoans(member));\n  }\n}\n```",
+  "points": [
+   "Parameters met string en int in de tekst",
+   "Exception opgevangen in de When en bewaard in een attribuut",
+   "Beide Then-stappen bevatten een controle",
+   "Geen logica over het maximum van 3 in de steps"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "Wat is er mis met deze steps? Noem drie problemen.\n```java\n@When(\"the customer buys {int} tickets\")\npublic void buy(int n) { total = n * 12; }\n\n@Then(\"the customer pays {int} euros\")\npublic void pays(int euros) { System.out.println(total); }\n```",
+  "model": "1. De berekening `n * 12` staat in de test. De echte code wordt nooit opgeroepen, dus je test niets van de toepassing.\n2. De `Then` controleert niets: afdrukken laat een scenario nooit falen.\n3. De prijs 12 staat vast in de step. Ze hoort in de `Given` of in de productiecode.\n\nBeter:\n```java\n@When(\"the customer buys {int} tickets\")\npublic void buy(int n) { order = controller.buyTickets(n); }\n\n@Then(\"the customer pays {int} euros\")\npublic void pays(int euros) { assertEquals(euros, order.getTotal()); }\n```",
+  "points": [
+   "Productiecode wordt niet opgeroepen",
+   "Then zonder assert",
+   "Vaste prijs in de test",
+   "Verbetering met controller en assert"
+  ]
+ }
+]

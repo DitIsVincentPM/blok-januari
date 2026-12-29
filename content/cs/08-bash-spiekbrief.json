@@ -1,0 +1,108 @@
+[
+ {
+  "type": "fill",
+  "q": "Schrijf de test (met enkele vierkante haken) die waar is als er precies 2 argumenten zijn meegegeven.",
+  "accept": [
+   "[ $# -eq 2 ]",
+   "[ \"$#\" -eq 2 ]",
+   "[ $# = 2 ]",
+   "[ \"$#\" = \"2\" ]"
+  ],
+  "why": "`$#` is het aantal argumenten, `-eq` vergelijkt getallen. Let op de spaties."
+ },
+ {
+  "type": "fill",
+  "q": "`f=\"verslag.final.docx\"`. Wat is de uitvoer van `echo ${f%.*}`?",
+  "accept": [
+   "verslag.final"
+  ],
+  "why": "`%.*` knipt achteraan het kortste stuk dat met een punt begint: `.docx`. Met `%%.*` blijft enkel `verslag` over."
+ },
+ {
+  "type": "fill",
+  "q": "Schrijf de parameter substitutie die in `$naam` ALLE spaties vervangt door `_`.",
+  "accept": [
+   "${naam// /_}",
+   "\"${naam// /_}\"",
+   "naam=${naam// /_}",
+   "naam=\"${naam// /_}\""
+  ],
+  "why": "Dubbele schuine streep betekent alle keren. Met 1 streep vervang je enkel de eerste spatie."
+ },
+ {
+  "type": "mc",
+  "q": "Welke opdracht toont 6.67 voor 20 gedeeld door 3, juist afgerond op 2 decimalen?",
+  "options": [
+   "`echo \"scale=2; 20/3\" | bc`",
+   "`echo $((20/3))`",
+   "`echo \"scale=4; x=20/3; scale=2; (x+0.005)/1\" | bc`",
+   "`echo \"scale=4; x=20/3; scale=2; (x+0.05)/1\" | bc`"
+  ],
+  "answer": [
+   2
+  ],
+  "why": "`scale=2; 20/3` kapt af en geeft 6.66. Bash zelf geeft 6. Voor 2 decimalen tel je 0.005 op; met 0.05 kom je op 6.71."
+ },
+ {
+  "type": "mc",
+  "q": "Welke voorwaarden zijn waar voor `x=\"abc123\"`? (meerdere antwoorden mogelijk)",
+  "options": [
+   "`[[ $x =~ [0-9]+ ]]`",
+   "`[[ $x =~ ^[0-9]+$ ]]`",
+   "`[[ $x =~ ^[a-z]{3}[0-9]{3}$ ]]`",
+   "`[[ $x =~ \"[a-z]+\" ]]`"
+  ],
+  "answer": [
+   0,
+   2
+  ],
+  "why": "Zonder `^` en `$` volstaat het dat er ergens cijfers staan. Met `^[0-9]+$` moet alles een cijfer zijn. Drie letters en drie cijfers klopt precies. Met quotes zoekt bash naar de letterlijke tekst `[a-z]+`."
+ },
+ {
+  "type": "fill",
+  "q": "Vul aan zodat het script enkel verder loopt als root: `if [ \"$(______)\" != \"0\" ]; then echo \"Geen root\" >&2; exit 1; fi`",
+  "accept": [
+   "id -u"
+  ],
+  "why": "`id -u` geeft het user ID. Root heeft altijd 0."
+ },
+ {
+  "type": "mc",
+  "q": "Je wil een bestand lijn per lijn lezen, inclusief lege lijnen. Welke lus is juist?",
+  "options": [
+   "`for lijn in \"$(cat f.txt)\"; do echo \"$lijn\"; done`",
+   "`for lijn in $(cat f.txt); do echo \"$lijn\"; done`",
+   "`while IFS= read -r lijn; do echo \"$lijn\"; done < f.txt`",
+   "`while read lijn < f.txt; do echo \"$lijn\"; done`"
+  ],
+  "answer": [
+   2
+  ],
+  "why": "`while read` met `< f.txt` na `done` leest lijn per lijn, ook lege. Met quotes krijgt `for` 1 ronde, zonder quotes knipt hij op spaties en slaat hij lege lijnen over. Staat `< f.txt` bij `read` zelf, dan opent elke ronde het bestand opnieuw en lees je eindeloos lijn 1."
+ },
+ {
+  "type": "mc",
+  "q": "Wat is de uitvoer?\n```bash\ns=\"2026-12-28\"\necho \"${s%%-*} ${s##*-} ${s:5:2}\"\n```",
+  "options": [
+   "`2026 28 12`",
+   "`2026-12 28 12`",
+   "`2026 12-28 12`",
+   "`2026 28 2-`"
+  ],
+  "answer": [
+   0
+  ],
+  "why": "`%%-*` knipt achteraan het langste stuk vanaf een streepje: 2026. `##*-` knipt vooraan het langste stuk: 28. Positie 5 is het zesde karakter (tellen vanaf 0): 12."
+ },
+ {
+  "type": "open",
+  "q": "Schrijf zonder te kijken: a) de lijn die controleert of `curl` bestaat en anders met een melding stopt, b) een lus die lijn per lijn `data.txt` leest, c) een functie `is_getal` die gelukt of niet gelukt teruggeeft, met een voorbeeld van gebruik.",
+  "model": "```bash\n# a\ncommand -v curl >/dev/null 2>&1 || { echo \"curl ontbreekt. Installeer: sudo dnf install curl\" >&2; exit 1; }\n\n# b\nwhile IFS= read -r lijn\ndo\n  echo \"$lijn\"\ndone < data.txt\n\n# c\nfunction is_getal() {\n  local regex=\"^[0-9]+$\"\n  [[ $1 =~ $regex ]]\n}\nif is_getal \"$1\"; then echo \"getal\"; else echo \"geen getal\"; fi\n```",
+  "points": [
+   "a: accolades, melding naar `>&2` en `exit`",
+   "b: `< data.txt` na `done`",
+   "c: geen haken rond de functie in de `if`",
+   "c: regex zonder quotes, met `^` en `$`"
+  ]
+ }
+]

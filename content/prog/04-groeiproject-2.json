@@ -1,0 +1,67 @@
+[
+ {
+  "type": "open",
+  "q": "Leg uit waarom je queue een `TreeMap<Integer, LinkedList<T>>` met `Comparator.reverseOrder()` gebruikt.",
+  "model": "De key is de prioriteit. `TreeMap` houdt de keys gesorteerd en `reverseOrder` zet de hoogste vooraan, dus `firstEntry()` geeft meteen de hoogste prioriteit. De value is een `LinkedList` omdat er meerdere elementen met dezelfde prioriteit kunnen zijn. Achteraan toevoegen en vooraan wegnemen geeft FIFO binnen die prioriteit.",
+  "points": [
+   "`TreeMap` sorteert op prioriteit",
+   "`reverseOrder` maakt het dalend",
+   "Lijst per prioriteit met FIFO-volgorde"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "Voeg een methode `peek()` toe die het volgende element teruggeeft zonder het te verwijderen.",
+  "model": "```java\npublic T peek() {\n    return map.isEmpty() ? null : map.firstEntry().getValue().getFirst();\n}\n```\n\nHoort ze bij het contract van elke queue, dan voeg je ze ook toe aan de interface `FIFOQueue<T>` en zet je er `@Override` boven.",
+  "points": [
+   "Controle op een lege queue",
+   "`getFirst` in plaats van `removeFirst`",
+   "Returntype `T`"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "Schrijf `remove(T element)`: verwijder het element ongeacht zijn prioriteit en geef terug of dat gelukt is.",
+  "model": "```java\npublic boolean remove(T element) {\n    for (Map.Entry<Integer, LinkedList<T>> entry : map.entrySet()) {\n        if (entry.getValue().remove(element)) {\n            if (entry.getValue().isEmpty()) {\n                map.remove(entry.getKey());\n            }\n            return true;\n        }\n    }\n    return false;\n}\n```\n\nDe `return` direct na `map.remove` is nodig: zou de lus doorgaan, dan was de map gewijzigd tijdens het itereren.",
+  "points": [
+   "Zoekt in alle lijsten",
+   "Ruimt een lege lijst op",
+   "Stopt meteen na het verwijderen"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "Wat gebeurt er als je in `dequeue` de lege lijst niet uit de map haalt?",
+  "model": "Na het laatste element van een prioriteit blijft er een lege lijst staan. De volgende `dequeue` neemt die via `firstEntry()` en roept `removeFirst()` op een lege `LinkedList` op. Dat gooit een `NoSuchElementException`, ook als er nog elementen met een lagere prioriteit zijn.",
+  "points": [
+   "Lege lijst blijft vooraan staan",
+   "`NoSuchElementException`"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "Schrijf `enqueueAll(Collection<...> elements, int priority)` die alles toevoegt en het aantal toegevoegde elementen teruggeeft. Welk type geef je de collection en waarom?",
+  "model": "```java\npublic int enqueueAll(Collection<? extends T> elements, int priority) {\n    int count = 0;\n    for (T element : elements) {\n        if (enqueue(element, priority)) {\n            count++;\n        }\n    }\n    return count;\n}\n```\n\n`? extends T` omdat de methode alleen leest. Een `PriorityQueue<Number>` kan zo ook een `List<Integer>` opnemen.",
+  "points": [
+   "Hergebruikt `enqueue`, dus dubbels tellen niet mee",
+   "`? extends T` met de juiste reden"
+  ]
+ },
+ {
+  "type": "fill",
+  "q": "De queue bevat Denver (5), Oslo (3), Tokio (2) en Rio (2), in die volgorde van afhandeling. Wat geeft `search(\"Rio\")`?",
+  "accept": [
+   "4"
+  ],
+  "why": "De positie telt over de hele queue en begint bij 1: Denver 1, Oslo 2, Tokio 3, Rio 4."
+ },
+ {
+  "type": "open",
+  "q": "Vervang in `enqueue` het blok met `map.get` en de `null`-controle door één regel.",
+  "model": "```java\nmap.computeIfAbsent(priority, key -> new LinkedList<>()).addLast(element);\n```\n\n`computeIfAbsent` geeft de bestaande lijst terug, of maakt er een met de lambda, zet ze in de map en geeft ze terug.",
+  "points": [
+   "`computeIfAbsent` met een lambda",
+   "`addLast` op het resultaat"
+  ]
+ }
+]

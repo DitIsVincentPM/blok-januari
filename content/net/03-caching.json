@@ -1,0 +1,125 @@
+[
+ {
+  "type": "mc",
+  "q": "Een browser kreeg `/fresh` 10 seconden geleden met `max-age=3600`. De gebruiker klikt op een link naar dezelfde resource. Wat gebeurt er?",
+  "options": [
+   "De browser stuurt een request en krijgt 304.",
+   "De browser stuurt een request en krijgt 200.",
+   "De browser gebruikt de kopie zonder request.",
+   "De browser stuurt een HEAD om de datum te controleren."
+  ],
+  "answer": [
+   2
+  ],
+  "why": "De kopie is 10 s oud en 3600 s vers. Pas als ze oud is, volgt een conditionele request."
+ },
+ {
+  "type": "mc",
+  "q": "Wat betekent `Cache-Control: no-cache`?",
+  "options": [
+   "De browser mag de response nergens bewaren.",
+   "De browser mag bewaren, maar moet voor elk gebruik hervalideren.",
+   "Alleen gedeelde caches mogen de response bewaren.",
+   "De kopie blijft vers tot de browser sluit."
+  ],
+  "answer": [
+   1
+  ],
+  "why": "Nooit bewaren is `no-store`. Bij `no-cache` kan een 304 de download nog besparen."
+ },
+ {
+  "type": "fill",
+  "q": "Met welke request header stuurt de browser een bewaarde ETag terug?",
+  "accept": [
+   "If-None-Match",
+   "If-None-Match:"
+  ],
+  "why": "\"Stuur de body alleen als geen enkele ETag overeenkomt.\" De datumversie is `If-Modified-Since`."
+ },
+ {
+  "type": "open",
+  "q": "Een resource heeft `Cache-Control: max-age=20` en ETag `\"a\"`. De inhoud verandert op t = 25 s naar ETag `\"b\"`. De gebruiker opent de pagina op t = 0, 15, 22, 40 en 45 s. Geef per bezoek: request of niet, conditionele header, statuscode, getoonde versie.",
+  "model": "| t | Request? | Header | Antwoord | Versie |\n|---|---|---|---|---|\n| 0 | ja | geen | 200 `\"a\"` | a |\n| 15 | nee | | cache (vers tot 20) | a |\n| 22 | ja | `If-None-Match: \"a\"` | 304 | a |\n| 40 | nee | | cache (vers tot 42) | a, verouderd |\n| 45 | ja | `If-None-Match: \"a\"` | 200 `\"b\"` | b |",
+  "points": [
+   "Geen request op 15 en 40",
+   "304 op 22, want de wijziging komt pas op 25",
+   "Na de 304 is de kopie vers tot 42",
+   "200 met nieuwe ETag op 45"
+  ]
+ },
+ {
+  "type": "mc",
+  "q": "Welke header past bij een API-antwoord met persoonlijke gegevens dat niet in een CDN mag, maar dat de browser wel mag bewaren en telkens moet controleren?",
+  "options": [
+   "`Cache-Control: public, no-cache`",
+   "`Cache-Control: private, max-age=3600`",
+   "`Cache-Control: private, no-cache`",
+   "`Cache-Control: no-store`"
+  ],
+  "answer": [
+   2
+  ],
+  "why": "`private` houdt gedeelde caches buiten, `no-cache` dwingt controle af. Met `max-age=3600` controleert de browser een uur lang niet."
+ },
+ {
+  "type": "mc",
+  "q": "Je stuurt met curl `If-None-Match: \"fout\"` en de server heeft versie `\"v3\"`. Wat krijg je?",
+  "options": [
+   "304 zonder body",
+   "400, want de ETag bestaat niet",
+   "412, want de voorwaarde klopt niet",
+   "200 met de volledige body"
+  ],
+  "answer": [
+   3
+  ],
+  "why": "De ETags verschillen, dus de server besluit dat je kopie niet actueel is en stuurt de huidige versie."
+ },
+ {
+  "type": "open",
+  "q": "Geef twee problemen die ETag oplost en Last-Modified niet.",
+  "model": "1. Een datum heeft een resolutie van één seconde. Twee versies binnen dezelfde seconde zijn niet te onderscheiden. Een ETag verschilt wel.\n2. Een bestand dat met dezelfde inhoud opnieuw opgeslagen wordt, krijgt een nieuwe datum. Iedereen downloadt dan opnieuw. Een ETag op basis van de inhoud blijft gelijk, dus 304.",
+  "points": [
+   "Resolutie van één seconde",
+   "Zelfde inhoud, nieuwe datum"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "\"Ik heb de bug opgelost, maar gebruikers zien nog de oude pagina.\" Geef een oorzaak in de headers, hoe je die met curl bewijst en een blijvende oplossing.",
+  "model": "Oorzaak: de response had een lange `max-age`. De browsers gebruiken hun kopie zonder iets te vragen.\n\nBewijs: `curl -i https://site.be/app.js`. curl heeft geen cache, dus je ziet de nieuwe inhoud en in de headers bv. `Cache-Control: max-age=86400`. Staat er een CDN tussen, dan toont een `Age`-header dat ook die een kopie geeft.\n\nOplossing: zet een versie of hash in de bestandsnaam (`app.3f9a2c.js`) en geef de HTML zelf `no-cache`. Een nieuwe versie heeft dan een nieuwe URL.",
+  "points": [
+   "max-age als oorzaak",
+   "curl heeft geen cache en toont de headers",
+   "Versie in de bestandsnaam of no-cache"
+  ]
+ },
+ {
+  "type": "mc",
+  "q": "Een pagina van `/bank` wordt met `no-store` verstuurd. Je opent ze twee keer. Wat zie je in de Devtools?",
+  "options": [
+   "200 en daarna 304",
+   "Twee keer een volledige 200",
+   "200 en daarna 200 uit de cache",
+   "200 en daarna geen regel meer"
+  ],
+  "answer": [
+   1
+  ],
+  "why": "Er wordt niets bewaard, dus ook geen ETag om mee te hervalideren. Elke keer volgt een volledige download."
+ },
+ {
+  "type": "mc",
+  "q": "Wat bespaart een 304 vooral?",
+  "options": [
+   "De volledige request naar de server",
+   "De DNS-opzoeking voor de server",
+   "Het opnieuw versturen van de body",
+   "De TLS-handshake met de server"
+  ],
+  "answer": [
+   2
+  ],
+  "why": "Er is wel een request, maar de response is klein: de body ontbreekt."
+ }
+]

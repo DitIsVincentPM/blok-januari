@@ -1,0 +1,74 @@
+[
+ {
+  "type": "open",
+  "q": "De docent vraagt: \"Voeg een eigenschap `prijs` (double) toe aan je basisklasse en laat alles blijven werken.\" Overloop alle plaatsen, met code.",
+  "model": "1. **Model**: veld, getter, setter en constructor. Moet de tag een andere naam krijgen, dan `@XmlElement(name = \"...\")` op de setter.\n2. **`propOrder`**: `\"prijs\"` toevoegen, anders gooit JAXB een `IllegalAnnotationsException`.\n3. **StAX**: `writeTag(\"prijs\", String.valueOf(boek.getPrijs()));` op dezelfde plaats als in `propOrder`.\n4. **DOM**: `Double.parseDouble(tekst(e, \"prijs\"))` in de constructoroproep.\n5. **Data**: waarden meegeven.\n6. **Gson**: niets, die leest alle velden.\n7. Testen opnieuw draaien. Oude bestanden worden overschreven omdat de test eerst schrijft.",
+  "points": [
+   "`propOrder` niet vergeten",
+   "String naar double en terug",
+   "Weet dat Gson geen wijziging nodig heeft"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "\"Schrijf enkel de romans weg als JSON-array.\" Schrijf de methode.",
+  "model": "```java\npublic static void writeRomans(Boeken boeken, String pad) throws IOException {\n    List<Boek> romans = boeken.getBoekList().stream()\n            .filter(b -> b.getGenre() == Genre.ROMAN)\n            .collect(Collectors.toList());\n    try (FileWriter w = new FileWriter(pad, StandardCharsets.UTF_8)) {\n        GSON.toJson(romans, w);\n    }\n}\n```\nHet bestand begint nu met `[` in plaats van `{`, want ik schrijf een lijst weg en niet het multiobject. Teruglezen doe ik met `GSON.fromJson(r, Boek[].class)`.",
+  "points": [
+   "Filter met een stream",
+   "try-with-resources",
+   "`[` tegenover `{` uitgelegd"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "Jouw docent wijst naar `public static <T> T JaxbReadXml(String file, Class<T> typeParameterClass)`. Leg elk onderdeel uit.",
+  "model": "\"De eerste `<T>` declareert een typeparameter voor deze methode. De tweede `T` is het returntype. `Class<T>` is het klasse-object van dat type. Roep ik de methode op met `Boeken.class`, dan is `T` gelijk aan `Boeken` en krijg ik zonder cast een `Boeken` terug. Die parameter moet erbij omdat generics door type erasure weg zijn tijdens het uitvoeren: ik kan geen `T.class` schrijven, en JAXB moet weten welke klasse het moet opbouwen.\"",
+  "points": [
+   "Declaratie van `<T>` tegenover returntype `T`",
+   "Rol van `Class<T>`",
+   "Type erasure"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "Je test `assertEquals(boeken, ingelezen)` is groen. Toch blijkt het aantal pagina's overal 0. Hoe kan dat, en hoe maak je de test sterker?",
+  "model": "`assertEquals` gebruikt `equals`. Als `equals` van de basisklasse enkel de titel vergelijkt, vallen andere fouten niet op. Sterker maken:\n```java\nfor (int i = 0; i < origineel.size(); i++) {\n    assertEquals(origineel.get(i).getAantalPaginas(), ingelezen.get(i).getAantalPaginas());\n}\n```\nof `assertEquals(origineel.toString(), ingelezen.toString())` als `toString` alle velden bevat. `equals` zelf laat ik op de identificerende eigenschap, want daar rekent de rest van het project op.",
+  "points": [
+   "Oorzaak ligt bij `equals`",
+   "Andere velden expliciet vergelijken"
+  ]
+ },
+ {
+  "type": "mc",
+  "q": "Na het unmarshallen is je multiobject leeg, zonder foutmelding. Het bestand is in orde. Wat is de waarschijnlijkste oorzaak?",
+  "options": [
+   "De getter van de list geeft een nieuwe `ArrayList` terug in plaats van de echte",
+   "De constructor zonder parameters ontbreekt in de basisklasse",
+   "De namen in `propOrder` komen niet overeen met de properties",
+   "De klasse `LocalDateXmlAdapter` is niet gekoppeld aan de setter"
+  ],
+  "answer": [
+   0
+  ],
+  "why": "JAXB kan de lijst uit de getter gebruiken om op te vullen. Geeft die een kopie, dan komen de elementen in de kopie terecht. Een ontbrekende constructor of een foute `propOrder` geeft meteen een `IllegalAnnotationsException`."
+ },
+ {
+  "type": "open",
+  "q": "Waarom moest je in de multiklasse de `TreeSet` vervangen door een `ArrayList`, en wat verandert er aan het gedrag?",
+  "model": "\"De opgave vraagt een `List` met getter en setter, zodat JAXB de elementen er automatisch in kan zetten. Een `TreeSet` garandeerde unieke elementen in gesorteerde volgorde. Een `ArrayList` doet dat niet: dubbels zijn mogelijk en de volgorde is die van toevoegen. Daarom controleer ik in `add` zelf met `contains`, en sorteer ik een kopie als dat nodig is. `contains` op een `ArrayList` is O(n), op een `TreeSet` O(log n).\"",
+  "points": [
+   "JAXB vult een `List`",
+   "Verlies van uniciteit en sortering",
+   "Eventueel het verschil in complexiteit"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "\"Zorg dat `genre` geen attribuut meer is maar een gewoon element, in beide XML-bestanden.\"",
+  "model": "- Basisklasse: `@XmlAttribute` weg, `\"genre\"` toevoegen in `propOrder`.\n- StAX: `writeAttribute(...)` vervangen door `writeTag(\"genre\", boek.getGenre().name());` op de plaats die `propOrder` vastlegt.\n- DOM: `e.getAttribute(\"genre\")` wordt `tekst(e, \"genre\")`.\n\nVergeet ik `propOrder`, dan faalt JAXB. Vergeet ik DOM, dan geeft `getAttribute` een lege string en gooit `Genre.valueOf(\"\")` een `IllegalArgumentException`.",
+  "points": [
+   "Drie plaatsen aangepast",
+   "Kan voorspellen wat er misgaat als je er een vergeet"
+  ]
+ }
+]

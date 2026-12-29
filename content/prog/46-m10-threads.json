@@ -1,0 +1,68 @@
+[
+ {
+  "type": "open",
+  "q": "Leg uit wat een race condition is met `c++` als voorbeeld, en hoe je ze oplost.",
+  "model": "\"`c++` bestaat uit drie stappen: waarde ophalen, verhogen, terugschrijven. Als twee threads allebei 0 lezen voor een van de twee heeft geschreven, schrijven ze allebei 1. Er gaat een verhoging verloren. Het resultaat hangt af van de toevallige timing. Ik los het op door de drie stappen ondeelbaar te maken: met `synchronized` op een gedeeld object, of met een `AtomicInteger`.\"",
+  "points": [
+   "Drie stappen benoemd",
+   "Verloren update uitgelegd",
+   "Oplossing met een gedeelde lock"
+  ]
+ },
+ {
+  "type": "mc",
+  "q": "Wat drukt dit af?\n```java\nThread t = new Thread(() -> System.out.print(Thread.currentThread().getName() + \" \"), \"werker\");\nt.run();\nSystem.out.print(t.getState());\n```",
+  "options": [
+   "`werker TERMINATED`",
+   "`werker RUNNABLE`",
+   "`main NEW`",
+   "`main TERMINATED`"
+  ],
+  "answer": [
+   2
+  ],
+  "why": "`run()` is een gewone oproep in de main thread, dus de huidige thread heet `main`. De thread `t` is nooit gestart en blijft in NEW."
+ },
+ {
+  "type": "mc",
+  "q": "Tien objecten van `class Besturing extends Thread` roepen elk hun eigen `public synchronized void verhoogDruk()` op, die een **static** drukwaarde controleert en verhoogt. Toch loopt de druk ver over de grens. Waarom?",
+  "options": [
+   "`synchronized` werkt niet op klassen die van `Thread` erven",
+   "Elke thread lockt op zijn eigen `this`, dus ze sluiten elkaar niet uit",
+   "`sleep` binnen de methode geeft de lock vrij aan andere threads",
+   "Een static attribuut kan je niet beschermen met een lock"
+  ],
+  "answer": [
+   1
+  ],
+  "why": "Een synchronized instantiemethode lockt op `this`, en dat is voor elke thread een ander object. Lock op iets gedeelds, bijvoorbeeld `synchronized (Stoomketel.class)`. `sleep` geeft een lock trouwens niet vrij, `wait` wel."
+ },
+ {
+  "type": "open",
+  "q": "Teken de toestanden van een thread met de overgangen.",
+  "model": "```mermaid\nstateDiagram-v2\n  [*] --> NEW\n  NEW --> RUNNABLE: start()\n  RUNNABLE --> BLOCKED: lock bezet\n  BLOCKED --> RUNNABLE: lock vrij\n  RUNNABLE --> WAITING: wait() of join()\n  WAITING --> RUNNABLE: notify() of thread klaar\n  RUNNABLE --> TIMED_WAITING: sleep(ms)\n  TIMED_WAITING --> RUNNABLE: tijd om\n  RUNNABLE --> TERMINATED: run() klaar\n```\n`isAlive()` is enkel `false` in NEW en TERMINATED.",
+  "points": [
+   "Zes toestanden",
+   "Verschil BLOCKED, WAITING en TIMED_WAITING",
+   "`isAlive` juist"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "Waarom staat `wait()` in een `while` en niet in een `if`? En hoe kan een andere thread `notify` oproepen als de wachtende thread in een `synchronized` methode zit?",
+  "model": "\"Een wakkere thread moet eerst de lock terugkrijgen. Intussen kan een andere thread de voorwaarde alweer ongeldig gemaakt hebben, bijvoorbeeld de vrije plaats ingenomen. Met `while` controleer ik opnieuw. En `wait()` geeft de lock tijdelijk vrij, dus een andere thread kan wel in de synchronized methode en daar `notifyAll` oproepen.\"",
+  "points": [
+   "Opnieuw controleren na het wakker worden",
+   "`wait` geeft de lock vrij"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "Hoe ontstaat een deadlock, en hoe vermijd je er een met twee locks?",
+  "model": "\"Thread 1 neemt lock A en wacht op B, thread 2 neemt B en wacht op A. Niemand geeft iets vrij. Ik vermijd het door alle threads de locks in dezelfde volgorde te laten nemen, zodat er geen kring kan ontstaan.\"\n\n```java\npublic void run() {\n    // iedereen neemt de locks in dezelfde volgorde: geen kring, dus geen deadlock\n    Object eerste = System.identityHashCode(a) < System.identityHashCode(b) ? a : b;\n    Object tweede = eerste == a ? b : a;\n    synchronized (eerste) {\n        synchronized (tweede) {\n            // werk met a en b\n        }\n    }\n}\n```\n\nAndere mogelijkheden: de locks niet nesten, of `tryLock` met een timeout. (Bij gelijke `identityHashCode`, wat zelden voorkomt, is deze volgorde niet waterdicht; een uniek id is dan beter.)",
+  "points": [
+   "Kring van wachtende threads",
+   "Vaste volgorde als oplossing"
+  ]
+ }
+]

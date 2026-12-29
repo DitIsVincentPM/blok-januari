@@ -1,0 +1,131 @@
+[
+ {
+  "type": "mc",
+  "q": "Je downloadt met `curl -o app.zip https://site.be/app.zip`, maar het bestand is bijna leeg. Met `-v` zie je `302` en een `Location`. Wat doe je?",
+  "options": [
+   "`-X POST` toevoegen, zodat de server het bestand stuurt.",
+   "`-L` toevoegen, zodat curl de redirect volgt.",
+   "`-I` toevoegen, zodat curl ook de headers bewaart.",
+   "`-H \"Accept: application/zip\"` toevoegen aan de request."
+  ],
+  "answer": [
+   1
+  ],
+  "why": "curl volgt redirects niet vanzelf. Met `-L` gaat hij naar de URL in `Location`."
+ },
+ {
+  "type": "fill",
+  "q": "Met welke header zegt de afzender dat de body JSON is? Geef de volledige header.",
+  "accept": [
+   "Content-Type: application/json",
+   "Content-Type:application/json"
+  ],
+  "why": "`Content-Type` beschrijft het formaat van de body. `Accept` zegt welk formaat je terug wil."
+ },
+ {
+  "type": "mc",
+  "q": "Wat doet `curl -d \"@student.json\" https://api.example.com/students`?",
+  "options": [
+   "Het stuurt een GET en bewaart het antwoord in student.json.",
+   "Het stuurt letterlijk de tekst \"@student.json\" als body.",
+   "Het stuurt een POST met de inhoud van student.json als body.",
+   "Het stuurt een PUT die student.json op de server vervangt."
+  ],
+  "answer": [
+   2
+  ],
+  "why": "`-d` maakt er vanzelf een POST van en `@` leest de data uit een bestand."
+ },
+ {
+  "type": "open",
+  "q": "Een API heeft deze URL's: `GET /createUser?name=An`, `GET /deleteUser?id=5` en `POST /getUsers`. Wat is er mis? Herschrijf volgens REST en geef telkens een passende statuscode.",
+  "model": "Er staan werkwoorden in de URL's en de methods kloppen niet: een GET mag niets wijzigen, en lezen hoort met GET. Een bot of cache kan zo ongewild een gebruiker verwijderen.\n\n- `POST /users` met body `{\"name\":\"An\"}`: 201 Created + `Location`\n- `DELETE /users/5`: 204 No Content\n- `GET /users`: 200 OK",
+  "points": [
+   "GET mag niets wijzigen",
+   "Naamwoorden in plaats van werkwoorden",
+   "Passende statuscodes"
+  ]
+ },
+ {
+  "type": "mc",
+  "q": "Je wijzigt een document via een API en krijgt `409 Conflict`. Wat is de juiste reactie?",
+  "options": [
+   "Dezelfde request blijven herhalen tot het lukt.",
+   "Opnieuw aanmelden, want je sessie is verlopen.",
+   "Wachten, want de server is overbelast.",
+   "De huidige versie ophalen, je wijziging verwerken en opnieuw sturen."
+  ],
+  "answer": [
+   3
+  ],
+  "why": "Iemand anders wijzigde het document sinds jij het las. Je revisie is oud. Herhalen zonder opnieuw te lezen blijft mislukken."
+ },
+ {
+  "type": "mc",
+  "q": "Welke taken horen bij een reverse proxy? (meerdere juist)",
+  "options": [
+   "Verkeer verdelen over meerdere backends",
+   "TLS afhandelen voor de servers erachter",
+   "Het IP-adres van clients verbergen voor websites op het internet",
+   "Statische bestanden cachen, zoals in een CDN"
+  ],
+  "answer": [
+   0,
+   1,
+   3
+  ],
+  "why": "Een reverse proxy werkt voor de servers. Clients verbergen voor websites doet een forward proxy."
+ },
+ {
+  "type": "mc",
+  "q": "In de logs van een backend staat bij elke bezoeker hetzelfde IP-adres 10.0.0.5. Hoe komt dat, en hoe los je het op?",
+  "options": [
+   "Dat is de proxy; laat die `X-Forwarded-For` meesturen en log die.",
+   "Alle bezoekers delen hetzelfde NAT-adres; vraag hun een publiek adres.",
+   "De Host-header ontbreekt; stel `server_name` in op de backend.",
+   "De backend cachet de eerste bezoeker; stuur `no-store` mee."
+  ],
+  "answer": [
+   0
+  ],
+  "why": "De TCP-verbinding komt van de proxy. Het echte adres staat alleen in de header die de proxy toevoegt."
+ },
+ {
+  "type": "open",
+  "q": "Vergelijk forward, reverse en transparent proxy: waar staat hij, voor wie werkt hij en wie weet dat hij er is?",
+  "model": "- **Forward**: aan de kant van de clients, werkt voor de clients. De client heeft hem ingesteld. Bv. Squid.\n- **Reverse**: aan de kant van de servers, werkt voor de servers. De client denkt dat hij met de server zelf praat. Bv. nginx.\n- **Transparent**: in een netwerktoestel onderweg, werkt voor de netwerkbeheerder. Client en server weten het meestal niet. Bv. firewall van een school.",
+  "points": [
+   "Plaats juist",
+   "Werkt voor wie juist",
+   "Zichtbaarheid juist"
+  ]
+ },
+ {
+  "type": "mc",
+  "q": "Je leest in de uitvoer van `curl -v`: `< HTTP/1.1 200 OK`. Wat betekent `<`?",
+  "options": [
+   "Dat deze regel door jouw client verstuurd werd.",
+   "Dat deze regel van de server ontvangen werd.",
+   "Dat deze regel een foutmelding van curl zelf is.",
+   "Dat deze regel uit de lokale cache gelezen werd."
+  ],
+  "answer": [
+   1
+  ],
+  "why": "`>` is wat jij stuurt, `<` is wat je ontvangt. Regels met `*` zijn info van curl."
+ },
+ {
+  "type": "mc",
+  "q": "Wat betekent stateless bij een REST API?",
+  "options": [
+   "De API mag geen gegevens bewaren in een database.",
+   "De API geeft bij elke request exact hetzelfde antwoord.",
+   "Elke request bevat zelf alles wat de server nodig heeft.",
+   "De API gebruikt geen statuscodes in de response."
+  ],
+  "answer": [
+   2
+  ],
+  "why": "De server bewaart geen sessie tussen requests. Data in een database, zoals een deck kaarten met een ID, is resource state en mag wel."
+ }
+]

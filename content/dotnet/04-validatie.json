@@ -1,0 +1,112 @@
+[
+ {
+  "type": "mc",
+  "q": "```csharp\npublic class Shop\n{\n    [Required]\n    public string Name { get; set; }\n\n    [Range(1, 24)]\n    public int ClosingHour { get; set; }\n}\n```\n\n```csharp\nvar shop = new Shop { Name = \"Zuid\", ClosingHour = 99 };\nValidator.ValidateObject(shop, new ValidationContext(shop));\n```\n\nWat gebeurt er?",
+  "options": [
+   "Geen exception: zonder `validateAllProperties: true` wordt enkel `[Required]` gecontroleerd",
+   "Een `ValidationException` over `ClosingHour`",
+   "Een `ValidationException` over `Name`",
+   "De waarde wordt aangepast naar 24"
+  ],
+  "answer": [
+   0
+  ],
+  "why": "Zonder `validateAllProperties: true` slaat de `Validator` `[Range]` en `[StringLength]` over. De naam is ingevuld. Validatie past nooit waarden aan."
+ },
+ {
+  "type": "mc",
+  "q": "Een winkel mist zijn verplichte naam **en** heeft een sluitingsuur voor het openingsuur. Die tweede regel staat in `Validate` van `IValidatableObject`. Welke fouten geeft `TryValidateObject` met `validateAllProperties: true`?",
+  "options": [
+   "Enkel de fout over de naam",
+   "Enkel de fout over de uren",
+   "Beide fouten",
+   "Geen fouten, wel een exception"
+  ],
+  "answer": [
+   0
+  ],
+  "why": "`Validate` wordt pas uitgevoerd als alle attributen in orde zijn. `TryValidateObject` geeft `false` terug en gooit geen `ValidationException`."
+ },
+ {
+  "type": "mc",
+  "q": "Waar hoort de regel \"sluitingsuur later dan openingsuur\" thuis?",
+  "options": [
+   "In de domeinklasse, via `IValidatableObject`",
+   "In `ConsoleUi`, voor de aanroep van de manager",
+   "In `Repository.CreateShop`",
+   "In `OnModelCreating`"
+  ],
+  "answer": [
+   0
+  ],
+  "why": "In het domein geldt de regel voor console, website en API. Een `if` in de UI slaat de andere ingangen over; de DAL bevat geen domeinregels."
+ },
+ {
+  "type": "mc",
+  "q": "Welke objecten zijn **ongeldig** bij `[StringLength(15, MinimumLength = 2)] public string Name { get; set; }` zonder andere attributen?",
+  "options": [
+   "`Name = \"A\"`",
+   "`Name = \"Een naam van meer dan vijftien tekens\"`",
+   "`Name = null`",
+   "`Name = \"C#\"`"
+  ],
+  "answer": [
+   0,
+   1
+  ],
+  "why": "`[StringLength]` keurt null goed. Wil je dat niet, voeg dan `[Required]` toe. `C#` heeft twee tekens en dat mag."
+ },
+ {
+  "type": "fill",
+  "q": "Welke exception gooit `Validator.ValidateObject` bij een ongeldig object?",
+  "accept": [
+   "ValidationException",
+   "System.ComponentModel.DataAnnotations.ValidationException"
+  ],
+  "why": "De UI vangt ze op met `catch (ValidationException exception)`."
+ },
+ {
+  "type": "fill",
+  "q": "Welke interface implementeer je voor een regel over twee properties samen?",
+  "accept": [
+   "IValidatableObject"
+  ],
+  "why": "Ze heeft één methode: `IEnumerable<ValidationResult> Validate(ValidationContext validationContext)`."
+ },
+ {
+  "type": "mc",
+  "q": "De regel is \"het sluitingsuur is later dan het openingsuur\". Welke voorwaarde hoort in de `if` die de fout teruggeeft?",
+  "options": [
+   "`ClosingHour <= OpeningHour`",
+   "`ClosingHour < OpeningHour`",
+   "`ClosingHour > OpeningHour`",
+   "`ClosingHour != OpeningHour`"
+  ],
+  "answer": [
+   0
+  ],
+  "why": "Je schrijft de foute situatie. Gelijk is niet later, dus 12 tot 12 moet ook fout zijn. Met `<` glipt dat geval erdoor."
+ },
+ {
+  "type": "open",
+  "q": "Schrijf voor `Trip` (properties `Destination`, verplicht en hoogstens 40 tekens, `MinimumPeople` en `MaximumPeople`, elk 1 tot 100) de volledige klasse, zodat het maximum niet kleiner is dan het minimum.",
+  "model": "```csharp\npublic class Trip : IValidatableObject\n{\n    public int Id { get; set; }\n\n    [Required]\n    [StringLength(40)]\n    public string Destination { get; set; }\n\n    [Range(1, 100)]\n    public int MinimumPeople { get; set; }\n\n    [Range(1, 100)]\n    public int MaximumPeople { get; set; }\n\n    public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)\n    {\n        if (MaximumPeople < MinimumPeople)\n        {\n            yield return new ValidationResult(\n                \"Het maximum mag niet kleiner zijn dan het minimum.\",\n                [nameof(MinimumPeople), nameof(MaximumPeople)]);\n        }\n    }\n}\n```",
+  "points": [
+   "Attributen voor de regels per property",
+   "`IValidatableObject` voor de gecombineerde regel",
+   "`<` en niet `<=`: gelijk mag hier",
+   "Zinvolle boodschap en namen van de properties"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "Schrijf de managermethode `AddTrip(string destination, int minimumPeople, int maximumPeople)` met validatie en bewaren.",
+  "model": "```csharp\npublic Trip AddTrip(string destination, int minimumPeople, int maximumPeople)\n{\n    var trip = new Trip\n    {\n        Destination = destination,\n        MinimumPeople = minimumPeople,\n        MaximumPeople = maximumPeople\n    };\n\n    Validator.ValidateObject(trip, new ValidationContext(trip), validateAllProperties: true);\n    _repository.CreateTrip(trip);\n\n    return trip;\n}\n```",
+  "points": [
+   "`validateAllProperties: true`",
+   "Valideren voor bewaren",
+   "`CreateTrip` op de repository",
+   "Geeft het object terug, geen uitvoer"
+  ]
+ }
+]

@@ -1,0 +1,76 @@
+[
+ {
+  "type": "open",
+  "q": "\"Voeg een Delete-knop toe die de geselecteerde rij verwijdert.\" Overloop elke laag met code.",
+  "model": "De DAO heeft `delete(String naam)` al uit module 6.\n```java\n// service-interface\nvoid deleteBoek(String titel);\n\n// ServiceImpl\n@Override\npublic void deleteBoek(String titel) {\n    if (!boekDao.delete(titel)) throw new BoekException(\"Boek niet gevonden: \" + titel);\n}\n\n// view: Button btnDelete in de HBox + package-private getter\n\n// presenter\nview.getBtnDelete().setOnAction(event -> {\n    Boek boek = view.getTvBoeken().getSelectionModel().getSelectedItem();\n    if (boek == null) return;                    // niets geselecteerd\n    try {\n        service.deleteBoek(boek.getTitel());\n        laadBoeken();\n    } catch (BoekException e) {\n        toonFout(e.getMessage());\n    }\n});\n```\nLet op: `delete(\"*\")` wist volgens opgave 6 alle records. Ook een dummy DAO in de testen moet elke interfacemethode hebben.",
+  "points": [
+   "Door alle lagen, geen sprong van presenter naar DAO",
+   "`null` bij geen selectie",
+   "Tabel verversen"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "\"Vervang je databank door een DAO in het geheugen.\" Wat moet je schrijven en wat moet je aanpassen?",
+  "model": "```java\npublic class BoekMemoryDao implements BoekDao {\n    private final List<Boek> boeken = new ArrayList<>(Data.getData());\n\n    @Override public boolean insert(Boek boek) { return boeken.add(boek); }\n    @Override public List<Boek> getAllBoeken() { return new ArrayList<>(boeken); }\n    // overige methoden van de interface\n}\n```\nIn `Main` één regel: `BoekDao dao = new BoekMemoryDao();`. Service, presenter en view blijven ongewijzigd, want die kennen enkel de interface. Dat is precies de winst van dependency injection.",
+  "points": [
+   "Nieuwe klasse implementeert de interface",
+   "Enkel `Main` wijzigt",
+   "Koppelt het aan DI"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "De docent wijst naar `createTable`. \"Leg uit hoe je weet of de tabel al bestaat, en waarom dat hier anders is dan in module 6.\"",
+  "model": "\"Ik vraag via `connection.getMetaData()` de metadata van de databank en zoek met `getTables` op de tabelnaam. Geeft `next()` `true`, dan bestaat ze en doe ik niets. Anders maak ik ze aan en voeg ik alles uit `Data` toe. In module 6 gooide ik de tabel eerst weg met `DROP TABLE`, handig om te testen met een propere start. Hier moet wat de gebruiker toevoegt bewaard blijven na een herstart.\"",
+  "points": [
+   "`DatabaseMetaData.getTables` en `next`",
+   "Vullen met `Data` bij aanmaken",
+   "Reden om geen `DROP` te doen"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "\"Voeg een service-methode toe die enkel boeken duurder dan een bepaald bedrag geeft.\" Schrijf ze. Waar kan je nog filteren?",
+  "model": "```java\npublic List<Boek> getBoekenDuurderDan(double prijs) {\n    return boekDao.getAllBoeken().stream()\n            .filter(b -> b.getPrijs() > prijs)\n            .collect(Collectors.toList());\n}\n```\n\nIk zet ze ook in de interface. Ik kan ook in de databank filteren met `WHERE PRIJS > ?` in een `PreparedStatement`. Dat is beter bij veel data, want dan haal ik niet alles op. Voor een kleine tabel is de stream eenvoudiger en ik moet geen SQL aanpassen.",
+  "points": [
+   "Stream met `filter` en `collect`",
+   "Ook in de interface",
+   "Alternatief met `WHERE` afgewogen"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "De gebruiker tikt \"abc\" in bij het getal en klikt op Save. Wat gebeurt er bij jou, en hoe hoort het?",
+  "model": "\"`Double.parseDouble(\"abc\")` gooit een `NumberFormatException`. Vang ik enkel mijn eigen exception, dan ziet de gebruiker niets en staat er een stack trace in de console. Ik vang ze apart in de presenter en toon een duidelijke melding in een `Alert`. De presenter is de juiste plaats, want het omzetten van schermtekst naar een getal is een zaak van de UI.\"",
+  "points": [
+   "Juiste exception benoemd",
+   "Alert in de presenter",
+   "Ook aan een lege datum gedacht"
+  ]
+ },
+ {
+  "type": "mc",
+  "q": "Een kolom in je `TableView` blijft leeg, maar er zijn wel rijen. Wat is de waarschijnlijkste oorzaak?",
+  "options": [
+   "De `TableView` is niet ververst na het toevoegen",
+   "De naam in `PropertyValueFactory` past niet bij een publieke getter",
+   "De service geeft een gewone `List` in plaats van een `ObservableList`",
+   "De presenter is niet in een variabele bewaard in `Main`"
+  ],
+  "answer": [
+   1
+  ],
+  "why": "`new PropertyValueFactory<>(\"titel\")` zoekt `getTitel()` (of een property-methode). Bestaat die niet, dan blijft de cel leeg. Bij niet verversen ontbreken er hele rijen."
+ },
+ {
+  "type": "open",
+  "q": "Toon in je code waar dependency injection gebeurt, en zeg wat er zou breken als je het niet deed.",
+  "model": "\"In de constructor van `XxxServiceImpl` komt de DAO binnen als interface, en in de constructor van de presenter de service als interface. `Main` maakt de concrete objecten en geeft ze door. Zonder injectie zou de service zelf `XxxDbDao.getInstance()` oproepen. De applicatie zou nog werken, maar ik kan de service dan niet meer testen zonder databank, en voor een andere databank moet ik de service aanpassen.\"",
+  "points": [
+   "Twee plaatsen aangewezen",
+   "`Main` als glue-code",
+   "Eerlijk: het werkt nog, maar testen en vervangen lukt niet"
+  ]
+ }
+]

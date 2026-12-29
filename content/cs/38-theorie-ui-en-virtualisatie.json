@@ -1,0 +1,123 @@
+[
+ {
+  "type": "mc",
+  "q": "Je logt van je laptop met `ssh -X` in op een server en start daar `xcalc`. Waar draait de X-server?",
+  "options": [
+   "Op je laptop, waar het venster verschijnt",
+   "Op de server, waar het programma draait",
+   "Op beide toestellen, elk voor de helft",
+   "Nergens, want ssh vervangt de X-server"
+  ],
+  "answer": [
+   0
+  ],
+  "why": "De X-server beheert scherm, toetsenbord en muis en staat dus bij de gebruiker. `xcalc` is de X-client en draait op de server."
+ },
+ {
+  "type": "mc",
+  "q": "Lab: na `sudo xinit` start je `xeyes`, maar je kan het venster niet verplaatsen. Wat ontbreekt er?",
+  "options": [
+   "Een window manager",
+   "Een display manager",
+   "Een X-server",
+   "Een SSH-server"
+  ],
+  "answer": [
+   0
+  ],
+  "why": "De X-server tekent vensters zonder rand. Randen en verplaatsen doet de window manager, in het lab `blackbox`. Een display manager dient om in te loggen."
+ },
+ {
+  "type": "fill",
+  "q": "Welk protocol gebruikt Microsoft voor terminal services (afkorting)?",
+  "accept": [
+   "RDP",
+   "remote desktop protocol"
+  ],
+  "why": "RDP is het antwoord van Microsoft op het X Window System."
+ },
+ {
+  "type": "open",
+  "q": "Teken de lagen van een hosted hypervisor, een bare metal hypervisor en OS-virtualisatie. Geef telkens een voorbeeld.",
+  "model": "Van onder naar boven:\n\n| Hosted (type 2) | Bare metal (type 1) | OS-virtualisatie |\n|---|---|---|\n| VM's | VM's | containers |\n| hypervisor | hypervisor | gedeelde kernel |\n| host OS | hardware | hardware |\n| hardware | | |\n| VirtualBox | VMware ESX | Docker |",
+  "points": [
+   "Host OS enkel bij type 2",
+   "Kernel gedeeld bij containers",
+   "Juiste voorbeelden"
+  ]
+ },
+ {
+  "type": "mc",
+  "q": "Bij welke vorm moet de kernel van het guest OS aangepast worden?",
+  "options": [
+   "Paravirtualisatie",
+   "Full virtualisatie met een type 1 hypervisor",
+   "Full virtualisatie met een type 2 hypervisor",
+   "OS-virtualisatie met containers"
+  ],
+  "answer": [
+   0
+  ],
+  "why": "De guest werkt samen met de hypervisor (bv. Xen), wat minder overhead geeft. Bij full virtualisatie merkt de guest niets, en containers hebben geen eigen kernel."
+ },
+ {
+  "type": "open",
+  "q": "Waarom past men virtualisatie toe? Geef vier redenen.",
+  "model": "- Betere benutting van hardware: servers zijn gemiddeld maar 5 tot 15 % belast.\n- Snelle deployment van nieuwe servers.\n- High-availability en load-balancing over fysieke servers.\n- Eenvoudig beheer: klonen en snapshots.",
+  "points": [
+   "Benutting of kost",
+   "Snelle installatie",
+   "Beschikbaarheid",
+   "Klonen of snapshots"
+  ]
+ },
+ {
+  "type": "mc",
+  "q": "Je huurt een virtuele machine in de cloud en installeert zelf updates van het OS. Welk model is dit?",
+  "options": [
+   "IaaS",
+   "PaaS",
+   "SaaS"
+  ],
+  "answer": [
+   0
+  ],
+  "why": "Bij IaaS krijg je een VM met volledige controle en verantwoordelijkheid vanaf het OS. Bij PaaS en SaaS beheert de leverancier het OS."
+ },
+ {
+  "type": "mc",
+  "q": "Wat beheer je zelf bij PaaS?",
+  "options": [
+   "De applicatie en de data",
+   "De applicatie, de data en de runtime",
+   "De middleware en het OS",
+   "Niets, alles zit bij de leverancier"
+  ],
+  "answer": [
+   0
+  ],
+  "why": "Jij levert de applicatie, het platform voert ze uit. Runtime, middleware en OS zijn voor de leverancier. Alles bij de leverancier is SaaS."
+ },
+ {
+  "type": "fill",
+  "q": "Hoe heet de techniek waarbij identieke datablokken maar een keer opgeslagen worden?",
+  "accept": [
+   "deduplicatie",
+   "data deduplicatie",
+   "deduplication",
+   "data deduplication"
+  ],
+  "why": "Handig bij veel gelijkaardige VM's op een NAS of SAN: hetzelfde OS staat er maar een keer."
+ },
+ {
+  "type": "open",
+  "q": "Een webshop schaalt van een naar drie servers achter een load balancer. Klanten worden plots uitgelogd. Hoe heet deze manier van schalen, wat is de oorzaak en welke twee oplossingen zijn er?",
+  "model": "Dit is horizontale scaling (scale out). De sessie staat op de server waar de klant inlogde. Stuurt de load balancer de volgende request naar een andere server, dan kent die de sessie niet.\n\n1. Sessies bewaren in een gemeenschappelijke databank of in-memory store zoals Redis.\n2. Session affinity aanzetten op de load balancer: dezelfde client gaat steeds naar dezelfde server.",
+  "points": [
+   "Scale out",
+   "Sessie lokaal op een server",
+   "Gedeelde store",
+   "Session affinity"
+  ]
+ }
+]

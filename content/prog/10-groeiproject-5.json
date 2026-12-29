@@ -1,0 +1,66 @@
+[
+ {
+  "type": "open",
+  "q": "Leg uit waarom `testEquals` een tweede Pluto maakt met andere waarden voor alle andere attributen.",
+  "model": "Zo bewijst de test dat `equals` alleen van de naam afhangt. Zou je dezelfde waarden gebruiken, dan slaagt de test ook als `equals` per ongeluk alle attributen vergelijkt.",
+  "points": [
+   "Alleen de sleutel is gelijk",
+   "Een kopie met gelijke waarden zou een fout niet ontdekken"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "Schrijf een test die nagaat dat `setMoons(-1)` een `IllegalArgumentException` gooit, dat de melding de foute waarde bevat en dat het aantal manen (5) gelijk blijft.",
+  "model": "```java\n@Test\nvoid testIllegalMoons() {\n    IllegalArgumentException e = assertThrows(IllegalArgumentException.class,\n            () -> pluto.setMoons(-1));\n    assertTrue(e.getMessage().contains(\"-1\"), \"De melding moet de foute waarde bevatten\");\n    assertEquals(5, pluto.getMoons(), \"Het aantal manen mag niet gewijzigd zijn\");\n}\n```",
+  "points": [
+   "Gebruikt de returnwaarde van `assertThrows`",
+   "Controleert ook de toestand achteraf"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "In `m5_logging` gooit de setter geen exception meer. Wat zijn de gevolgen voor de rest van de klasse?",
+  "model": "Het programma loopt door en er kan een object bestaan met `null` of 0 waar een geldige waarde hoort. Methoden zoals `toString`, `equals`, `compareTo` en de comparators moeten daartegen kunnen. In het voorbeeld is `toString` aangepast voor een `null`-datum, maar `search` geeft nog een `NullPointerException` als er een planeet zonder naam in de set zit. Na het loggen moet je ook `return` schrijven, anders wordt de foute waarde toch opgeslagen.",
+  "points": [
+   "Onvolledig object mogelijk",
+   "Gevolgen voor andere methoden",
+   "`return` na het loggen"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "Pas `add` in `Planets` aan zodat een dubbel object een `WARNING` geeft. Waar verschijnt die melding met de configuratie van het voorbeeld?",
+  "model": "```java\npublic boolean add(Planet planet) {\n    boolean added = planetSet.add(planet);\n    if (added) {\n        logger.finer(\"Planeet toegevoegd: \" + planet.getName());\n    } else {\n        logger.warning(\"Planeet bestaat al: \" + planet.getName());\n    }\n    return added;\n}\n```\n\nZe verschijnt in het bestand (vanaf `FINER`) en op de console (vanaf `INFO`).",
+  "points": [
+   "`else`-tak met `warning`",
+   "Beide handlers tonen het"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "`Demo_5.class.getResourceAsStream(\"logging.properties\")` geeft `null`, terwijl het bestand in `src/main/resources` staat. Verklaar en geef twee oplossingen.",
+  "model": "Zonder `/` vooraan zoekt Java in de package van `Demo_5`, dus in `be/kdg/`. Oplossing 1: schrijf `\"/logging.properties\"`, dan zoekt Java vanaf de root. Oplossing 2: verplaats het bestand naar `src/main/resources/be/kdg/`.",
+  "points": [
+   "Zoekpad hangt af van de package",
+   "Beide oplossingen"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "Pas `SmallLogFormatter` aan zodat ook de naam van de logger getoond wordt.",
+  "model": "```java\nreturn String.format(\"%s %s [%s] Level: %s melding: \\\"%s\\\"%n\",\n        ldt.toLocalDate(), ldt.toLocalTime(), record.getLoggerName(), record.getLevel(), message);\n```\n\nDe naam komt uit het `LogRecord`. Daarin zitten ook het level, het tijdstip en de parameters.",
+  "points": [
+   "`record.getLoggerName()`",
+   "Aantal `%s` klopt met de argumenten"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "Iemand logt `logger.log(Level.INFO, \"Pluto's massa is {0}\", 0.0022)`. Wat loopt er mis met `MessageFormat` en hoe los je het op?",
+  "model": "`MessageFormat` ziet een enkele apostrof als het begin van letterlijke tekst. De apostrof verdwijnt en `{0}` wordt niet ingevuld. Schrijf twee apostrofs in het bericht (`Pluto''s`) of vermijd de apostrof.",
+  "points": [
+   "Apostrof is een speciaal teken",
+   "Dubbele apostrof als oplossing"
+  ]
+ }
+]

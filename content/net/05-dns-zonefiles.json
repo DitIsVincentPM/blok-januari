@@ -1,0 +1,136 @@
+[
+ {
+  "type": "mc",
+  "q": "Welke server doet normaal het zoekwerk van root tot domein voor jouw pc?",
+  "options": [
+   "De root server",
+   "De authoritative server van het domein",
+   "De resolver",
+   "De registrar"
+  ],
+  "answer": [
+   2
+  ],
+  "why": "De resolver loopt de boom af en onthoudt het antwoord. Root en authoritative servers verwijzen door of antwoorden alleen over hun eigen zone."
+ },
+ {
+  "type": "open",
+  "q": "Beschrijf stap voor stap hoe `www.kdg.be` opgezocht wordt als alle caches leeg zijn. Welke vraag is recursief en welke zijn iteratief?",
+  "model": "1. De pc kijkt in het hosts-bestand en zijn cache: niets. Hij vraagt het aan zijn resolver (**recursief**).\n2. De resolver vraagt de root (**iteratief**). Antwoord: verwijzing naar de servers van `.be`.\n3. De resolver vraagt een `.be`-server. Antwoord: de name servers van `kdg.be`, met glue records indien nodig.\n4. De resolver vraagt een server van `kdg.be`. Antwoord: het adres.\n5. De resolver bewaart het voor de duur van de TTL en geeft het aan de pc.",
+  "points": [
+   "Hosts en cache eerst",
+   "Root, .be, kdg.be in de juiste volgorde",
+   "Recursief en iteratief juist",
+   "TTL en cache vermeld"
+  ]
+ },
+ {
+  "type": "mc",
+  "q": "In de zone `middle-earth.inf` staat `www IN CNAME middle-earth.inf` (zonder punt). Waarnaar wijst `www`?",
+  "options": [
+   "`middle-earth.inf.`",
+   "`middle-earth.inf.middle-earth.inf.`",
+   "`www.middle-earth.inf.`",
+   "Nergens, want de zone wordt niet geladen."
+  ],
+  "answer": [
+   1
+  ],
+  "why": "Een naam zonder punt krijgt de zone erachter. De syntax is geldig, dus `named-checkzone` hoeft niet te weigeren."
+ },
+ {
+  "type": "open",
+  "q": "Schrijf de volledige zone file voor `lab.example`: name server `ns1` op 203.0.113.53, website op 203.0.113.80 bereikbaar als `lab.example` en `www`, mail via `mail` op 203.0.113.25, en alleen de mailserver mag mail versturen.",
+  "model": "```dns\n$TTL 3600\n@     IN SOA   ns1.lab.example. admin.lab.example. (\n               2026122801 3600 900 604800 300 )\n@     IN NS    ns1.lab.example.\nns1   IN A     203.0.113.53\n@     IN A     203.0.113.80\nwww   IN CNAME lab.example.\n@     IN MX    10 mail.lab.example.\nmail  IN A     203.0.113.25\n@     IN TXT   \"v=spf1 mx -all\"\n```",
+  "points": [
+   "SOA met vijf getallen en een serial",
+   "NS met bijhorend A-record",
+   "MX wijst naar een naam met prioriteit, en die naam heeft een A-record",
+   "Punten achter alle volledige namen",
+   "SPF als TXT"
+  ]
+ },
+ {
+  "type": "fill",
+  "q": "Hoe heet de reverse zone voor het netwerk 192.168.20.0/24?",
+  "accept": [
+   "20.168.192.in-addr.arpa",
+   "20.168.192.in-addr.arpa."
+  ],
+  "why": "Draai de drie netwerkbytes om en zet er `in-addr.arpa` achter."
+ },
+ {
+  "type": "mc",
+  "q": "Een domein heeft `MX 10 mail1` en `MX 20 mail2`. Wat klopt?",
+  "options": [
+   "`mail2` krijgt alle mail, want 20 is hoger.",
+   "De mail wordt eerlijk verdeeld over beide servers.",
+   "`mail2` krijgt twee keer zoveel mail als `mail1`.",
+   "`mail1` is de eerste keuze, `mail2` is de reserve."
+  ],
+  "answer": [
+   3
+  ],
+  "why": "Het getal is een voorkeur: laagste eerst. Pas als `mail1` onbereikbaar is, gaat de mail naar `mail2`."
+ },
+ {
+  "type": "mc",
+  "q": "Wanneer is een glue record nodig?",
+  "options": [
+   "Als de name server van een domein binnen datzelfde domein ligt.",
+   "Als een domein meer dan twee name servers heeft.",
+   "Als een alias naar een ander domein wijst.",
+   "Als een antwoord te groot is voor één UDP-pakket."
+  ],
+  "answer": [
+   0
+  ],
+  "why": "Anders heb je het adres van `ns1.kdg.be` nodig om `kdg.be` te vinden en omgekeerd. De ouder geeft het adres mee."
+ },
+ {
+  "type": "mc",
+  "q": "De zone file bevat `gandalf IN A 172.20.10.420`. Wat is het gevolg na een herstart van BIND?",
+  "options": [
+   "Alleen `gandalf` is niet meer op te zoeken.",
+   "BIND rondt het adres af naar het hoogste geldige getal.",
+   "De hele zone wordt niet geladen; ook `www` en `mail` falen.",
+   "Niets, tot een client `gandalf` opvraagt."
+  ],
+  "answer": [
+   2
+  ],
+  "why": "Eén ongeldig record houdt het laden van de volledige zone tegen. `named-checkzone` had de regel aangewezen."
+ },
+ {
+  "type": "open",
+  "q": "Een website verhuist zaterdag om 10:00 naar een nieuw IP-adres. De TTL is 86400. Hoe plan je dit zodat bijna niemand de oude site nog ziet?",
+  "model": "1. Ten laatste **vrijdag om 10:00** (86400 s = 24 uur vooraf) verlaag je de TTL, bv. naar 300, en verhoog je de serial. Oude antwoorden met TTL 86400 zijn dan zaterdag overal verlopen.\n2. Zaterdag om 10:00 wijzig je het A-record en verhoog je opnieuw de serial.\n3. Laat de oude server nog even draaien. Na ongeveer 5 minuten heeft iedereen het nieuwe adres.\n4. Werkt alles, dan zet je de TTL terug hoger.",
+  "points": [
+   "Minstens de oude TTL op voorhand verlagen",
+   "Serial telkens verhogen",
+   "Oude server nog even laten draaien"
+  ]
+ },
+ {
+  "type": "fill",
+  "q": "Welk teken in een zone file staat voor de naam van de zone zelf?",
+  "accept": [
+   "@"
+  ],
+  "why": "`@` is de origin, bepaald door de zonenaam in `named.conf.local`."
+ },
+ {
+  "type": "mc",
+  "q": "Waarom gebruikt DNS standaard UDP?",
+  "options": [
+   "Omdat UDP de antwoorden versleutelt.",
+   "Omdat één vraag en één antwoord zonder handshake sneller gaan.",
+   "Omdat UDP garandeert dat elk antwoord aankomt.",
+   "Omdat firewalls geen TCP op poort 53 toelaten."
+  ],
+  "answer": [
+   1
+  ],
+  "why": "UDP heeft geen handshake en geen garantie; komt er niets, dan vraagt de client opnieuw. TCP dient voor grote antwoorden en zone transfers."
+ }
+]

@@ -1,0 +1,106 @@
+[
+ {
+  "type": "mc",
+  "q": "Wat is een container in C4?",
+  "options": [
+   "Een Docker-image met de toepassing en haar bibliotheken",
+   "Een onderdeel dat apart draait of gegevens bewaart",
+   "Een groep klassen met een gemeenschappelijke package",
+   "Een server waarop meerdere toepassingen geïnstalleerd zijn"
+  ],
+  "answer": [
+   1
+  ],
+  "why": "Voorbeelden zijn een webapp, een mobiele app en een databank. Het kan in Docker draaien, maar dat hoeft niet. Een groep klassen is een component of package, een server is een node in het deploymentdiagram."
+ },
+ {
+  "type": "mc",
+  "q": "De toepassing verhuist van een eigen server naar de cloud, met dezelfde onderdelen. Welk diagram moet zeker aangepast worden?",
+  "options": [
+   "Contextdiagram",
+   "Componentdiagram",
+   "Deploymentdiagram",
+   "Packagediagram"
+  ],
+  "answer": [
+   2
+  ],
+  "why": "Enkel de plaats waar alles draait verandert. Gebruikers, onderdelen en code blijven gelijk."
+ },
+ {
+  "type": "mc",
+  "q": "Welke elementen horen in een contextdiagram? (meerdere juist)",
+  "options": [
+   "De student die het systeem gebruikt",
+   "De Postgres-databank van het systeem",
+   "Het externe betaalsysteem",
+   "De `ExamenService`"
+  ],
+  "answer": [
+   0,
+   2
+  ],
+  "why": "Context toont personen, jouw systeem als één blok en externe systemen. Je eigen databank zit in het blok en verschijnt op containerniveau. Een service is een component."
+ },
+ {
+  "type": "mc",
+  "q": "Wat is een `<<executionEnvironment>>` in een deploymentdiagram?",
+  "options": [
+   "De fysieke machine waarop de software staat",
+   "Het bestand dat je op de server installeert",
+   "De software waarin het artifact draait, zoals Tomcat",
+   "De verbinding tussen twee machines"
+  ],
+  "answer": [
+   2
+  ],
+  "why": "De machine is een `<<device>>`, het bestand een artifact, de verbinding een communicatiepad."
+ },
+ {
+  "type": "fill",
+  "q": "Welke C4-diagramsoort toont de controllers, services en repositories binnen één webtoepassing?",
+  "accept": [
+   "component",
+   "componentdiagram",
+   "component diagram",
+   "niveau 3"
+  ],
+  "why": "Je zoomt in op één container en toont de componenten erin."
+ },
+ {
+  "type": "open",
+  "q": "Teken het contextdiagram en het containerdiagram: \"Patiënten boeken online afspraken via een website of een mobiele app. Dokters bekijken hun agenda op de website. Beide apps gebruiken dezelfde REST-backend in Spring Boot. Gegevens staan in PostgreSQL. Herinneringen gaan via een externe sms-dienst.\"",
+  "model": "```mermaid\nflowchart TB\nP([\"Patient\"]) -->|boekt afspraken| S[\"Afsprakensysteem\"]\nD([\"Dokter\"]) -->|bekijkt agenda| S\nS -->|stuurt herinneringen| X[\"Sms-dienst [extern]\"]\n```\n```mermaid\nflowchart TB\nP([\"Patient\"])\nD([\"Dokter\"])\nsubgraph S[\"Afsprakensysteem\"]\nW[\"Website [webapp]\"]\nM[\"Mobiele app\"]\nB[\"Backend [Spring Boot, REST]\"]\nDB[(\"Databank [PostgreSQL]\")]\nend\nX[\"Sms-dienst [extern]\"]\nP -->|boekt, HTTPS| W\nP -->|boekt| M\nD -->|bekijkt agenda, HTTPS| W\nW -->|REST| B\nM -->|REST| B\nB -->|JDBC| DB\nB -->|herinnering, HTTPS| X\n```",
+  "points": [
+   "Context: systeem is één blok, geen databank en geen technologie",
+   "Sms-dienst als extern systeem in beide diagrammen",
+   "Vier containers binnen een systeemgrens",
+   "Pijlen met tekst en protocol",
+   "Website en app praten met de backend, niet met de databank"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "Teken het deploymentdiagram van datzelfde systeem: de backend draait als `afspraken.jar` op twee Ubuntu-servers achter een load balancer, PostgreSQL op een aparte server, de website op een Nginx-server. Welke eis stelt dit aan de backend?",
+  "model": "```mermaid\nflowchart TB\nsubgraph C[\"toestel van de gebruiker\"]\nBR[\"Browser of mobiele app\"]\nend\nsubgraph N[\"webserver\"]\nsubgraph NG[\"env: Nginx\"]\nWEB[\"website-bestanden\"]\nend\nend\nLB[\"device: load balancer\"]\nsubgraph A[\"Ubuntu-server [2]\"]\nsubgraph J[\"env: Java\"]\nJAR[\"artifact: afspraken.jar\"]\nend\nend\nsubgraph D[\"databankserver\"]\nDB[(\"PostgreSQL\")]\nend\nSMS[\"Sms-dienst [extern]\"]\nBR ---|HTTPS| WEB\nBR ---|HTTPS, REST| LB\nLB ---|HTTP| JAR\nJAR ---|JDBC| DB\nJAR ---|HTTPS| SMS\n```\nDe backend moet **stateless** zijn: opeenvolgende vragen van dezelfde gebruiker kunnen op een andere server terechtkomen.\n(Buitenste kaders zijn `<<device>>`, `env` is `<<executionEnvironment>>`.)",
+  "points": [
+   "Machines als nodes met geneste omgeving en artifact",
+   "Aantal 2 bij de applicatieserver",
+   "Load balancer tussen gebruiker en backend",
+   "Protocollen op de verbindingen",
+   "Stateless genoemd en verklaard"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "Voor de Drill-casus: teken het containerdiagram en leg uit waarom de databank wel in dat diagram staat maar niet in het contextdiagram.",
+  "model": "```mermaid\nflowchart TB\nD([\"Docent\"]) -->|HTTPS| E\nST([\"Student\"]) -->|HTTPS| E\nsubgraph DR[\"Drill\"]\nE[\"Examenbeheer [webapp, Tomcat 9]\"]\nG[\"Gebruikersbeheer [webapp, Tomcat 9]\"]\nDB[(\"Databank [Postgres]\")]\nend\nE -->|REST| G\nE -->|JDBC| DB\nG -->|JDBC| DB\nG -->|studentgegevens| K[\"KdG Administratie [extern]\"]\n```\nHet contextdiagram toont het systeem als één blok met zijn omgeving. De databank is een intern onderdeel, geen gebruiker of ander systeem. Pas wanneer je op containerniveau het blok opent, wordt ze zichtbaar.",
+  "points": [
+   "Twee webtoepassingen en een databank binnen de systeemgrens",
+   "REST tussen de twee toepassingen",
+   "Beide toepassingen naar Postgres",
+   "KdG Administratie buiten de grens",
+   "Uitleg dat context de binnenkant niet toont"
+  ]
+ }
+]

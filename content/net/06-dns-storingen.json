@@ -1,0 +1,126 @@
+[
+ {
+  "type": "mc",
+  "q": "Je wijzigt een A-record op de primary. De helft van de bezoekers komt nog dagen later op het oude adres. Wat is de waarschijnlijkste oorzaak?",
+  "options": [
+   "De TTL van het record staat op 300 seconden.",
+   "De serial is niet verhoogd, dus de secondary heeft de oude zone.",
+   "Er is geen glue record bij de registrar.",
+   "DNSSEC weigert het nieuwe adres."
+  ],
+  "answer": [
+   1
+  ],
+  "why": "De resolver kiest een van de name servers. De secondary kopieert alleen bij een hogere serial en blijft anders het oude adres geven."
+ },
+ {
+  "type": "open",
+  "q": "Gegeven: `acl kantoor { !10.99.0.0/16; 10.0.0.0/8; };` met view \"intern\" (`kantoor`, recursion yes) gevolgd door view \"extern\" (`any`, recursion no). Welke view krijgen 10.1.2.3, 10.99.0.5 en 203.0.113.7? Kan 10.99.0.5 via deze server `kdg.be` opzoeken? Wat als \"extern\" bovenaan staat?",
+  "model": "- 10.1.2.3: **intern**, past op 10.0.0.0/8.\n- 10.99.0.5: **extern**. De eerste ACL-regel weigert, dus geen match met `kantoor`.\n- 203.0.113.7: **extern**, alleen `any` past.\n\n10.99.0.5 kan `kdg.be` niet opzoeken: in view extern staat recursie uit, dus REFUSED.\n\nStaat \"extern\" bovenaan, dan past `any` op iedereen. Niemand komt nog in \"intern\" en ook medewerkers krijgen de externe zone zonder recursie.",
+  "points": [
+   "Drie views juist",
+   "REFUSED door recursion no",
+   "Eerste view die past, wint"
+  ]
+ },
+ {
+  "type": "mc",
+  "q": "Wat doet DNSSEC?",
+  "options": [
+   "Het versleutelt DNS-vragen zodat je provider ze niet kan lezen.",
+   "Het versnelt opzoekingen door antwoorden te cachen.",
+   "Het bewijst dat een antwoord echt en ongewijzigd is.",
+   "Het verbergt interne namen voor clients van buiten."
+  ],
+  "answer": [
+   2
+  ],
+  "why": "Versleutelen doen DoT en DoH. Interne namen verbergen doet split-horizon."
+ },
+ {
+  "type": "fill",
+  "q": "In welk record staat de vingerafdruk van de KSK van een domein, bij de ouder?",
+  "accept": [
+   "DS",
+   "DS-record",
+   "Delegation Signer"
+  ],
+  "why": "Het DS-record in de zone van de ouder koppelt de ouder aan het kind in de chain of trust."
+ },
+ {
+  "type": "open",
+  "q": "Een gebruiker kan `webshop.example` niet openen:\n```text\nC:\\> nslookup webshop.example 1.1.1.1\n*** one.one.one.one can't find webshop.example: Server failed\n\nPS C:\\> Resolve-DnsName webshop.example -Server 1.1.1.1 -DnssecCd\nwebshop.example   A   300   Answer   203.0.113.80\n```\nWat is het probleem, wat bewijst het en wie moet het oplossen? (`-DnssecCd` = DNSSEC-controle uit)",
+  "model": "Probleem: de DNSSEC-handtekening van `webshop.example` is ongeldig. 1.1.1.1 valideert en geeft daarom SERVFAIL.\n\nBewijs: met de controle uit komt er wel een antwoord. De name servers werken dus.\n\nOplossing: de beheerder van het domein herstelt de ondertekening of het DS-record bij de ouder. Bij een collega werkt de site, omdat zijn resolver niet valideert. Zelf de validatie uitzetten is geen goede oplossing: dan verlies je de bescherming.",
+  "points": [
+   "SERVFAIL gekoppeld aan DNSSEC",
+   "Verschil met en zonder controle als bewijs",
+   "De domeinbeheerder lost het op"
+  ]
+ },
+ {
+  "type": "mc",
+  "q": "`ping intranet.firma.be` gaat naar 10.1.1.1, `nslookup intranet.firma.be` geeft 172.20.10.200. Waar kijk je eerst?",
+  "options": [
+   "In de zone file van de authoritative server",
+   "In de instellingen van de resolver",
+   "In het hosts-bestand van de pc",
+   "In het DS-record bij de ouder"
+  ],
+  "answer": [
+   2
+  ],
+  "why": "`nslookup` vraagt rechtstreeks aan de DNS-server en geeft het juiste adres. `ping` gebruikt eerst het hosts-bestand en de lokale cache. Daar zit dus het verschil."
+ },
+ {
+  "type": "mc",
+  "q": "\"Sinds ik in het nieuwe kantoor zit, werkt niets.\" `ping 1.1.1.1` lukt, `nslookup www.kdg.be` geeft een timeout van server 10.0.0.53. Wat is het probleem?",
+  "options": [
+   "De naam `www.kdg.be` bestaat niet meer.",
+   "De pc heeft geen verbinding met het internet.",
+   "De ingestelde DNS-server is niet bereikbaar vanaf dit netwerk.",
+   "De DNS-server weigert recursie voor deze client."
+  ],
+  "answer": [
+   2
+  ],
+  "why": "De verbinding werkt, want ping lukt. Er komt helemaal geen DNS-antwoord. Weigeren zou `Query refused` geven. Stel DNS weer automatisch (DHCP) in."
+ },
+ {
+  "type": "open",
+  "q": "Lees deze uitvoer en beantwoord: is dit van de bron of uit een cache, hoelang zit het er al (zone-TTL is 3600), en welke records zie je?\n```text\n;; ->>HEADER<<- opcode: QUERY, status: NOERROR, id: 991\n;; flags: qr rd ra; QUERY: 1, ANSWER: 2, AUTHORITY: 0, ADDITIONAL: 1\n;; ANSWER SECTION:\nwww.shop.example.   3000  IN  CNAME  shop.example.\nshop.example.       3000  IN  A      198.51.100.80\n;; SERVER: 192.168.1.1#53(192.168.1.1) (UDP)\n```",
+  "model": "Uit een cache: de flag `aa` ontbreekt en de TTL is lager dan 3600. Het antwoord komt van resolver 192.168.1.1. Het zit er al 3600 - 3000 = **600 seconden** (10 minuten).\n\n`www.shop.example` is een alias (CNAME) van `shop.example`, en die naam heeft het A-record 198.51.100.80. De opzoeking is gelukt (NOERROR).",
+  "points": [
+   "Geen aa, dus niet authoritative",
+   "600 seconden",
+   "CNAME gevolgd door A"
+  ]
+ },
+ {
+  "type": "mc",
+  "q": "Thuis stel je de eigen BIND-server van je firma in als DNS-server. Het eigen domein werkt, `www.kdg.be` geeft `Query refused`. Waarom?",
+  "options": [
+   "De zone `kdg.be` heeft een verlopen handtekening.",
+   "Je pc heeft `www.kdg.be` nog in de cache.",
+   "Poort 53 is geblokkeerd door je router.",
+   "Die server doet geen recursie voor clients van buiten."
+  ],
+  "answer": [
+   3
+  ],
+  "why": "Hij antwoordt alleen over zijn eigen zone. Dat is juist: een server die voor iedereen recursie doet, is een open resolver. Gebruik thuis een gewone resolver."
+ },
+ {
+  "type": "mc",
+  "q": "Een netwerkbeheerder wil versleutelde DNS herkennen aan de poort. Bij welke techniek lukt dat?",
+  "options": [
+   "DNS over TLS, want die gebruikt poort 853.",
+   "DNS over HTTPS, want die gebruikt poort 853.",
+   "DNSSEC, want die gebruikt poort 443.",
+   "Gewone DNS via TCP, want die gebruikt poort 443."
+  ],
+  "answer": [
+   0
+  ],
+  "why": "DoT heeft een eigen poort. DoH loopt over 443 en lijkt op gewoon HTTPS. DNSSEC versleutelt niets en gebruikt gewoon poort 53."
+ }
+]

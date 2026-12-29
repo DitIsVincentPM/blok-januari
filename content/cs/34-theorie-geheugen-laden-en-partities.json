@@ -1,0 +1,128 @@
+[
+ {
+  "type": "mc",
+  "q": "Je voegt een device driver toe. Bij welk type kernel moet je opnieuw linken en rebooten?",
+  "options": [
+   "Monolitische kernel",
+   "Modulaire kernel",
+   "Micro-kernel"
+  ],
+  "answer": [
+   0
+  ],
+  "why": "Een monolitische kernel is een blok code. Modules kan je laden terwijl het systeem draait. Bij een micro-kernel is een driver een apart proces."
+ },
+ {
+  "type": "fill",
+  "q": "Een proces is geladen op fysiek adres `0xA000`. Het voert `LD 1200` uit (logisch adres, hex). Welk fysiek adres wordt gelezen?",
+  "accept": [
+   "0xB200",
+   "B200",
+   "B200h"
+  ],
+  "why": "0xA000 + 0x1200 = 0xB200."
+ },
+ {
+  "type": "open",
+  "q": "Vrije blokken in geheugenvolgorde (MB): 10, 4, 20, 18, 7, 9, *(laatste toewijzing)*, 12, 15. Er komt een proces van 8 MB. Welk blok kiezen first-fit, best-fit en next-fit, en hoeveel blijft er telkens over?",
+  "model": "- First-fit: 10 MB (eerste blok van minstens 8), rest 2 MB.\n- Best-fit: 9 MB (kleinste blok van minstens 8), rest 1 MB.\n- Next-fit: 12 MB (eerste passende na de laatste toewijzing), rest 4 MB.",
+  "points": [
+   "First-fit 10, rest 2",
+   "Best-fit 9, rest 1",
+   "Next-fit 12, rest 4"
+  ]
+ },
+ {
+  "type": "mc",
+  "q": "Welke uitspraken over partitionering van het RAM zijn juist?",
+  "options": [
+   "Vaste partities geven interne fragmentatie",
+   "Dynamische partities geven externe fragmentatie",
+   "Compactation schuift processen weer bij elkaar",
+   "Dynamische partities geven interne fragmentatie"
+  ],
+  "answer": [
+   0,
+   1,
+   2
+  ],
+  "why": "Een dynamische partitie is exact zo groot als het proces, dus binnenin gaat niets verloren. Tussen de partities ontstaan wel gaten."
+ },
+ {
+  "type": "fill",
+  "q": "Vaste partities van 2, 4, 6, 8, 12 en 16 MB zijn allemaal vrij. Een proces van 9 MB wordt geladen in de kleinste passende partitie. Hoeveel MB interne fragmentatie?",
+  "accept": [
+   "3",
+   "3 MB",
+   "3MB"
+  ],
+  "why": "De kleinste die past is 12 MB. 12 - 9 = 3 MB."
+ },
+ {
+  "type": "mc",
+  "q": "Wat doet de optie `-c` in `gcc -c myApp.c fib.c`?",
+  "options": [
+   "Enkel compileren naar object-files, zonder te linken",
+   "Compileren en meteen linken naar een executable",
+   "Een shared library maken van de twee bronbestanden",
+   "De naam van het uitvoerbestand op c instellen"
+  ],
+  "answer": [
+   0
+  ],
+  "why": "Je krijgt myApp.o en fib.o. Voor een library is `-shared` nodig en `-o` kiest de naam."
+ },
+ {
+  "type": "open",
+  "q": "Lab: je compileerde `myApp_dyn` met `gcc -L. myApp.c -lfib -o myApp_dyn`. Bij het starten krijg je de fout dat `libfib.so.1` niet gevonden wordt. Verklaar en los op.",
+  "model": "`-L.` geldt enkel tijdens het linken. Bij het uitvoeren zoekt het systeem de shared library opnieuw, in zijn standaardmappen, en de huidige map hoort daar niet bij.\n\nOplossing: `LD_LIBRARY_PATH=.` en dan `export LD_LIBRARY_PATH`. Controleer met `ldd myApp_dyn`. De symbolische link `libfib.so.1` moet ook bestaan.",
+  "points": [
+   "Verschil tussen linken en uitvoeren",
+   "LD_LIBRARY_PATH met export",
+   "ldd om te controleren"
+  ]
+ },
+ {
+  "type": "fill",
+  "q": "Wat is de waarde van `fib(6)` met de functie uit `fib.c` (`i < 3` geeft 1, anders `fib(i-1) + fib(i-2)`)?",
+  "accept": [
+   "8"
+  ],
+  "why": "De reeks is 1, 1, 2, 3, 5, 8."
+ },
+ {
+  "type": "open",
+  "q": "Teken de stack op het diepste punt bij `int a = fac(3);` met de functie `fac` uit de cursus. Welke waarde geeft elke oproep terug?",
+  "model": "De stack groeit naar onder:\n\n| Frame | Inhoud |\n|---|---|\n| main | a |\n| fac(3) | param = 3, return-value, return address, result = 0 |\n| fac(2) | param = 2, return-value, return address, result = 0 |\n| fac(1) | param = 1, return-value, return address, result = 1 |\n\nfac(1) geeft 1, fac(2) geeft 1 x 2 = 2, fac(3) geeft 2 x 3 = 6. Dus a = 6.",
+  "points": [
+   "Drie frames onder main",
+   "Elk frame met param, return-value, return address en result",
+   "Waarden 1, 2, 6"
+  ]
+ },
+ {
+  "type": "mc",
+  "q": "Waar staat een lokale variabele van een functie?",
+  "options": [
+   "In het stacksegment",
+   "In het datasegment",
+   "In het codesegment",
+   "Op de heap"
+  ],
+  "answer": [
+   0
+  ],
+  "why": "Lokale variabelen en parameters staan in het frame op de stack. Globale variabelen en de heap horen bij data."
+ },
+ {
+  "type": "open",
+  "q": "Geef vier voordelen van dynamisch linken tegenover statisch linken.",
+  "model": "1. Bij een nieuwe versie van de module moet het programma niet opnieuw gecompileerd worden.\n2. Een module die niet gebruikt wordt, hoeft niet geladen te worden.\n3. Meerdere programma's delen een kopie in het geheugen.\n4. Het programma is uitbreidbaar met modules die later gemaakt zijn, bv. een nieuwe plotter.",
+  "points": [
+   "Nieuwe versie zonder hercompilatie",
+   "Laden wanneer nodig",
+   "Gedeeld in geheugen",
+   "Uitbreidbaar"
+  ]
+ }
+]

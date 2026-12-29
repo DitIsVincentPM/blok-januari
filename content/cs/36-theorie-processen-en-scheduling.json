@@ -1,0 +1,138 @@
+[
+ {
+  "type": "open",
+  "q": "Teken de vijf toestanden van een proces en verklaar elke overgang.",
+  "model": "```mermaid\nstateDiagram-v2\n  New --> Ready: admit\n  Ready --> Running: dispatch\n  Running --> Ready: timeout\n  Running --> Blocked: event wait\n  Blocked --> Ready: event occurs\n  Running --> Exit: release\n```\nAdmit: toegelaten door het OS. Dispatch: krijgt de processor. Timeout: time-slice op. Event wait: wacht op bv. I/O. Event occurs: de I/O is klaar, het proces wacht weer op de processor. Release: afgelopen.",
+  "points": [
+   "Vijf toestanden",
+   "Zes overgangen met reden",
+   "Geen pijl van blocked naar running"
+  ]
+ },
+ {
+  "type": "mc",
+  "q": "Wat geeft `fork()` terug?",
+  "options": [
+   "0 in het kind en het proces-id van het kind in de ouder",
+   "0 in de ouder en het proces-id van de ouder in het kind",
+   "Het eigen proces-id in zowel de ouder als het kind",
+   "0 in beide processen als het kopiëren gelukt is"
+  ],
+  "answer": [
+   0
+  ],
+  "why": "Zo weet elk proces na de fork wie het is. Daarom staat er `if (f==0)` voor de code van het kind."
+ },
+ {
+  "type": "fill",
+  "q": "Hoeveel processen zijn er in totaal (ouder inbegrepen) na deze code?\n```c\nfork();\nfork();\nfork();\n```",
+  "accept": [
+   "8",
+   "acht"
+  ],
+  "why": "Elke fork verdubbelt het aantal: 2^3 = 8."
+ },
+ {
+  "type": "open",
+  "q": "Wat doet deze code? Hoeveel keer verschijnt \"kind\", hoeveel keer \"ouder\", en ligt de volgorde vast?\n```c\nint main() {\n    int i;\n    for (i = 0; i < 4; i++) {\n        int f = fork();\n        if (f == 0) {\n            printf(\"kind %d\\n\", i);\n            return 0;\n        }\n    }\n    printf(\"ouder\\n\");\n}\n```",
+  "model": "De ouder maakt 4 kinderen. Elk kind print \"kind\" met zijn waarde van i (0, 1, 2, 3) en stopt door `return 0`. Dus 4 keer \"kind\" en 1 keer \"ouder\". De volgorde ligt niet vast, want de scheduler beslist wie eerst draait en de ouder wacht niet op de kinderen.",
+  "points": [
+   "4 kinderen, elk een regel",
+   "1 keer ouder",
+   "return voorkomt kleinkinderen",
+   "Volgorde onbepaald"
+  ]
+ },
+ {
+  "type": "mc",
+  "q": "Waarom wordt de laatste `printf` in `forkdemo.c` niet uitgevoerd?",
+  "options": [
+   "`execl` vervangt de code van het proces door die van `ps`",
+   "De ouder is al gestopt door `return 0` in de lus",
+   "De kinderen zijn na 3 seconden nog niet afgelopen",
+   "`sleep(3)` geeft de processor definitief af aan `ps`"
+  ],
+  "answer": [
+   0
+  ],
+  "why": "Na een geslaagde exec bestaat de oude code niet meer in dit proces. De `return 0` zit in de tak van het kind en geldt dus niet voor de ouder."
+ },
+ {
+  "type": "open",
+  "q": "Vier processen, genoteerd als (aankomst, s): P1(0, 8), P2(1, 4), P3(2, 2), P4(3, 1). Teken het schema en bereken de gemiddelde wachttijd voor FCFS, SPN en SRT.",
+  "model": "```text\nFCFS  P1 0-8 | P2 8-12 | P3 12-14 | P4 14-15\nSPN   P1 0-8 | P4 8-9 | P3 9-11 | P2 11-15\nSRT   P1 0-1 | P2 1-2 | P3 2-4 | P4 4-5 | P2 5-8 | P1 8-15\n```\nWachttijden P1, P2, P3, P4:\n- FCFS: 0, 7, 10, 11. Gemiddeld 7.\n- SPN: 0, 10, 7, 5. Gemiddeld 5,5.\n- SRT: 7, 3, 0, 1. Gemiddeld 2,75.\n\nBij SRT op t = 3 heeft P3 nog 1 nodig en P4 ook 1: het lopende proces gaat door, want P4 is niet korter.",
+  "points": [
+   "SPN onderbreekt P1 niet",
+   "SRT onderbreekt P1 op t = 1 en P2 op t = 2",
+   "Gemiddelden 7, 5,5 en 2,75"
+  ]
+ },
+ {
+  "type": "fill",
+  "q": "Round-robin met time-slice 2, processen (aankomst, s): P1(0, 5), P2(1, 3), P3(3, 1). Nieuwe processen gaan voor op het proces waarvan de slice net eindigt. Op welk tijdstip is P2 klaar?",
+  "accept": [
+   "8",
+   "t=8",
+   "t = 8"
+  ],
+  "why": "P1 0-2, P2 2-4, P1 4-6, P3 6-7, P2 7-8, P1 8-9. Op t = 2 staat enkel P2 in de queue, P1 sluit aan; P3 komt op t = 3 en staat dus achter P1."
+ },
+ {
+  "type": "fill",
+  "q": "Een proces wacht al 12 ms en heeft in totaal 4 ms nodig. Wat is zijn response ratio bij HRRN?",
+  "accept": [
+   "4",
+   "4,0",
+   "4.0"
+  ],
+  "why": "(w + s) / s = (12 + 4) / 4 = 4."
+ },
+ {
+  "type": "mc",
+  "q": "Bij welke strategieën kan uithongering optreden?",
+  "options": [
+   "Shortest Process Next",
+   "Shortest Remaining Time",
+   "First Come First Served",
+   "Round-robin"
+  ],
+  "answer": [
+   0,
+   1
+  ],
+  "why": "Blijven er korte processen aankomen, dan komt een lang proces bij SPN en SRT nooit aan de beurt. Bij FCFS en round-robin komt iedereen aan de beurt."
+ },
+ {
+  "type": "fill",
+  "q": "Een Linux-proces krijgt nice-waarde -5. Wat is zijn PR?",
+  "accept": [
+   "15"
+  ],
+  "why": "PR = NI + 20 = 15. Dat is een hogere prioriteit dan de standaard 20."
+ },
+ {
+  "type": "open",
+  "q": "Wat gebeurt er stap voor stap bij een pre-emptive context switch?",
+  "model": "1. Een (timer)interrupt onderbreekt het proces.\n2. De processor gaat naar kernel mode.\n3. Registers en geheugenconfiguratie worden bewaard in het PCB.\n4. Het PCB gaat in de juiste queue.\n5. De scheduler kiest een nieuw proces en zet het in zijn PCB op running.\n6. De registers worden uit het nieuwe PCB geladen.\n7. De timer wordt gezet voor de volgende switch.\n8. Terug naar user mode en spring naar het juiste adres.",
+  "points": [
+   "Interrupt en kernel mode",
+   "Bewaren in het PCB",
+   "Nieuw proces kiezen en laden",
+   "Timer en user mode"
+  ]
+ },
+ {
+  "type": "mc",
+  "q": "Lab: wat is het gevaar van `forkbomb.c`?",
+  "options": [
+   "Het aantal processen verdubbelt elke ronde tot het systeem vastloopt",
+   "Er komt elke ronde een proces bij tot de schijf volgeschreven is",
+   "Het proces overschrijft bij elke ronde het geheugen van de kernel",
+   "Het kind start telkens zijn eigen ouder opnieuw op met exec"
+  ],
+  "answer": [
+   0
+  ],
+  "why": "Ouder en kind doen allebei verder in `while(1)`, dus 2^n processen na n rondes. Er is geen exec."
+ }
+]

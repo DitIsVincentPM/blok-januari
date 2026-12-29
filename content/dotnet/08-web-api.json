@@ -1,0 +1,113 @@
+[
+ {
+  "type": "mc",
+  "q": "Welk request past bij REST om alle wagens op te vragen?",
+  "options": [
+   "`GET /api/cars`",
+   "`GET /api/cars/getAll`",
+   "`POST /api/cars`",
+   "`GET /api/getCars`"
+  ],
+  "answer": [
+   0
+  ],
+  "why": "De URL noemt de verzameling en de methode zegt wat je doet. Werkwoorden horen niet in de URL; POST maakt iets nieuws."
+ },
+ {
+  "type": "mc",
+  "q": "`CreateGarage` heeft enkel `return CreatedAtAction(...)`, staat in een `[ApiController]`, en de DTO heeft `[Required]` op `Name`. Een client stuurt een lege naam. Wat gebeurt er?",
+  "options": [
+   "De client krijgt 400 en de methode wordt niet uitgevoerd",
+   "De methode maakt een garage zonder naam en geeft 201",
+   "De client krijgt 404",
+   "De client krijgt 200 met een foutmelding"
+  ],
+  "answer": [
+   0
+  ],
+  "why": "`[ApiController]` controleert de attributen van de body voor de methode start. Daarom hoort 400 bij de mogelijke statuscodes."
+ },
+ {
+  "type": "fill",
+  "q": "Welke statuscode geeft `CreatedAtAction(...)`?",
+  "accept": [
+   "201",
+   "201 Created"
+  ],
+  "why": "201 Created, met de URL van het nieuwe object in de header `Location`."
+ },
+ {
+  "type": "fill",
+  "q": "Welke statuscode krijg je als je JSON stuurt met `Content-Type: text/plain` naar `CreateGarage`?",
+  "accept": [
+   "415",
+   "415 Unsupported Media Type"
+  ],
+  "why": "De API kan die soort inhoud niet lezen. Vul `Content-Type: application/json` in."
+ },
+ {
+  "type": "mc",
+  "q": "Waarom geef je `GarageDto` terug en niet `Garage`?",
+  "options": [
+   "De client krijgt enkel wat nodig is en je vermijdt cirkels via navigaties",
+   "Een domeinklasse kan nooit naar JSON omgezet worden",
+   "Een DTO wordt sneller uit de databank gelezen",
+   "Omdat `Ok()` enkel DTO's aanvaardt"
+  ],
+  "answer": [
+   0
+  ],
+  "why": "Domeinklassen kunnen wel omgezet worden, maar geven te veel prijs en kunnen in een cirkel lopen. `Ok()` aanvaardt elk object."
+ },
+ {
+  "type": "mc",
+  "q": "Wat is er fout?\n\n```http\nPOST http://localhost:5000/api/garages\nContent-Type: application/json\n{\n  \"name\": \"Garage Noord\",\n  \"city\": \"Antwerpen\"\n}\n```",
+  "options": [
+   "Er ontbreekt een lege regel tussen de headers en de body",
+   "De URL moet eindigen op `/create`",
+   "`Content-Type` moet `Accept` heten",
+   "De body moet een `id` bevatten"
+  ],
+  "answer": [
+   0
+  ],
+  "why": "De lege regel scheidt headers en body. `Content-Type` beschrijft wat je stuurt en is hier juist. Het id kiest de databank."
+ },
+ {
+  "type": "mc",
+  "q": "Welke uitspraken over `fetch` zijn juist?",
+  "options": [
+   "Bij status 404 gooit `fetch` zelf geen fout; je controleert `response.ok`",
+   "Bij 204 mag je `response.json()` niet aanroepen, want er is geen body",
+   "`fetch` stuurt een object in `body` automatisch als JSON",
+   "Zonder `method` stuurt `fetch` een POST"
+  ],
+  "answer": [
+   0,
+   1
+  ],
+  "why": "Je zet het object zelf om met `JSON.stringify` en zet de header `Content-Type`. Standaard is de methode GET."
+ },
+ {
+  "type": "open",
+  "q": "Schrijf in een API-controller voor `Product` de methode die alle producten teruggeeft met `ProductDto` (`Id`, `Name`). Denk aan het geval zonder producten.",
+  "model": "```csharp\n[HttpGet]\npublic IActionResult GetProducts()\n{\n    var products = _manager.GetProducts();\n    if (!products.Any())\n    {\n        return NoContent();\n    }\n\n    return Ok(products.Select(product => new ProductDto\n    {\n        Id = product.Id,\n        Name = product.Name\n    }));\n}\n```",
+  "points": [
+   "`[HttpGet]` zonder extra route",
+   "204 bij geen producten",
+   "200 met DTO's",
+   "Via de manager"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "Welke statuscodes kan deze methode in een `[ApiController]` met route `api/[controller]` (klasse `CarsController`) geven? Schrijf per code een HTTP-bericht. Wagen 1 bestaat, 99 niet.\n\n```csharp\n[HttpGet(\"{id}\")]\npublic IActionResult GetCar(int id)\n{\n    var car = _manager.GetCarById(id);\n    if (car == null) return NotFound();\n    return Ok(new CarDto { Id = car.Id, LicensePlate = car.LicensePlate });\n}\n```",
+  "model": "200 en 404 uit de code. Een id dat geen getal is geeft ook 400, omdat model binding mislukt.\n\n```http\n### 200 OK\nGET http://localhost:5000/api/cars/1\nAccept: application/json\n\n### 404 Not Found\nGET http://localhost:5000/api/cars/99\nAccept: application/json\n\n### 400 Bad Request\nGET http://localhost:5000/api/cars/abc\nAccept: application/json\n```",
+  "points": [
+   "200 en 404 gevonden",
+   "Berichten gescheiden met `###`",
+   "Volledige URL",
+   "Aan de automatische 400 gedacht"
+  ]
+ }
+]

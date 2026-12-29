@@ -1,0 +1,99 @@
+[
+ {
+  "type": "mc",
+  "q": "Wat hoort **niet** in een SSD van een webshop?",
+  "options": [
+   "Een extern betaalsysteem met een eigen levenslijn",
+   "Een loop-kader rond het toevoegen van producten",
+   "Een bericht van `:Winkelmandje` naar `:Product`",
+   "Een stippellijn met het totaalbedrag naar de klant"
+  ],
+  "answer": [
+   2
+  ],
+  "why": "Winkelmandje en Product zitten binnen het systeem, en dat is in een SSD een zwarte doos. Zulke berichten horen in het sequentiediagram van het ontwerp."
+ },
+ {
+  "type": "mc",
+  "q": "Welke zin is een goede postconditie?",
+  "options": [
+   "Het systeem zoekt het product op in de catalogus",
+   "Maak een nieuwe bestellijn met het juiste aantal",
+   "Een Bestellijn is gemaakt en verbonden met de Bestelling",
+   "De klant ziet het nieuwe totaal op zijn scherm"
+  ],
+  "answer": [
+   2
+  ],
+  "why": "Een postconditie beschrijft een verandering in het domein, in de voltooide tijd. Opzoeken en \"maak\" beschrijven hoe. Wat de klant ziet is uitvoer, geen verandering in het domein."
+ },
+ {
+  "type": "mc",
+  "q": "Waarom heeft het contract van `geefExamenVakken()` geen postcondities?",
+  "options": [
+   "Omdat de operatie een externe administratie nodig heeft",
+   "Omdat het returntype een Map is en geen domeinklasse",
+   "Omdat de preconditie al zegt dat de student gekend is",
+   "Omdat de operatie alleen leest en niets in het domein wijzigt"
+  ],
+  "answer": [
+   3
+  ],
+  "why": "Postcondities gaan over gemaakte objecten, gelegde associaties en gewijzigde attributen. Bij een pure vraag is er geen van de drie."
+ },
+ {
+  "type": "fill",
+  "q": "Hoe noem je een bericht van de actor naar het systeem in een SSD? (één woord)",
+  "accept": [
+   "systeemoperatie",
+   "system operation",
+   "systeem operatie",
+   "systeem-operatie"
+  ],
+  "why": "Elke systeemoperatie wordt in het ontwerp een methode van de controller. Je kan er een operatiecontract voor schrijven."
+ },
+ {
+  "type": "open",
+  "q": "Teken het SSD. *Een klant huurt een fiets via een app. Hij vraagt de vrije fietsen in de buurt op en ontgrendelt er één met een code. Bij het terugbrengen stopt hij de rit. Het systeem laat het bedrag betalen via een externe betaaldienst. Lukt de betaling niet, dan krijgt de klant een betaalverzoek per mail; anders een ticket.*",
+  "model": "```mermaid\nsequenceDiagram\nactor K as :Klant\nparticipant S as :Systeem\nparticipant B as :Betaaldienst\nK->>S: geefVrijeFietsen(locatie)\nS-->>K: lijst van fietsen\nK->>S: startRit(fietscode)\nS-->>K: :Rit\nK->>S: stopRit(locatie)\nS->>B: betaal(klantId, bedrag)\nB-->>S: resultaat\nalt betaling gelukt\n  S-->>K: ticket\nelse betaling mislukt\n  S-->>K: betaalverzoek\nend\n```\nDe betaaldienst is een extern systeem en krijgt een levenslijn. Prijs berekenen gebeurt binnen het systeem en staat er dus niet op. De klant stuurt geen `betaal`: dat doet het systeem.",
+  "points": [
+   "Eén levenslijn voor het systeem",
+   "Betaaldienst apart, aangeroepen door het systeem",
+   "alt met twee takken",
+   "Berichten zijn werkwoorden zonder schermtermen"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "Schrijf het operatiecontract voor `startRit(fietscode)` uit de vorige casus. Het domeinmodel heeft Klant, Fiets (met `vrij: boolean`) en Rit (met `start` en `einde`).",
+  "model": "| | |\n|---|---|\n| Operatie | startRit(fietscode: String): Rit |\n| Kruisverwijzing | fiets huren |\n| Precondities | De klant is aangemeld. Er bestaat een Fiets met deze code en die is vrij. |\n| Postcondities | Een Rit r is gemaakt. |\n| | r is verbonden met de Klant. |\n| | r is verbonden met de Fiets met deze code. |\n| | r.start is het huidige tijdstip. |\n| | fiets.vrij is false. |\n\n`r.einde` blijft leeg; dat hoort bij `stopRit`. De teruggegeven Rit is het returntype en geen postconditie.\n\nWil je dat het systeem zelf controleert of de fiets vrij is, dan haal je dat uit de precondities en beschrijf je het als foutscenario in de acceptatiecriteria.",
+  "points": [
+   "Rit gemaakt",
+   "Twee associaties gelegd: met Klant en met Fiets",
+   "Twee attributen gewijzigd: start en vrij",
+   "Voltooide tijd, geen stappenplan"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "Vul het contract van `startExamen` uit de Drill-oefening aan. Gegeven: *operatie startExamen(:Examen): ExamenDeelname; preconditie: de student is gekend door het systeem.* Leg uit welke soort elke postconditie is.",
+  "model": "| | |\n|---|---|\n| Operatie | startExamen(examen: Examen): ExamenDeelname |\n| Kruisverwijzing | leg examen af |\n| Precondities | De student is gekend door het systeem. |\n\n| Postconditie | Soort |\n|---|---|\n| Een ExamenDeelname d is gemaakt. | object gemaakt |\n| d is verbonden met de Student. | associatie gelegd |\n| Het nodige aantal vragen uit de pool van het examen is verbonden met d. | associaties gelegd |\n| d is verbonden met het Examen (aanvulling). | associatie gelegd |\n| d.start is het huidige tijdstip (aanvulling). | attribuut gewijzigd |\n\nDe eerste drie staan in de opgave van oefening 08. De twee aanvullingen volgen uit mijn domeinmodel: je wil weten over welk examen de deelname gaat. Een extra preconditie is logisch: de pool bevat genoeg vragen.",
+  "points": [
+   "De drie gegeven postcondities staan er",
+   "Soort bij elke postconditie klopt",
+   "Aanvullingen verwijzen naar het domeinmodel",
+   "Selecteren zelf staat niet als stap beschreven"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "Zoek de fouten in dit contract en herschrijf het.\n\n*Operatie: annuleer(). Precondities: geen. Postcondities: Zoek de bestelling in de databank. Zet de status. Stuur het object BestellingController aan. De klant krijgt een melding.*",
+  "model": "**Fouten**\n1. De operatie heeft geen parameter: welke bestelling?\n2. \"Zoek in de databank\" is een stap en een technische keuze.\n3. \"Zet de status\" is een opdracht en zegt niet welke waarde.\n4. `BestellingController` is een ontwerpklasse, geen domeinbegrip.\n5. De melding is uitvoer, geen domeinverandering.\n6. De precondities ontbreken.\n\n| | |\n|---|---|\n| Operatie | annuleerBestelling(bestelNr: int) |\n| Kruisverwijzing | bestelling annuleren |\n| Precondities | De bestelling met dit nummer bestaat en is nog niet verzonden. |\n| Postcondities | bestelling.status is GEANNULEERD. |\n| | bestelling.geannuleerdOp is de datum van vandaag. |",
+  "points": [
+   "Minstens vier fouten benoemd",
+   "Parameter toegevoegd",
+   "Alleen domeinveranderingen in de voltooide tijd",
+   "Preconditie over verzenden of een gelijkaardige regel"
+  ]
+ }
+]

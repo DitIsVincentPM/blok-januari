@@ -1,0 +1,65 @@
+[
+ {
+  "type": "open",
+  "q": "Leg je `Demo_11` uit: wat gebeurt er vanaf het maken van de pool tot het afdrukken van het gemiddelde?",
+  "model": "\"Ik maak een pool met drie worker threads. In elke herhaling maak ik drie callables met een ander predicate en geef ik ze met `submit` aan de pool. Ik krijg meteen drie futures terug, terwijl de threads aan het werk zijn. Daarna roep ik op elke future `get()` op. Die wacht tot die taak klaar is en geeft de list terug. Pas dan stop ik de tijd. Na honderd herhalingen deel ik de totale tijd door honderd, en ik sluit de pool met `shutdown`, anders blijven de threads leven en stopt het programma niet.\"",
+  "points": [
+   "`submit` blokkeert niet, `get` wel",
+   "Tijd stopt na de laatste `get`",
+   "Reden voor `shutdown`"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "\"Herschrijf dit met `invokeAll`.\" Toon het principe.",
+  "model": "```java\nList<Callable<Integer>> taken = new ArrayList<>();\nfor (String woord : List.of(\"red\", \"green\", \"blue\")) {\n    taken.add(() -> woord.length());\n}\nint som = 0;\nfor (Future<Integer> f : pool.invokeAll(taken)) som += f.get();   // invokeAll wacht op alle taken\nSystem.out.println(som);                                           // 12\n```\n\n`invokeAll` krijgt een collection van callables, voert ze uit en keert pas terug als **alle** taken klaar zijn. De `get()` daarna wacht dus niet meer. De futures staan in dezelfde volgorde als de taken.",
+  "points": [
+   "Lijst van `Callable`",
+   "`invokeAll` blokkeert zelf",
+   "`get` blijft nodig voor de waarde"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "Waarom is de size van je multiklasse met `TreeSet` geen 10000? Geef twee mogelijke oorzaken en zeg hoe je ze onderscheidt.",
+  "model": "1. **Race condition.** Een `TreeSet` is niet thread-safe. Twee threads voegen tegelijk een node toe op dezelfde plaats of passen `size` tegelijk aan, waardoor er een verloren gaat. Er kan ook een exception vallen die een thread stopt.\n2. **Duplicaten.** Een set weigert objecten waarvoor `compareTo` 0 geeft. Random objecten kunnen toevallig dezelfde naam hebben.\n\nOnderscheid: voeg 10000 objecten toe met één thread. Is de size dan ook kleiner, dan spelen duplicaten mee. Wisselt de size sterk per run of krijg je exceptions, dan is het de race condition.",
+  "points": [
+   "Race condition uitgelegd",
+   "Duplicaten als tweede oorzaak",
+   "Een proef om het te testen"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "\"Ik wil de sortering en uniciteit van je `TreeSet` terug, maar wel thread-safe.\" Wat stel je voor?",
+  "model": "Drie mogelijkheden:\n```java\nprivate final Set<Auto> autos = Collections.synchronizedSet(new TreeSet<>());\n```\nof `new ConcurrentSkipListSet<>()`, de concurrent tegenhanger van `TreeSet` (familie van de `ConcurrentSkipListMap` uit de slides), of mijn eigen methoden `synchronized` maken. Bij de synchronized wrapper moet ik bij het **itereren** zelf nog `synchronized (autos)` rond de lus zetten. Ik kies de `ConcurrentSkipListSet`: geen lock op de hele verzameling, en ik hoef enkel het type te wijzigen.",
+  "points": [
+   "Minstens één werkende oplossing",
+   "Aandachtspunt bij itereren"
+  ]
+ },
+ {
+  "type": "mc",
+  "q": "Je zet de capaciteit van de `ArrayBlockingQueue` op 8000. Twee threads roepen elk 5000 keer `queue.add(...)` op, zonder `catch`. Wat gebeurt er?",
+  "options": [
+   "De size wordt 10000, de queue groeit automatisch",
+   "De threads wachten voor altijd en `join` keert niet terug",
+   "De size is 8000 en minstens één thread stopt met een `IllegalStateException`",
+   "De size is 8000 en de overige objecten worden zonder melding genegeerd"
+  ],
+  "answer": [
+   2
+  ],
+  "why": "`add` gooit een exception als de queue vol is, en die stopt de thread. Dat zijn er een of twee: een thread die zijn 5000 objecten al kwijt was voor de queue vol raakte, eindigt gewoon. `main` loopt verder. Met `put` zou er een thread blijven wachten, met `offer` werden de extra objecten zonder exception geweigerd."
+ },
+ {
+  "type": "open",
+  "q": "\"Voer twee berekeningen asynchroon uit en combineer ze, zonder `Future.get()`.\"",
+  "model": "```java\nCompletableFuture<Integer> prijs = CompletableFuture.supplyAsync(() -> 100);\nCompletableFuture<Integer> btw = CompletableFuture.supplyAsync(() -> 21);\nprijs.thenCombine(btw, (p, b) -> p + p * b / 100)\n     .thenAccept(System.out::println)                              // 121\n     .join();\n```\n\n`supplyAsync` start beide taken in een andere thread. `thenCombine` wacht tot ze allebei klaar zijn en geeft de twee resultaten aan een `BiFunction`. `thenAccept` drukt af. De `join()` op het einde staat er enkel om het programma lang genoeg te laten leven.",
+  "points": [
+   "`supplyAsync` met een `Supplier`",
+   "`thenCombine` met twee parameters",
+   "Reden van de laatste `join`"
+  ]
+ }
+]

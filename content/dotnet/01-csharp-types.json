@@ -1,0 +1,112 @@
+[
+ {
+  "type": "mc",
+  "q": "Wat is de uitvoer?\n\n```csharp\nstruct Punt { public int X { get; set; } }\n\nvar p1 = new Punt { X = 1 };\nvar p2 = p1;\np2.X = 9;\nConsole.WriteLine($\"{p1.X} {p2.X}\");\n```",
+  "options": [
+   "`1 9`",
+   "`9 9`",
+   "`1 1`",
+   "Compileert niet"
+  ],
+  "answer": [
+   0
+  ],
+  "why": "Een struct is een value type: `p2 = p1` maakt een volledige kopie. Met een class was het `9 9`, want dan delen beide variabelen één object."
+ },
+ {
+  "type": "mc",
+  "q": "Wat is de uitvoer?\n\n```csharp\nvoid Hernoem(Shop s) { s.Name = \"Nieuw\"; }\nvoid Vervang(Shop s) { s = new Shop { Name = \"Ander\" }; }\n\nvar w = new Shop { Name = \"Oud\" };\nHernoem(w);\nVervang(w);\nConsole.WriteLine(w.Name);\n```",
+  "options": [
+   "`Nieuw`",
+   "`Ander`",
+   "`Oud`",
+   "Een exception, want `s` wordt vervangen"
+  ],
+  "answer": [
+   0
+  ],
+  "why": "`Shop` is een class. De methode krijgt een kopie van de referentie: `Hernoem` past het gedeelde object aan, `Vervang` laat enkel de lokale kopie naar een ander object wijzen. Met `ref` was het `Ander`."
+ },
+ {
+  "type": "mc",
+  "q": "Waarvoor staat `out var hour` in `int.TryParse(text, out var hour)`?",
+  "options": [
+   "`TryParse` moet `hour` een waarde geven; het resultaat staat er na de aanroep in",
+   "`hour` moet vooraf een waarde hebben die `TryParse` mag lezen",
+   "`hour` wordt null als de tekst geen getal is",
+   "`hour` bevat de foutmelding als het omzetten mislukt"
+  ],
+  "answer": [
+   0
+  ],
+  "why": "Bij `out` kent de methode verplicht een waarde toe. Vooraf een waarde nodig hebben hoort bij `ref`. Bij een mislukking is `hour` 0, want een `int` kan niet null zijn."
+ },
+ {
+  "type": "fill",
+  "q": "Vul aan zodat er 24 verschijnt als `hour` (een `int?`) leeg is: `Console.WriteLine(hour ___ 24);`",
+  "accept": [
+   "??"
+  ],
+  "why": "`??` geeft de linkerwaarde, tenzij die null is; dan de rechterwaarde."
+ },
+ {
+  "type": "mc",
+  "q": "`int? hour = null;` Wat geeft `hour >= 3`?",
+  "options": [
+   "`False`",
+   "`True`",
+   "`null`",
+   "Een `InvalidOperationException`"
+  ],
+  "answer": [
+   0
+  ],
+  "why": "Een vergelijking met `>=` op een lege nullable geeft `False`. Een exception krijg je pas bij `hour.Value`."
+ },
+ {
+  "type": "mc",
+  "q": "Welke uitspraken over properties zijn juist?",
+  "options": [
+   "`public int HoursOpen => ClosingHour - OpeningHour;` slaat zelf geen waarde op",
+   "Entity Framework en model binding werken standaard met properties, niet met publieke velden",
+   "Een auto-property vereist dat je zelf een privaat veld schrijft",
+   "Een property met enkel `get` kan je overal van buiten de klasse wijzigen"
+  ],
+  "answer": [
+   0,
+   1
+  ],
+  "why": "Een berekende property rekent bij elke aanroep. De compiler maakt het veld van een auto-property zelf. Zonder setter kan je van buiten niet wijzigen."
+ },
+ {
+  "type": "fill",
+  "q": "Welk type gebruik je voor een geheel getal dat ook \"niet ingevuld\" kan zijn? Schrijf het korte type.",
+  "accept": [
+   "int?",
+   "Nullable<int>"
+  ],
+  "why": "`int?` is de korte schrijfwijze van `Nullable<int>`. Een gewone `int` is 0 als er niets is ingevuld."
+ },
+ {
+  "type": "open",
+  "q": "Schrijf een klasse `Bike` met een `Id`, een `FrameNumber` (tekst), een optionele `WeightKg` (geheel getal) en een verzameling `Rentals` van het type `Rental`. Maak daarna een `Bike` met framenummer FR-1 met een object initializer.",
+  "model": "```csharp\npublic class Bike\n{\n    public int Id { get; set; }\n    public string FrameNumber { get; set; }\n    public int? WeightKg { get; set; }\n    public ICollection<Rental> Rentals { get; set; }\n}\n\nvar bike = new Bike { FrameNumber = \"FR-1\" };\n```",
+  "points": [
+   "Properties met `get; set;` in PascalCase",
+   "`int?` voor het optionele getal",
+   "`ICollection<Rental>` voor de verzameling",
+   "Object initializer met accolades"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "Schrijf code die een uur vraagt op de console. Een leeg antwoord geeft `null`, een getal geeft dat getal, andere tekst toont een melding en stopt de methode.",
+  "model": "```csharp\nConsole.Write(\"Uur: \");\nvar text = Console.ReadLine();\n\nint? hour = null;\nif (!string.IsNullOrWhiteSpace(text))\n{\n    if (!int.TryParse(text, out var number))\n    {\n        Console.WriteLine(\"Geef een geheel getal.\");\n        return;\n    }\n\n    hour = number;\n}\n```",
+  "points": [
+   "`int?` begint op null",
+   "Eerst controleren op leeg, dan pas omzetten",
+   "`TryParse` in plaats van `Parse`",
+   "Ongeldige tekst wordt niet stil genegeerd"
+  ]
+ }
+]

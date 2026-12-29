@@ -1,0 +1,142 @@
+[
+ {
+  "type": "mc",
+  "q": "Wat delen de threads van een proces?",
+  "options": [
+   "Het code-segment",
+   "Het data-segment",
+   "De stack",
+   "De program counter"
+  ],
+  "answer": [
+   0,
+   1
+  ],
+  "why": "Elke thread voert zijn eigen functieoproepen uit en heeft daarom een eigen stack en program counter. Globale variabelen staan in het gedeelde data-segment."
+ },
+ {
+  "type": "open",
+  "q": "Lab: je start `client` terwijl `server` nog niet draait. Wat zie je en waarom? En wat gebeurt er als je de server daarna start?",
+  "model": "De client print \"Ga nu een bericht sturen op de queue...\". Zijn `msgget(MSGKEY,511)` heeft geen IPC_CREAT, en de queue bestaat nog niet, dus krijgt hij -1. `msgsnd` mislukt daarna, maar het programma controleert dat niet en stopt zonder foutmelding.\n\nDe server maakt daarna een lege queue en blijft wachten in `msgrcv`, tot je de client opnieuw start.",
+  "points": [
+   "IPC_CREAT staat enkel in de server",
+   "Bericht gaat verloren",
+   "Server blokkeert op een lege queue"
+  ]
+ },
+ {
+  "type": "fill",
+  "q": "Met welk Linux-commando toon je de bestaande message queues?",
+  "accept": [
+   "ipcs",
+   "ipcs -q",
+   "ipcs -a"
+  ],
+  "why": "`ipcs` toont queues, shared memory en semaforen. Met `-q` enkel de message queues."
+ },
+ {
+  "type": "mc",
+  "q": "Wat doet `msgctl(msgid, IPC_RMID, 0)` op het einde van `server.c`?",
+  "options": [
+   "De message queue verwijderen uit het systeem",
+   "Het laatst ontvangen bericht uit de queue wissen",
+   "De toegangsrechten van de queue terugzetten",
+   "De client laten weten dat het bericht ontvangen is"
+  ],
+  "answer": [
+   0
+  ],
+  "why": "Zonder deze call blijft de queue bestaan nadat het programma gestopt is."
+ },
+ {
+  "type": "open",
+  "q": "Hoe kan het OS een stuk geheugen delen tussen twee processen? Geef ook de vier system calls in volgorde.",
+  "model": "Via paging: in de page tables van beide processen verwijzen een of meer pages naar dezelfde frames in het RAM. De paginanummers mogen verschillen.\n\n1. `shmget`: shared memory maken of openen\n2. `shmat`: mappen op een adres in het proces\n3. `shmdt`: unmappen na gebruik\n4. `shmctl`: beheren, o.a. verwijderen\n\nHet geheugen wordt niet vanzelf vrijgegeven als een proces stopt.",
+  "points": [
+   "Zelfde frames in twee page tables",
+   "shmget, shmat, shmdt, shmctl",
+   "Blijft bestaan na het proces"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "`gelijktijdig.c`: thread 1 doet `scanf(naam)`, `sleep(3)`, `printf(naam)`. Thread 2 doet `sleep(2)`, `scanf(naam)`, `printf(naam)`. `naam` is globaal. Je typt meteen \"An\" en op seconde 2,5 \"Bob\". Wat is de uitvoer en waarom?",
+  "model": "Uitvoer: `Bob` en `Bob`.\n\nOp t = 0 leest thread 1 \"An\". Op t = 2,5 leest thread 2 \"Bob\" in dezelfde globale variabele en print Bob. Op t = 3 wordt thread 1 wakker en print de inhoud van `naam`, en dat is nu Bob. \"An\" is overschreven, omdat lezen en printen niet beschermd zijn als critical section.",
+  "points": [
+   "Twee keer Bob",
+   "Gedeelde globale variabele",
+   "Oplossing of oorzaak: geen semafoor rond de critical section"
+  ]
+ },
+ {
+  "type": "fill",
+  "q": "Een semafoor staat op 2. Drie threads doen elk `sem_wait`, daarna doet een thread `sem_post`. Hoeveel threads zijn uiteindelijk door hun `sem_wait` geraakt?",
+  "accept": [
+   "3",
+   "drie"
+  ],
+  "why": "De eerste twee gaan door (2 wordt 1, wordt 0). De derde wacht. Na de post kan ook de derde door, en de waarde is weer 0."
+ },
+ {
+  "type": "mc",
+  "q": "In `semafoor.c` verander je `sem_init(&sema, 0, 1)` in `sem_init(&sema, 0, 0)`. Wat gebeurt er?",
+  "options": [
+   "Beide threads wachten eeuwig aan `sem_wait`",
+   "Beide threads gaan tegelijk de critical section in",
+   "Enkel de tweede thread moet nog op de eerste wachten",
+   "De semafoor wordt gedeeld met andere processen"
+  ],
+  "answer": [
+   0
+  ],
+  "why": "Met startwaarde 0 is het sein neer. Niemand komt voorbij `sem_wait`, dus niemand doet `sem_post`. Delen tussen processen hangt af van het tweede argument."
+ },
+ {
+  "type": "open",
+  "q": "Verklaar de uitvoer van `deadlock.c`, teken wie op wie wacht en geef een oplossing.",
+  "model": "Uitvoer: \"Ik heb 1 gelocked, nu nog 2...\" en \"Ik heb 2 gelocked, nu nog 1...\" (volgorde niet vast), daarna hangt het programma.\n\nThread 1 houdt sema1 en wacht op sema2. Thread 2 houdt sema2 en wacht op sema1. Geen van beide bereikt zijn `sem_post`.\n\n```mermaid\nflowchart LR\n  T1[\"thread 1\"] -->|wacht op sema2 van| T2[\"thread 2\"]\n  T2 -->|wacht op sema1 van| T1\n```\nOplossing: laat ook thread 2 eerst sema1 en dan sema2 nemen.",
+  "points": [
+   "Twee regels, dan niets meer",
+   "Kring van wachten",
+   "Zelfde volgorde van locken"
+  ]
+ },
+ {
+  "type": "mc",
+  "q": "Welke uitspraak over user-level threads (N:1) is juist?",
+  "options": [
+   "De kernel weet niet dat de threads bestaan",
+   "De threads kunnen verspreid over meerdere cores draaien",
+   "Elke wissel van thread vraagt een switch naar kernel mode",
+   "Het OS plant elke thread als een aparte entiteit"
+  ],
+  "answer": [
+   0
+  ],
+  "why": "Het proces heeft zijn eigen threadscheduler. Daardoor is wisselen snel, maar draaien alle threads op een core. De andere uitspraken gelden voor kernel-level threads."
+ },
+ {
+  "type": "open",
+  "q": "`threadvb.c`: beide threads doen `sleep(10)`. Hoelang duurt het programma ongeveer, wat is de laatste regel en waarom?",
+  "model": "Ongeveer 10 seconden. De threads slapen tegelijk, dus de tijden tellen niet op. De laatste regel is \"Threads done!\": main wacht met `pthread_join` op beide threads voor hij die print.",
+  "points": [
+   "Ongeveer 10 s, niet 20",
+   "pthread_join",
+   "Threads done! als laatste"
+  ]
+ },
+ {
+  "type": "mc",
+  "q": "Wat is het verschil tussen master-slave en SMP?",
+  "options": [
+   "Bij SMP kan elke processor de kernel uitvoeren en zelf plannen",
+   "Bij SMP heeft elke processor een eigen afgeschermd geheugen",
+   "Bij master-slave is meer synchronisatie in de kernel nodig",
+   "Bij master-slave plant elke slave zijn eigen processen"
+  ],
+  "answer": [
+   0
+  ],
+  "why": "Bij master-slave draait de kernel enkel op de master, wat eenvoudig is maar een bottleneck kan geven. SMP vraagt net meer synchronisatie. Beide gebruiken shared memory."
+ }
+]

@@ -1,0 +1,130 @@
+[
+ {
+  "type": "mc",
+  "q": "(Voorbeeldvraag uit de slides) Een student wil zowel de resultaten als de foutmeldingen van `find` in één bestand:\n```bash\nfind /etc -name \"*.conf\" 2>&1 > resultaat.txt\n```\nDe \"Permission denied\"-meldingen verschijnen toch op het scherm en staan niet in het bestand. Wat is de fout?",
+  "options": [
+   "`2>&1` werkt enkel in combinatie met `>>` en niet met `>`",
+   "`find` schrijft zijn foutmeldingen naar kanaal 1, dus `2>&1` heeft hier geen effect",
+   "Er ontbreekt een spatie tussen `2>` en `&1`",
+   "De volgorde is verkeerd: `2>&1` kopieert kanaal 2 naar waar kanaal 1 op dat moment wijst (het scherm)"
+  ],
+  "answer": [
+   3
+  ],
+  "why": "Bash verwerkt redirects van links naar rechts. Bij `2>&1` wijst kanaal 1 nog naar het scherm, dus kanaal 2 ook. Daarna verhuist enkel kanaal 1. Juist is `> resultaat.txt 2>&1`. Met `>>` verandert daar niets aan, `find` gebruikt wel degelijk kanaal 2, en een spatie in `2>&1` zetten maakt het juist fout."
+ },
+ {
+  "type": "fill",
+  "q": "(Voorbeeldvraag uit de slides) Vul in zodat de uitvoer het aantal lijnen in `/etc/hosts` weergeeft. Je mag GEEN backquotes gebruiken.\n```bash\necho \"Er zijn ______ lijnen in /etc/hosts\"\n```",
+  "accept": [
+   "$(wc -l < /etc/hosts)",
+   "$(wc -l </etc/hosts)",
+   "$(cat /etc/hosts | wc -l)",
+   "$(cat /etc/hosts|wc -l)",
+   "$(wc --lines < /etc/hosts)",
+   "$(wc --lines </etc/hosts)"
+  ],
+  "why": "`$( )` voert het commando uit binnen de string. De `<` zorgt dat `wc` enkel het getal toont. Met `wc -l /etc/hosts` staat de bestandsnaam er ook bij."
+ },
+ {
+  "type": "mc",
+  "q": "(Voorbeeldvraag uit de slides) Welke opdrachten sturen zowel de gewone uitvoer als de foutmeldingen van `backup.sh` naar het bestand `log.txt`? (meerdere antwoorden mogelijk)",
+  "options": [
+   "`./backup.sh > log.txt 2>&1`",
+   "`./backup.sh 2> log.txt`",
+   "`./backup.sh 2>&1 > log.txt`",
+   "`./backup.sh &> log.txt`",
+   "`./backup.sh > log.txt >&2`"
+  ],
+  "answer": [
+   0,
+   3
+  ],
+  "why": "`> log.txt 2>&1` zet eerst kanaal 1 naar het bestand en laat kanaal 2 volgen. `&>` is de korte vorm. `2> log.txt` vangt enkel fouten. Bij `2>&1 > log.txt` blijven de fouten op het scherm. Bij `> log.txt >&2` wordt kanaal 1 opnieuw omgeleid, naar kanaal 2 en dus naar het scherm: `log.txt` blijft leeg."
+ },
+ {
+  "type": "open",
+  "q": "(Voorbeeldvraag uit de slides) Een gewone gebruiker met sudo-rechten wil een regel toevoegen aan `/etc/hosts` met:\n```bash\nsudo echo \"8.8.8.8 google.com\" >> /etc/hosts\n```\nDit geeft \"Permission denied\". Leg uit waarom `sudo` hier niet helpt (wie voert de omleiding uit?) en geef een commandline-oplossing. Leg uit welke rol elk commando heeft.",
+  "model": "De omleiding `>> /etc/hosts` wordt uitgevoerd door de shell van de gewone gebruiker, nog voor `sudo` start. Die shell heeft geen schrijfrechten op `/etc/hosts`. `sudo` geeft enkel aan `echo` rootrechten, en `echo` schrijft gewoon naar kanaal 1.\n\n```bash\necho \"8.8.8.8 google.com\" | sudo tee -a /etc/hosts\n```\n- `echo` maakt de tekst. Dat kan als gewone gebruiker.\n- `|` stuurt die tekst naar de invoer van `tee`.\n- `sudo` start `tee` als root.\n- `tee -a` opent zelf het bestand, nu met rootrechten, en voegt toe. Zonder `-a` overschrijft `tee` het hele bestand.\n\nAlternatief: `sudo bash -c 'echo \"8.8.8.8 google.com\" >> /etc/hosts'`. Dan doet een rootshell de omleiding.",
+  "points": [
+   "De eigen shell voert de omleiding uit, niet `sudo` of `echo`",
+   "Werkende oplossing met `sudo tee -a` (of `sudo bash -c`)",
+   "`-a` vermeld: toevoegen in plaats van overschrijven",
+   "Rol van elk commando uitgelegd"
+  ]
+ },
+ {
+  "type": "mc",
+  "q": "Wat is de uitvoer?\n```bash\nnaam=\"Jan\"\necho \"Dag $naam\" 'Dag $naam' \"Dag $naampje\"\n```",
+  "options": [
+   "`Dag Jan Dag Jan Dag Janpje`",
+   "`Dag Jan Dag $naam Dag`",
+   "`Dag Jan Dag $naam Dag Janpje`",
+   "`Dag $naam Dag Jan Dag`"
+  ],
+  "answer": [
+   1
+  ],
+  "why": "Dubbele quotes vullen `$naam` in, enkele quotes laten alles letterlijk staan. `$naampje` is een andere variabele, die niet bestaat en dus leeg is. Bedoel je Janpje, dan schrijf je `${naam}pje`."
+ },
+ {
+  "type": "mc",
+  "q": "Een script wordt gestart met `./toon.sh \"rood blauw\" groen`. Welke uitspraken zijn juist? (meerdere antwoorden mogelijk)",
+  "options": [
+   "`$#` is 2",
+   "`$1` is `rood blauw`",
+   "`$2` is `blauw`",
+   "`for x in \"$@\"` doorloopt de lus 2 keer",
+   "`for x in \"$*\"` doorloopt de lus 2 keer"
+  ],
+  "answer": [
+   0,
+   1,
+   3
+  ],
+  "why": "De quotes op de commandline maken van `rood blauw` 1 argument, dus er zijn er 2 en `$2` is `groen`. `\"$@\"` houdt elk argument apart: 2 rondes. `\"$*\"` plakt alles tot 1 string: 1 ronde."
+ },
+ {
+  "type": "fill",
+  "q": "Welke speciale variabele bevat de proces ID van het laatst gestarte achtergrondproces?",
+  "accept": [
+   "$!",
+   "!"
+  ],
+  "why": "`$!` is de PID van het laatste proces dat je met `&` startte, bv. om het te stoppen met `kill $!`. `$$` is de PID van het script zelf."
+ },
+ {
+  "type": "fill",
+  "q": "Met welk commando voer je `test.sh` uit zodat bash elke uitgevoerde lijn toont?",
+  "accept": [
+   "bash -x test.sh",
+   "bash -x ./test.sh"
+  ],
+  "why": "De optie `-x` toont een trace: elke lijn met een `+` ervoor, nadat variabelen zijn ingevuld."
+ },
+ {
+  "type": "mc",
+  "q": "Wat loopt fout in dit script?\n```bash\n#!/bin/bash\ndoel = \"/tmp/backup\"\ncp verslag.txt $doel\n```",
+  "options": [
+   "De variabele moet in hoofdletters staan, anders vindt `cp` ze niet",
+   "In een script moet je `$doel = \"/tmp/backup\"` schrijven",
+   "Door de spaties rond `=` probeert bash een commando `doel` uit te voeren",
+   "Een pad mag niet tussen dubbele quotes staan in een toekenning"
+  ],
+  "answer": [
+   2
+  ],
+  "why": "Een toekenning heeft geen spaties: `doel=\"/tmp/backup\"`. Nu krijg je `doel: command not found` en blijft de variabele leeg. Kleine letters zijn net de afspraak voor eigen variabelen, de `$` hoort niet bij een toekenning, en quotes zijn altijd goed."
+ },
+ {
+  "type": "open",
+  "q": "Schrijf `systeeminfo.sh`. Het script toont in 1 zin de login van de gebruiker, het aantal argumenten en het aantal gebruikers in `/etc/passwd`. Voorbeeld:\n```\nGebruiker student gaf 2 argumenten, er zijn 59 gebruikers\n```\nGebruik `$( )` en geen backquotes.",
+  "model": "```bash\n#!/bin/bash\n# Functie: Toont de login, het aantal argumenten en het aantal gebruikers\n# Naam:    systeeminfo.sh\n\nlogin=$(whoami)\naantal=$(wc -l < /etc/passwd)\n\necho \"Gebruiker $login gaf $# argumenten, er zijn $aantal gebruikers\"\n```\nElke lijn in `/etc/passwd` is 1 gebruiker. Door `<` krijg je enkel het getal. Vergeet `chmod +x systeeminfo.sh` niet.",
+  "points": [
+   "Eerste lijn is `#!/bin/bash`",
+   "Toekenningen zonder spaties en zonder `$`",
+   "`wc -l` met `<`, zodat de bestandsnaam niet mee in de uitvoer staat",
+   "`$#` gebruikt voor het aantal argumenten"
+  ]
+ }
+]

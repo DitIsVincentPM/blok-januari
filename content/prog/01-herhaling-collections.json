@@ -1,0 +1,74 @@
+[
+ {
+  "type": "mc",
+  "q": "Waarmee beslist een `TreeSet` zonder comparator of een element al aanwezig is?",
+  "options": [
+   "Met `compareTo` van het element",
+   "Met `equals` van het element",
+   "Met `hashCode` en daarna `equals`",
+   "Met `==` op de referenties"
+  ],
+  "answer": [
+   0
+  ],
+  "why": "Een `TreeSet` zoekt zijn plaats in de boom met `compareTo`. Is het resultaat 0, dan geldt het element als dubbel. `equals` en `hashCode` worden niet gebruikt."
+ },
+ {
+  "type": "mc",
+  "q": "Een klasse overridet `equals`, maar niet `hashCode`. Je voegt twee gelijke objecten toe aan een `HashSet`. Wat gebeurt er normaal?",
+  "options": [
+   "Beide objecten komen in de set",
+   "Het tweede object wordt geweigerd",
+   "Er volgt een `ClassCastException`",
+   "De code compileert niet meer"
+  ],
+  "answer": [
+   0
+  ],
+  "why": "De twee objecten krijgen de hashcode van `Object`, die normaal verschilt. De set vergelijkt ze dan niet eens met `equals`."
+ },
+ {
+  "type": "fill",
+  "q": "`List<Integer> l = new ArrayList<>(List.of(5, 6, 7)); l.remove(1);` Welk getal is verwijderd?",
+  "accept": [
+   "6",
+   "het getal 6",
+   "zes"
+  ],
+  "why": "`remove(int)` verwijdert op index. Op index 1 staat 6. Het getal 1 verwijderen doe je met `Integer.valueOf(1)`."
+ },
+ {
+  "type": "mc",
+  "q": "Welke collection onthoudt de invoegvolgorde en weigert dubbels?",
+  "options": [
+   "`LinkedHashSet`",
+   "`TreeSet`",
+   "`LinkedList`",
+   "`HashSet`"
+  ],
+  "answer": [
+   0
+  ],
+  "why": "`LinkedHashSet` combineert een hashtabel met een lijst in invoegvolgorde. `TreeSet` sorteert, `HashSet` garandeert geen volgorde en `LinkedList` laat dubbels toe."
+ },
+ {
+  "type": "open",
+  "q": "Leg uit waarom verwijderen in een for-each-lus fout loopt en hoe je het wel doet.",
+  "model": "Een for-each gebruikt achter de schermen een iterator. Wijzig je de collection rechtstreeks met `set.remove(x)`, dan merkt de iterator bij de volgende stap dat de collection gewijzigd is en gooit hij een `ConcurrentModificationException`. Oplossing: gebruik zelf een `Iterator` en roep `iterator.remove()` op na `next()`, of gebruik `removeIf`.",
+  "points": [
+   "Noemt `ConcurrentModificationException`",
+   "Legt uit dat de iterator de wijziging niet kent",
+   "Geeft `iterator.remove()` of `removeIf` als oplossing"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "Wat is het verschil tussen `Comparable` en `Comparator`?",
+  "model": "`Comparable<T>` implementeert de klasse zelf, met `compareTo(T other)`. Dat is de ene natuurlijke volgorde. Een `Comparator<T>` is een apart object met `compare(T a, T b)`. Je kan er zoveel maken als je wil, ook voor een klasse die je niet kan wijzigen.",
+  "points": [
+   "`Comparable` zit in de klasse zelf, met één parameter",
+   "`Comparator` staat los, met twee parameters",
+   "Eén natuurlijke volgorde tegenover meerdere extra volgordes"
+  ]
+ }
+]

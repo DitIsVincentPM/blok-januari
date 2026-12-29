@@ -1,0 +1,102 @@
+[
+ {
+  "type": "open",
+  "q": "Schrijf uit het hoofd het skelet voor een script dat als root moet lopen, precies 1 argument krijgt (een bestaande directory) en `tar` nodig heeft. Schrijf nog geen echt werk, enkel hoofding, functies en controles.",
+  "model": "```bash\n#!/bin/bash\n# Functie:    ...\n# Naam:       script.sh\n# Argumenten: $1 directory\n# Requires:   tar\n# Exit:       1 = fout gebruik, 2 = geen root, 3 = tar ontbreekt, 4 = geen directory\n\nfunction fout() {\n  # $1 = foutmelding, $2 = exit code\n  echo \"Fout in $(basename \"$0\"): $1\" >&2\n  exit \"$2\"\n}\n\n[ $# -eq 1 ] || fout \"Usage: sudo ./$(basename \"$0\") directory\" 1\n[ \"$(id -u)\" = \"0\" ] || fout \"opstarten als root\" 2\ncommand -v tar >/dev/null 2>&1 || fout \"tar ontbreekt. Installeer: sudo dnf install tar\" 3\n[ -d \"$1\" ] || fout \"$1 is geen directory\" 4\n\n# hier komt het werk\nexit 0\n```\nMet `if ... then ... fi` is het even goed. Belangrijk is dat elke fout een melding op kanaal 2 en een eigen exit code heeft.",
+  "points": [
+   "Shebang en commentaar bovenaan",
+   "Usage met `$(basename \"$0\")`",
+   "Rootcontrole met `id -u`",
+   "`command -v` voor `tar`",
+   "Alle fouten naar `>&2` met `exit`"
+  ]
+ },
+ {
+  "type": "mc",
+  "q": "Waarom staat de controle op `--help` voor de rootcontrole?",
+  "options": [
+   "Omdat `id -u` de waarde van `$1` overschrijft",
+   "Omdat een gewone gebruiker anders de help niet kan lezen",
+   "Omdat een functie na `id -u` niet meer opgeroepen kan worden",
+   "Omdat `exit 0` enkel werkt voor de eerste `exit 1`"
+  ],
+  "answer": [
+   1
+  ],
+  "why": "Staat de rootcontrole eerst, dan stopt het script voor de help getoond wordt. Technisch werkt elke volgorde: `id -u` verandert geen argumenten en `exit` stopt gewoon waar het staat."
+ },
+ {
+  "type": "mc",
+  "q": "Een student schrijft:\n```bash\nfunction fout() {\n  echo \"Fout: $1\" >&2\n}\n[ -d \"$1\" ] || fout \"$1 is geen directory\"\necho \"Backup van $1 gestart\"\n```\nWat gebeurt er bij een directory die niet bestaat?",
+  "options": [
+   "Enkel de foutmelding, want `||` stopt het script",
+   "Enkel \"Backup van ... gestart\", want `fout` krijgt een lege `$1`",
+   "De foutmelding en daarna ook \"Backup van ... gestart\"",
+   "Een syntaxfout, want na `||` mag geen functie staan"
+  ],
+  "answer": [
+   2
+  ],
+  "why": "De functie schrijft de melding maar bevat geen `exit`, dus het script loopt door. `||` bepaalt enkel of `fout` uitgevoerd wordt. Voeg `exit 1` toe in de functie."
+ },
+ {
+  "type": "fill",
+  "q": "Welk commando controleert enkel de syntax van `test.sh`, zonder het uit te voeren?",
+  "accept": [
+   "bash -n test.sh",
+   "bash -n ./test.sh"
+  ],
+  "why": "`-n` leest het script maar voert niets uit. Handig bij scripts met `useradd` of `rm`. Ook `shellcheck test.sh` voert niets uit, maar geeft veel meer opmerkingen."
+ },
+ {
+  "type": "mc",
+  "q": "Welke test hoort bij \"het argument is een bestaand bestand dat niet leeg is\"?",
+  "options": [
+   "`[ -n \"$1\" ]`",
+   "`[ -f \"$1\" ]`",
+   "`[ -s \"$1\" ]`",
+   "`[ -z \"$1\" ]`"
+  ],
+  "answer": [
+   2
+  ],
+  "why": "`-s` test of het bestand bestaat en groter is dan 0 bytes. `-f` is ook waar voor een leeg bestand. `-n` en `-z` kijken naar de tekst van het argument, niet naar een bestand."
+ },
+ {
+  "type": "open",
+  "q": "Verbeter dit script. Zoek minstens vijf problemen volgens de best practices.\n```bash\nPATH=$1\nif [ -d $PATH ]\n  then\n    tar -cf backup.tar $PATH\n    echo \"Gelukt\"\n  else\n    echo \"Geen directory\"\nfi\n```",
+  "model": "Problemen:\n1. Geen `#!/bin/bash` en geen commentaar.\n2. `PATH` is een omgevingsvariabele. Na `PATH=$1` vindt bash `tar` niet meer.\n3. Geen quotes: een naam met spaties breekt de test en `tar`.\n4. Geen controle of er een argument is.\n5. \"Gelukt\" verschijnt ook als `tar` mislukt.\n6. De foutmelding gaat naar kanaal 1 en er is geen exit code verschillend van 0.\n\n```bash\n#!/bin/bash\n# Functie:    Maakt een tar van een directory\n# Argumenten: $1 directory\n# Exit:       1 = fout gebruik, 2 = geen directory, 3 = tar mislukt\n\nif [ $# -ne 1 ]; then\n  echo \"Usage: ./$(basename \"$0\") directory\" >&2\n  exit 1\nfi\n\ndirectory=\"$1\"\nif ! [ -d \"$directory\" ]; then\n  echo \"$directory is geen directory\" >&2\n  exit 2\nfi\n\nif ! tar -cf backup.tar \"$directory\"; then\n  echo \"Backup van $directory mislukt\" >&2\n  exit 3\nfi\necho \"Gelukt\"\n```",
+  "points": [
+   "`PATH` herkend als gevaarlijke naam",
+   "Quotes toegevoegd",
+   "Argument gecontroleerd",
+   "Exit code van `tar` gebruikt",
+   "Fouten naar `>&2` met `exit`"
+  ]
+ },
+ {
+  "type": "mc",
+  "q": "In welke volgorde zet je deze delen?",
+  "options": [
+   "functies, help, controles, werk",
+   "help, controles, werk, functies",
+   "controles, functies, help, werk",
+   "werk, controles, functies, help"
+  ],
+  "answer": [
+   0
+  ],
+  "why": "Functies moeten gedefinieerd zijn voor je ze oproept, ook voor de help. Controles komen voor het werk, zodat er niets half gebeurt met foute invoer."
+ },
+ {
+  "type": "open",
+  "q": "Schrijf `kopieer.sh bron doel`. Beide argumenten zijn verplicht. `bron` moet een leesbaar bestand zijn (anders exit 2), `doel` een schrijfbare directory (anders exit 3). Bestaat het bestand al in `doel`, overschrijf dan niet en stop met exit 4. Bij succes toon je \"bron gekopieerd naar doel\".",
+  "model": "```bash\n#!/bin/bash\n# Functie:    Kopieert een bestand zonder iets te overschrijven\n# Naam:       kopieer.sh\n# Argumenten: $1 bronbestand, $2 doeldirectory\n# Exit:       1 = fout gebruik, 2 = bron, 3 = doel, 4 = bestaat al, 5 = cp mislukt\n\nfunction fout() {\n  echo \"Fout in $(basename \"$0\"): $1\" >&2\n  exit \"$2\"\n}\n\n[ $# -eq 2 ] || fout \"Usage: ./$(basename \"$0\") bron doel\" 1\nbron=\"$1\"\ndoel=\"$2\"\n[ -f \"$bron\" -a -r \"$bron\" ] || fout \"$bron is geen leesbaar bestand\" 2\n[ -d \"$doel\" -a -w \"$doel\" ] || fout \"$doel is geen schrijfbare directory\" 3\n\nnaam=\"${bron##*/}\"\n[ -e \"$doel/$naam\" ] && fout \"$doel/$naam bestaat al\" 4\n\ncp \"$bron\" \"$doel\" || fout \"kopiëren mislukt\" 5\necho \"$bron gekopieerd naar $doel\"\n```\n`${bron##*/}` haalt de naam uit een pad zoals `/tmp/a.txt`, zodat je juist controleert of het bestand al in `doel` staat.",
+  "points": [
+   "Vier controles met de juiste exit codes",
+   "`-f` met `-r`, `-d` met `-w`",
+   "Naam zonder pad gebruikt voor de test op overschrijven",
+   "Exit code van `cp` gecontroleerd"
+  ]
+ }
+]

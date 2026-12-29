@@ -1,0 +1,112 @@
+[
+ {
+  "type": "mc",
+  "q": "Aan welk kenmerk in een klassediagram herken je Composite het zekerst?",
+  "options": [
+   "Eén klasse met een private constructor en een statische methode",
+   "Eén klasse die een interface implementeert en er ook een verzameling van bevat",
+   "Eén klasse die een interface implementeert en één object van een andere klasse bevat",
+   "Eén interface met meerdere implementaties waarvan de client er één kiest"
+  ],
+  "answer": [
+   1
+  ],
+  "why": "\"Is een component\" en \"bevat components\" samen maken de boom mogelijk. Een private constructor wijst op Singleton of een factory, één object van een andere klasse op Adapter, en kiezen tussen implementaties op Strategy."
+ },
+ {
+  "type": "mc",
+  "q": "Een bestelling gaat van Geplaatst naar Betaald naar Verzonden. In elke fase gedraagt `annuleer()` zich anders, en de fase wijzigt door acties op de bestelling zelf. Welk pattern past het best?",
+  "options": [
+   "Strategy",
+   "Observer",
+   "State",
+   "Adapter"
+  ],
+  "answer": [
+   2
+  ],
+  "why": "Het gedrag hangt af van de interne fase en het object gaat zelf over naar de volgende fase. Bij Strategy kiest de client het algoritme van buitenaf."
+ },
+ {
+  "type": "mc",
+  "q": "Wat is een nadeel van de klasse adapter `extends LinkedList<HelpDeskItem> implements HelpDeskQueue`? (meerdere juist)",
+  "options": [
+   "Wie de adapterklasse kent, kan ook `clear()` en andere lijstmethoden oproepen",
+   "De adapter kan geen andere superklasse meer hebben",
+   "De adapter kan niet als `HelpDeskQueue` gebruikt worden",
+   "Elke oproep moet via een attribuut doorgegeven worden"
+  ],
+  "answer": [
+   0,
+   1
+  ],
+  "why": "Overerving brengt alle publieke methoden van `LinkedList` mee en Java staat maar één superklasse toe. De klasse implementeert de target-interface wel. Doorgeven via een attribuut hoort bij de object adapter."
+ },
+ {
+  "type": "mc",
+  "q": "Wat drukt deze code af?\n```java\nPoint p = new Point(3);\nSubscriber s = (event, source) -> System.out.print(source + \" \");\np.subscribe(s);\np.doubleX();\np.subscribe(s);\np.doubleX();\n```\n`subscribe` voegt gewoon toe aan een `ArrayList`, `toString` geeft `(x)`.",
+  "options": [
+   "(6) (12)",
+   "(6) (12) (12)",
+   "(3) (6) (6)",
+   "(6) (6) (12)"
+  ],
+  "answer": [
+   1
+  ],
+  "why": "Bij de eerste verdubbeling staat `s` één keer in de lijst, daarna twee keer. `x` wijzigt vóór de melding, dus zie je de nieuwe waarde. Wil je dubbels vermijden, controleer dan met `contains` in `subscribe`."
+ },
+ {
+  "type": "fill",
+  "q": "Welke rolnaam krijgt `List` in het voorbeeld waarin `Queue2ListAdapter` de interface `HelpDeskQueue` implementeert met een `List`?",
+  "accept": [
+   "adaptee",
+   "de adaptee"
+  ],
+  "why": "De adaptee is de bestaande klasse die het werk kan maar de verkeerde interface heeft. `HelpDeskQueue` is de target."
+ },
+ {
+  "type": "open",
+  "q": "Een menukaart bestaat uit gerechten (met prijs) en menu's. Een menu bevat gerechten en andere menu's; de prijs is de som van de onderdelen. Teken het klassediagram, noem het pattern met de rollen, en schrijf de klasse `Menu`.",
+  "model": "Composite. Component = `MenuItem`, leaf = `Gerecht`, composite = `Menu`.\n```mermaid\nclassDiagram\nclass MenuItem {\n  <<interface>>\n  +getPrijs() double\n}\nclass Gerecht {\n  -double prijs\n  +getPrijs() double\n}\nclass Menu {\n  +getPrijs() double\n  +add(item)\n  +remove(item)\n}\nMenuItem <|.. Gerecht\nMenuItem <|.. Menu\nMenu o-- \"*\" MenuItem : items\n```\n```java\npublic class Menu implements MenuItem {\n  private final List<MenuItem> items = new ArrayList<>();\n  public void add(MenuItem item)    { items.add(item); }\n  public void remove(MenuItem item) { items.remove(item); }\n  public double getPrijs() {\n    double som = 0;\n    for (MenuItem item : items) { som += item.getPrijs(); }\n    return som;\n  }\n}\n```",
+  "points": [
+   "Interface geïmplementeerd door zowel Gerecht als Menu",
+   "Menu bevat een lijst van het interfacetype",
+   "getPrijs roept recursief de kinderen op",
+   "Rollen component, leaf en composite aan de juiste klassen gekoppeld"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "Een weerstation meet de temperatuur. Een scherm en een alarm moeten reageren bij elke nieuwe meting, en later komen er nog bij. Teken klassediagram en sequentiediagram van één nieuwe meting. Schrijf ook `Weerstation`.",
+  "model": "Observer (publish-subscribe).\n```mermaid\nclassDiagram\nclass Weerstation {\n  -double temperatuur\n  +subscribe(s)\n  +unsubscribe(s)\n  +nieuweMeting(t)\n}\nclass MetingSubscriber {\n  <<interface>>\n  +update(temperatuur)\n}\nWeerstation --> \"*\" MetingSubscriber\nMetingSubscriber <|.. Scherm\nMetingSubscriber <|.. Alarm\n```\n```mermaid\nsequenceDiagram\nparticipant C as Client\nparticipant W as station:Weerstation\nparticipant S as s:MetingSubscriber\nC->>W: nieuweMeting(31.5)\nloop voor elke subscriber\nW->>S: update(31.5)\nend\n```\n```java\npublic class Weerstation {\n  private final List<MetingSubscriber> subscribers = new ArrayList<>();\n  private double temperatuur;\n  public void subscribe(MetingSubscriber s)   { subscribers.add(s); }\n  public void unsubscribe(MetingSubscriber s) { subscribers.remove(s); }\n  public void nieuweMeting(double t) {\n    temperatuur = t;\n    subscribers.forEach(s -> s.update(t));\n  }\n}\n```",
+  "points": [
+   "Weerstation kent enkel de interface",
+   "Associatie met multipliciteit *",
+   "subscribe en unsubscribe aanwezig",
+   "Loop in het sequentiediagram, gestart door nieuweMeting"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "Pas het State-pattern toe op `Creature` (kikker zegt \"Ribbet!\", na `kiss()` wordt het een prins die \"Darling!\" zegt). Geef de code en leg uit wat je wint tegenover de boolean.",
+  "model": "```java\npublic interface CreatureState { String greet(); CreatureState kiss(); }\npublic class Frog implements CreatureState {\n  public String greet() { return \"Ribbet!\"; }\n  public CreatureState kiss() { return new Prince(); }\n}\npublic class Prince implements CreatureState {\n  public String greet() { return \"Darling!\"; }\n  public CreatureState kiss() { return this; }\n}\npublic class Creature {\n  private CreatureState state = new Frog();\n  public String greet() { return state.greet(); }\n  public void kiss()    { state = state.kiss(); }\n}\n```\nWinst: geen `if` meer in elke methode, al het gedrag van één toestand staat samen, en een nieuwe toestand is een nieuwe klasse (OCP). Voor maar twee toestanden en één methode is het wel veel code.",
+  "points": [
+   "Interface met een klasse per toestand",
+   "Creature delegeert greet en vervangt zijn toestand bij kiss",
+   "De publieke methoden van Creature zijn niet gewijzigd",
+   "Voordeel met OCP of het verdwijnen van de if verklaard"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "Leg het verschil uit tussen Strategy en State, en geef van elk een voorbeeld uit een webshop.",
+  "model": "Beide hebben een context met een attribuut van een interfacetype en meerdere implementaties. Strategy: de client kiest van buitenaf hoe iets gebeurt, en de varianten kennen elkaar niet. Voorbeeld: betalen met kaart of PayPal, of een kortingsregel. State: het gedrag hangt af van de fase, en het object gaat zelf over naar een andere toestand. Voorbeeld: een bestelling die Geplaatst, Betaald of Verzonden is, en waarbij annuleren telkens iets anders doet.",
+  "points": [
+   "Gelijkenis in structuur vermeld",
+   "Wie kiest: client of het object zelf",
+   "Overgangen horen bij State",
+   "Twee passende voorbeelden"
+  ]
+ }
+]

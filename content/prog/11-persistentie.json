@@ -1,0 +1,82 @@
+[
+ {
+  "type": "mc",
+  "q": "Welke waarde heeft een `transient int moons` na het deserialiseren?",
+  "options": [
+   "0",
+   "De waarde van bij het wegschrijven",
+   "-1",
+   "Er volgt een `NotSerializableException`"
+  ],
+  "answer": [
+   0
+  ],
+  "why": "`transient` attributen worden niet opgeslagen en krijgen de standaardwaarde van hun type."
+ },
+ {
+  "type": "mc",
+  "q": "Welke methode gebruik je voor een `DELETE` als je wil weten hoeveel rijen verwijderd zijn?",
+  "options": [
+   "`executeUpdate`",
+   "`executeQuery`",
+   "`execute`",
+   "`executeDelete`"
+  ],
+  "answer": [
+   0
+  ],
+  "why": "`executeUpdate` geeft het aantal gewijzigde rijen terug. `executeQuery` dient voor `SELECT`."
+ },
+ {
+  "type": "mc",
+  "q": "Waarom beschermt een `PreparedStatement` tegen SQL-injectie?",
+  "options": [
+   "De invoer wordt als waarde behandeld en nooit als SQL gelezen",
+   "De invoer wordt eerst versleuteld en dan pas doorgestuurd",
+   "De databank weigert elke tekst met een aanhalingsteken",
+   "De query wordt maar één keer per verbinding toegelaten"
+  ],
+  "answer": [
+   0
+  ],
+  "why": "De query is al ontleed voor de waarden binnenkomen. Een aanhalingsteken in de invoer kan de structuur niet meer veranderen."
+ },
+ {
+  "type": "fill",
+  "q": "Met welk nummer begint de telling van de `?` in een `PreparedStatement`?",
+  "accept": [
+   "1",
+   "één",
+   "een"
+  ],
+  "why": "Anders dan bij arrays en lijsten begint JDBC bij 1, ook voor kolomnummers in een `ResultSet`."
+ },
+ {
+  "type": "fill",
+  "q": "Welke exception krijg je als de `serialVersionUID` van het bestand niet overeenkomt met die van de klasse?",
+  "accept": [
+   "InvalidClassException",
+   "java.io.InvalidClassException"
+  ],
+  "why": "Daarom declareer je het nummer zelf en wijzig je het alleen als oude bestanden echt niet meer bruikbaar zijn."
+ },
+ {
+  "type": "open",
+  "q": "Leg het DAO-pattern uit en geef een voordeel.",
+  "model": "Een Data Access Object bundelt alle code die met de databron praat. De rest van het programma roept methoden als `insert` en `retrieve` op en wisselt gewone objecten uit (transfer objects), zonder SQL te kennen. Voordelen: de bedrijfslogica en de opslag zijn gescheiden, je kan van databank wisselen door alleen de DAO te vervangen, en je kan de DAO apart testen.",
+  "points": [
+   "Aparte laag voor de databank",
+   "Interface met objecten als parameter en resultaat",
+   "Concreet voordeel"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "Hoe bewaar je een `LocalDate` en een enum met JDBC, en hoe lees je ze terug?",
+  "model": "```java\nstatement.setDate(3, Date.valueOf(planet.getDiscovered()));\nstatement.setString(2, planet.getType().name());\n\nLocalDate datum = resultSet.getDate(\"discovered\").toLocalDate();\nPlanetType type = PlanetType.valueOf(resultSet.getString(\"type\"));\n```\n\n`Date` is hier `java.sql.Date`.",
+  "points": [
+   "`Date.valueOf` en `toLocalDate`",
+   "`name()` en `valueOf`"
+  ]
+ }
+]

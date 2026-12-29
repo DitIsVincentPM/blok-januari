@@ -1,0 +1,94 @@
+[
+ {
+  "type": "open",
+  "q": "Casus: R1 heeft G0/0 = 10.10.1.1/24 (PC-A) en G0/1 = 10.10.12.1/30. R2 heeft G0/1 = 10.10.12.2/30, G0/0 = 10.10.2.1/24 (PC-B). PC-A bereikt PC-B niet.\n```text\nR1# show running-config | include ip route\nip route 0.0.0.0 0.0.0.0 10.10.21.2\nR1# show ip route static\n(leeg)\nR2# show running-config | include ip route\nip route 10.10.1.0 255.255.255.0 10.10.12.1\n```\nWat is de fout, wat bewijst ze, en welke commando's typ je?",
+  "model": "De next hop op R1 is een tikfout: 10.10.**21**.2 in plaats van 10.10.**12**.2. Bewijs: de route staat in de configuratie maar niet in de tabel, want de next hop is niet bereikbaar. R2 is in orde.\n```text\nR1(config)# no ip route 0.0.0.0 0.0.0.0 10.10.21.2\nR1(config)# ip route 0.0.0.0 0.0.0.0 10.10.12.2\nR1(config)# end\nR1# show ip route\nR1# copy running-config startup-config\n```\nControle: `S* 0.0.0.0/0 [1/0] via 10.10.12.2` en een ping van PC-A naar PC-B.",
+  "points": [
+   "Verschil tussen config en tabel als bewijs",
+   "Oude route verwijderd",
+   "R2 als correct herkend"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "Verdeel 10.50.0.0/24 in: LAN X met 60 hosts, LAN Y met 28 hosts, LAN Z met 12 hosts en één routerlink. Werk van groot naar klein. Geef per subnet netwerkadres, prefix, broadcast en wildcard.",
+  "model": "| Netwerk | Prefix | Broadcast | Wildcard |\n|---|---|---|---|\n| X (60) | 10.50.0.0/26 | 10.50.0.63 | 0.0.0.63 |\n| Y (28) | 10.50.0.64/27 | 10.50.0.95 | 0.0.0.31 |\n| Z (12) | 10.50.0.96/28 | 10.50.0.111 | 0.0.0.15 |\n| Link | 10.50.0.112/30 | 10.50.0.115 | 0.0.0.3 |\n\nControle: /26 heeft 62 hosts, /27 heeft er 30, /28 heeft er 14, /30 heeft er 2.",
+  "points": [
+   "Kleinste passende blok",
+   "Geen overlap",
+   "Wildcards juist"
+  ]
+ },
+ {
+  "type": "mc",
+  "q": "In casus 2 valt de link R1-R2 uit. R2 heeft geen floating route, R1 en R3 zijn juist. Wat ziet PC1 bij een ping naar de server?",
+  "options": [
+   "`Destination host unreachable` van R1, want R1 heeft geen route.",
+   "`Request timed out`, want het antwoord raakt niet terug.",
+   "`TTL expired in transit`, want R1 en R3 vormen een lus.",
+   "Gewone antwoorden, want R3 vangt alles op."
+  ],
+  "answer": [
+   1
+  ],
+  "why": "Het request komt via R3 aan. R2 heeft geen route meer naar 192.168.1.0/24 en dropt het antwoord. PC1 krijgt daar geen melding van."
+ },
+ {
+  "type": "open",
+  "q": "Een gebruiker kan `https://portaal.example` niet openen. Je krijgt:\n```text\nC:\\> nslookup portaal.example\nAddress:  192.0.2.44\nC:\\> ping 192.0.2.44\nReply from 192.0.2.44: bytes=32 time=12ms TTL=57\nC:\\> curl.exe -I https://portaal.example\ncurl: (7) Failed to connect to portaal.example port 443: Connection refused\nC:\\> curl.exe -I http://portaal.example\nHTTP/1.1 200 OK\n```\nWat werkt, wat is het probleem, en waar kijk je?",
+  "model": "Werkt: DNS (er is een adres), routing (ping lukt) en de webserver op poort 80 (200 OK).\n\nProbleem: op poort 443 luistert niets (`Connection refused`). Het is geen certificaatfout, want zo ver komt de client niet.\n\nControleer op de server: staat `listen 443 ssl;` in de nginx-configuratie, is ze foutloos (`nginx -t`) en herladen? Bij Docker: is poort 443 gepubliceerd (`-p 443:443`)?",
+  "points": [
+   "DNS en routing uitgesloten met bewijs",
+   "Refused betekent geen dienst op die poort",
+   "Concrete controles"
+  ]
+ },
+ {
+  "type": "mc",
+  "q": "`curl -v` toont telkens: `http://site.be` geeft 301 naar `https://site.be`, en `https://site.be` geeft 301 naar `http://site.be`. Wat is het probleem?",
+  "options": [
+   "Het certificaat is verlopen, dus de browser valt terug op HTTP.",
+   "De browser bewaart een oude kopie door `max-age`.",
+   "De DNS-server geeft twee verschillende adressen.",
+   "De configuratie bevat een redirectlus tussen HTTP en HTTPS."
+  ],
+  "answer": [
+   3
+  ],
+  "why": "Beide kanten sturen naar elkaar door. Vaak denkt een backend achter een TLS-proxy dat de client HTTP gebruikt. Alleen HTTP mag naar HTTPS omleiden."
+ },
+ {
+  "type": "open",
+  "q": "Uitvoer op R1 (LAN 192.168.10.0/24). R2 heeft LAN 192.168.20.0/24 op G0/0.\n```text\nR1# show ip ospf neighbor\n2.2.2.2    1   FULL/DR   00:00:33   10.0.0.2   GigabitEthernet0/1\nR1# show ip route ospf\n(leeg)\nR2# show running-config | section ospf\nrouter ospf 1\n router-id 2.2.2.2\n network 10.0.0.0 0.0.0.3 area 0\n network 192.168.2.0 0.0.0.255 area 0\n```\nWat is de fout en wat is de oplossing?",
+  "model": "De buur is FULL, dus link, area en timers zijn goed. R2 kondigt zijn LAN niet aan: `network 192.168.2.0` past niet op de interface 192.168.20.1 (tikfout, 2 in plaats van 20).\n```text\nR2(config)# router ospf 1\nR2(config-router)# no network 192.168.2.0 0.0.0.255 area 0\nR2(config-router)# network 192.168.20.0 0.0.0.255 area 0\nR2(config-router)# passive-interface GigabitEthernet0/0\n```\nControle op R1: `O 192.168.20.0/24 [110/2] via 10.0.0.2`.",
+  "points": [
+   "FULL sluit de link uit",
+   "Fout gevonden op R2, niet op R1",
+   "Juiste network-regel"
+  ]
+ },
+ {
+  "type": "mc",
+  "q": "`nslookup www.firma.be` geeft het juiste adres. Je browser toont een certificaatwaarschuwing met een vreemde naam, maar alleen op deze ene pc. Wat controleer je eerst?",
+  "options": [
+   "Of de serial van de zone verhoogd is",
+   "Of het hosts-bestand de naam naar een ander adres stuurt",
+   "Of de server zijn intermediate meestuurt",
+   "Of de router een standaardroute heeft"
+  ],
+  "answer": [
+   1
+  ],
+  "why": "De browser gebruikt het hosts-bestand, `nslookup` niet. Een andere server heeft een certificaat voor een andere naam. De andere oorzaken zouden ook andere pc's treffen."
+ },
+ {
+  "type": "open",
+  "q": "Leg uit welke stappen PC1 en de routers doen als PC1 in casus 1 `http://172.20.2.10` opent, tot het eerste TCP-pakket bij de server is. Vermeld ARP, MAC, IP en TTL.",
+  "model": "1. 172.20.2.10 ligt niet in 172.20.1.0/24, dus PC1 stuurt naar zijn gateway 172.20.1.1. Met ARP vraagt hij het MAC-adres van de gateway.\n2. PC1 stuurt een TCP SYN naar poort 80: bron-IP 172.20.1.10, doel-IP 172.20.2.10, doel-MAC van R1.\n3. R1 zoekt het doel op: alleen `0.0.0.0/0` matcht, next hop 10.1.1.2. TTL min 1, nieuw frame met het MAC-adres van R2 (via ARP).\n4. R2 zoekt op: `C 172.20.2.0/24` matcht. TTL min 1, ARP voor 172.20.2.10, nieuw frame naar de server.\n\nDe IP-adressen bleven gelijk, de MAC-adressen wisselden op elke link. Er is geen DNS nodig, want de URL bevat een IP-adres.",
+  "points": [
+   "ARP voor de gateway, niet voor de server",
+   "Standaardroute op R1, C-route op R2",
+   "MAC wisselt, IP blijft, TTL daalt"
+  ]
+ }
+]

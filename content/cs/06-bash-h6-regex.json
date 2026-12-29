@@ -1,0 +1,123 @@
+[
+ {
+  "type": "open",
+  "q": "**Oefening H6.1 help.** Schrijf `backupregex.sh`: vertrek van `backup.sh` (H3) en voeg een help toe. Gebruik een regex op `$@` om `--help` of `-h` te vinden, waar die ook staat. Toon dan een helptekst en stop.",
+  "model": "```bash\n#!/bin/bash\n# Functie:    Backup van alle recent gewijzigde sh bestanden\n# Naam:       backupregex.sh\n# Argumenten: $1 directory (optioneel, default /home) of -h, --help\n# Requires:   tar, gzip\n# Exit:       1 = geen root, 2 = geen directory, 3 = backup mislukt\n\nregex=\"(^| )(-h|--help)( |$)\"\nif [[ \"$*\" =~ $regex ]]; then\n  echo \"Usage: sudo ./$(basename \"$0\") [directory]\"\n  echo \"Maakt een backup van alle sh bestanden die recent gewijzigd zijn.\"\n  echo \"  directory    waar gezocht wordt (default /home)\"\n  echo \"  -h, --help   toont deze help\"\n  exit 0\nfi\n\nbackupdir=\"${1:-/home}\"\nerrorlog=\"/var/log/error_$(basename \"$0\").log\"\nbackuplog=\"/var/log/backup_$(basename \"$0\").log\"\n\nif [ \"$(id -u)\" != \"0\" ]; then\n  echo \"Opstarten als root gebruiker: bv. sudo ./$(basename \"$0\")\" >&2\n  exit 1\nfi\n\nif ! [ -d \"$backupdir\" ]; then\n  echo \"Opstarten met een directory als eerste argument: bv. sudo ./$(basename \"$0\") /home\" >&2\n  exit 2\nfi\n\nbackupfile=\"${backupdir}/Backup_$(date +'%Y_%m_%d_%H_%M').tar\"\n\n# -mtime -5: minder dan 5 dagen geleden gewijzigd\n# tar -r: voeg toe aan het archief, -P: bewaar het volledige pad\nfind \"$backupdir\" -type f -mtime -5 -iname \"*.sh\" \\\n  -exec tar -rPvf \"$backupfile\" {} \\; >> \"$backuplog\" 2>> \"$errorlog\"\n\nif ! gzip \"$backupfile\" 2>> \"$errorlog\"; then\n  echo \"$(basename \"$0\"): backup mislukt, zie $errorlog\" >&2\n  exit 3\nfi\n```\n- `\"$*\"` maakt van alle argumenten 1 string, zodat je met 1 test op elke plaats zoekt. In `[[ ]]` geeft `\"$@\"` hetzelfde.\n- `(^| )` en `( |$)` eisen dat de optie een apart woord is. Zonder die grenzen zou een directory zoals `/data-home` door `-h` ook de help tonen.\n- De help staat voor de rootcontrole: help vragen mag iedereen.",
+  "points": [
+   "`[[ ... =~ $regex ]]` zonder quotes rond de regex",
+   "Vindt `-h` en `--help`, ook als tweede argument",
+   "Een pad waar `-h` in voorkomt telt niet als help",
+   "Stopt met `exit` na de help"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "**Oefening H6.2 paswoord complexiteit.** Schrijf `checkpassword.sh`, dat een paswoord vraagt en met een regex controleert: begint met een hoofdletter, minimum 8 karakters lang, eindigt met minstens twee getallen. Uitvoer: \"Paswoord geldig\" of \"Paswoord ongeldig\".",
+  "model": "```bash\n#!/bin/bash\n# Functie: Kijkt na of een paswoord complex genoeg is\n# Naam:    checkpassword.sh\n# Exit:    0 = geldig, 1 = ongeldig\n\nread -s -p \"Geef een paswoord: \" paswoord\necho\n\n# 1 hoofdletter + minstens 5 willekeurige + 2 cijfers = minstens 8 karakters\nregex=\"^[[:upper:]].{5,}[[:digit:]]{2}$\"\n\nif [[ $paswoord =~ $regex ]]\n  then\n    echo \"Paswoord geldig\"\n  else\n    echo \"Paswoord ongeldig\"\n    exit 1\nfi\n```\nDe lengte zit in de regex: 1 + 5 + 2 = 8. \"Minstens\" twee cijfers klopt ook: extra cijfers vallen gewoon onder `.{5,}`. Test met `Abcdef12` (geldig), `Abcde12` (7 karakters, ongeldig) en `abcdef12` (geen hoofdletter, ongeldig).",
+  "points": [
+   "`^` en `$` gebruikt",
+   "Telling klopt: minstens 8 in totaal",
+   "Regex zonder quotes in de test",
+   "`read -s` voor een paswoord"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "**Oefening H6.3 agrep.** Schrijf `agrep.sh`, dat een woord opzoekt in `/usr/share/dict/words`. Staat het erin: toon \"FOUND:\" en het woord. Anders: \"Did you mean:\" en de suggesties van `agrep`. Bij `agrep` geeft `-1` het aantal toegelaten afwijkingen aan.\n```\n./agrep.sh proffessor\nDid you mean:\nprofessor\nprocessor\nprofessors\n```",
+  "model": "```bash\n#!/bin/bash\n# Functie:    Zoekt een woord in het woordenboek en doet suggesties\n# Naam:       agrep.sh\n# Argumenten: $1 woord\n# Requires:   agrep, words\n# Exit:       1 = fout gebruik of iets ontbreekt, 2 = woord niet gevonden\n\nwoordenboek=\"/usr/share/dict/words\"\n\nif [ $# -ne 1 ]; then\n  echo \"Usage: ./$(basename \"$0\") woord\" >&2\n  exit 1\nfi\ncommand -v agrep >/dev/null 2>&1 || { echo \"agrep ontbreekt. Installeer: sudo dnf install agrep words\" >&2; exit 1; }\nif ! [ -r \"$woordenboek\" ]; then\n  echo \"$woordenboek ontbreekt. Installeer: sudo dnf install words\" >&2\n  exit 1\nfi\n\n# grep -x: de hele lijn moet gelijk zijn aan het woord\nif grep -qx \"$1\" \"$woordenboek\"; then\n  echo \"FOUND:\"\n  echo \"$1\"\n  exit 0\nfi\n\n# -2: hoogstens 2 afwijkingen, ^ en $: vergelijk met de hele lijn\necho \"Did you mean:\"\nagrep -2 \"^$1\\$\" \"$woordenboek\"\nexit 2\n```\n- `-1` laat 1 afwijking toe. In het voorbeeld uit de opgave liggen `processor` en `professors` op 2 afwijkingen van `proffessor`, daarom gebruiken we `-2`.\n- `^` en `$` dwingen een vergelijking met de hele lijn af. Anders krijg je ook elk langer woord waar iets gelijkaardigs in zit.\n- `grep -qx` toont niets, maar de exit code zegt of het exacte woord bestaat.\n\n`agrep` zelf kon hier niet gedraaid worden. De logica is getest met een nagebootste `agrep`; probeer de juiste opties uit op je AlmaLinux.",
+  "points": [
+   "Argument, `agrep` en woordenboek gecontroleerd",
+   "Eerst exact zoeken (hele lijn), dan pas `agrep`",
+   "Juiste meldingen"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "**Oefening H6.4 Kleuren output.** Schrijf `kleurps.sh`. a) Lees met een `for`-lus de output van `ps -eo pid,args`. b) Kleur met parameter substitutie en regex de eerste kolom rood en de tweede blauw. Hint: `shopt -q -s extglob` schakelt patronen aan, `shopt -q -u extglob` schakelt ze uit.",
+  "model": "```bash\n#!/bin/bash\n# Functie: Toont ps met de pid in het rood en het commando in het blauw\n# Naam:    kleurps.sh\n\nrood='\\e[0;31m'\nblauw='\\e[0;34m'\nreset='\\e[0m'                          # vergeet niet te resetten\n\nshopt -q -s extglob                    # +(...) = 1 of meer keer\nset -f                                 # een * in een commando niet uitbreiden\nIFS=$'\\n'\nfor lijn in $(ps -eo pid,args)\ndo\n  lijn=\"${lijn##+([[:space:]])}\"       # spaties vooraan weg\n  pid=\"${lijn%%+([[:space:]])*}\"       # alles vanaf de eerste spatie weg\n  commando=\"${lijn##+([^[:space:]])+([[:space:]])}\"   # eerste kolom weg\n  echo -e \"${rood}${pid}${reset} ${blauw}${commando}${reset}\"\ndone\nunset IFS\nset +f\nshopt -q -u extglob\n```\n- `ps` zet spaties voor korte pid's. `##+([[:space:]])` knipt ze allemaal weg.\n- `%%+([[:space:]])*` knipt vanaf de eerste spatie tot het einde: de pid blijft over.\n- `##+([^[:space:]])+([[:space:]])` knipt het eerste woord en de spaties erna weg: het commando blijft over.\n- `set -f` is een extra veiligheid: anders vervangt `for` een lijn met `*` soms door bestandsnamen.",
+  "points": [
+   "`IFS=$'\\n'` zodat elke lijn 1 ronde is",
+   "extglob aan en weer uit",
+   "Pid en commando juist gesplitst, ook met spaties in het commando",
+   "Kleur gereset na elke kolom"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "**Oefening H6.5 cut regex.** Schrijf `cutregex.sh`: zelfde werking als `cut.sh` (H5), maar lees de parameter `-c5-7` met regex groups.",
+  "model": "```bash\n#!/bin/bash\n# Functie:    Emuleert cut -c, leest de optie met regex groups\n# Naam:       cutregex.sh\n# Argumenten: $1 -cVAN-TOT, daarna een bestand OF input via stdin\n# Exit:       1 = foute optie\n\nregex=\"^-c([0-9]+)-([0-9]+)$\"\nif ! [[ \"$1\" =~ $regex ]]; then\n  echo \"Usage: ./$(basename \"$0\") -cVAN-TOT [bestand]\" >&2\n  exit 1\nfi\nvan=\"${BASH_REMATCH[1]}\"\ntot=\"${BASH_REMATCH[2]}\"\n\nif [ \"$van\" -lt 1 -o \"$tot\" -lt \"$van\" ]; then\n  echo \"Ongeldig bereik: $van-$tot\" >&2\n  exit 1\nfi\nshift\n\nlengte=$((tot-van+1))\ncat \"$@\" | while IFS= read -r lijn\ndo\n  echo \"${lijn:$((van-1)):$lengte}\"\ndone\n```\nDe regex doet twee dingen tegelijk: controleren of de optie juist geschreven is, en de twee getallen in groep 1 en 2 zetten. In `cut.sh` had je daar twee keer knippen en een aparte test voor nodig. Bewaar de groepen meteen in variabelen, voor een volgende `=~` ze overschrijft.",
+  "points": [
+   "Twee groepen met `[0-9]+`",
+   "`^` en `$` in de regex",
+   "Fout en exit bij een ongeldige optie",
+   "Positie van-1 en lengte tot-van+1"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "**Oefening H6.6 poorten regex.** Schrijf `poortenregex.sh`: zelfde werking als `poorten.sh` (H5), maar lees de poort met een regex group. Voorbeeldlijn:\n```\ntcp         0   0 0.0.0.0:111     0.0.0.0:*  LISTEN\n```",
+  "model": "```bash\n#!/bin/bash\n# Functie:  Toont de luisterende tcp poorten met een regex group\n# Naam:     poortenregex.sh\n# Requires: netstat (pakket net-tools)\n\ncommand -v netstat >/dev/null 2>&1 || { echo \"netstat ontbreekt. Installeer: sudo dnf install net-tools\" >&2; exit 1; }\n\n# De groep vangt de cijfers tussen : en een spatie\nregex=\"^tcp[[:space:]].*:([0-9]+)[[:space:]].*LISTEN\"\n\necho \"TCP poorten:\"\nIFS=$'\\n'\nfor lijn in $(netstat -tulpn 2>/dev/null)\ndo\n  if [[ $lijn =~ $regex ]]; then\n    echo \"${BASH_REMATCH[1]}\"\n  fi\ndone\nunset IFS\n```\n- `^tcp[[:space:]]` sluit udp en tcp6 uit.\n- `:([0-9]+)[[:space:]]` zoekt een dubbelpunt, cijfers en een spatie. Bij het tweede adres staat `:*`, geen cijfers, dus dat past nooit.\n- `LISTEN` moet er nog achter komen.",
+  "points": [
+   "Groep enkel rond de cijfers",
+   "Uitgelezen met `${BASH_REMATCH[1]}`",
+   "Enkel tcp en LISTEN"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "**Oefening H6.7 nslookup regex.** Schrijf `nslookupregex.sh`: zelfde werking als `nslookup.sh` (H5), maar haal de naam met een regex group uit een lijn zoals `225.196.74.109.in-addr.arpa   name = host.voorbeeld.be.`",
+  "model": "```bash\n#!/bin/bash\n# Functie:  Zet ip adressen uit ips.txt om naar namen met een regex group\n# Naam:     nslookupregex.sh\n# Requires: nslookup (pakket bind-utils)\n\ninputfile=\"ips.txt\"\necho \"109.74.196.225\" > ips.txt\necho \"91.189.90.40\" >> ips.txt\necho \"185.2.52.44\" >> ips.txt\n\ncommand -v nslookup >/dev/null 2>&1 || { echo \"nslookup ontbreekt. Installeer: sudo dnf install bind-utils\" >&2; exit 1; }\n\nfunction fun_nslookup() {\n  # $1 = ip adres; de laatste punt valt buiten de groep\n  local regex=\"name = ([^[:space:]]+)\\.\"\n  if [[ $(nslookup \"$1\") =~ $regex ]]; then\n    echo \"${BASH_REMATCH[1]}\"\n  else\n    return 1\n  fi\n}\n\nwhile read ip\ndo\n  fun_nslookup \"$ip\" || echo \"Geen naam gevonden voor $ip\" >&2\ndone < \"$inputfile\"\n```\n`[^[:space:]]+` neemt alles tot aan een spatie of newline. Met `.*` zou je ook de volgende lijnen meenemen, want `.` past in bash ook op een newline. De regex is greedy, maar geeft de laatste punt terug om `\\.` te laten passen. Die punt zit dus niet in de groep.",
+  "points": [
+   "Groep na `name = `",
+   "Punt op het einde niet in het resultaat",
+   "Geval zonder naam opgevangen"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "**Oefening H6.8 regex configuratiebestand.** Schrijf `servername.sh`. a) Zoek in `/etc/httpd/conf/httpd.conf` naar de parameter ServerName, bv. `ServerName mijnlaptop`. b) Is hij ingesteld, laat hem dan staan. Zo niet, voeg hem toe aan het bestand.",
+  "model": "```bash\n#!/bin/bash\n# Functie:    Stelt ServerName in als die nog niet is ingesteld\n# Naam:       servername.sh\n# Argumenten: $1 servernaam (optioneel, default de naam van de machine)\n# Exit:       1 = geen root, 2 = configuratiebestand ontbreekt\n\nbestand=\"/etc/httpd/conf/httpd.conf\"\nnaam=\"${1:-$(hostname)}\"\n\nif [ \"$(id -u)\" != \"0\" ]; then\n  echo \"Opstarten als root gebruiker: bv. sudo ./$(basename \"$0\")\" >&2\n  exit 1\nfi\nif ! [ -f \"$bestand\" ]; then\n  echo \"$bestand bestaat niet. Installeer: sudo dnf install httpd\" >&2\n  exit 2\nfi\n\n# ^ en spaties: een lijn die met # begint telt niet mee\nregex=\"^[[:space:]]*ServerName[[:space:]]+([^[:space:]]+)\"\n\nwhile IFS= read -r lijn\ndo\n  if [[ $lijn =~ $regex ]]; then\n    echo \"ServerName is al ingesteld: ${BASH_REMATCH[1]}\"\n    exit 0\n  fi\ndone < \"$bestand\"\n\necho \"ServerName $naam\" >> \"$bestand\"\necho \"ServerName $naam toegevoegd aan $bestand\"\n```\nIn een standaard `httpd.conf` staat `#ServerName www.example.com:80`. Dat is commentaar en telt niet als ingesteld. Daarom begint de regex met `^[[:space:]]*`: voor ServerName mogen enkel spaties staan. Gebruik `>>`, want `>` wist het hele configuratiebestand.",
+  "points": [
+   "Regex met `^`, zodat commentaar niet meetelt",
+   "Toevoegen met `>>`",
+   "Rootcontrole en controle of het bestand bestaat",
+   "Bestaande instelling blijft ongewijzigd"
+  ]
+ },
+ {
+  "type": "mc",
+  "q": "(Voorbeeldvraag uit de slides) Gegeven: `regex='^[0-9]{4}-[0-9]{2}-[0-9]{2}$'`. Welke waarden voldoen aan deze regex? (meerdere antwoorden mogelijk)",
+  "options": [
+   "`2026-11-13`",
+   "`9999-99-99`",
+   "`26-11-13`",
+   "`2026-11-13T10:00`",
+   "`2026/11/13`"
+  ],
+  "answer": [
+   0,
+   1
+  ],
+  "why": "De regex controleert enkel de vorm: 4 cijfers, streepje, 2 cijfers, streepje, 2 cijfers. Daarom past ook de onmogelijke datum `9999-99-99`. `26-11-13` heeft maar 2 cijfers vooraan, `T10:00` mag niet door de `$`, en `/` is geen `-`."
+ },
+ {
+  "type": "open",
+  "q": "(Voorbeeldvraag uit de slides) Een script moet nagaan of een studentennummer uit exact 7 cijfers bestaat:\n```bash\nnr=1234567\nif [ \"$nr\" =~ \"^[:digit:]{7}$\" ]\nthen echo geldig\nelse echo ongeldig\nfi\n```\nHet script werkt niet. Zoek de drie fouten in de test, leg bij elke fout uit wat er misloopt en geef de gecorrigeerde regel.",
+  "model": "1. **Enkele vierkante haken.** `=~` bestaat enkel binnen `[[ ]]`. Bij `[ ]` krijg je `binary operator expected` en is de test nooit waar.\n2. **Quotes rond de regex.** Dan zoekt bash naar de letterlijke tekst en niet naar het patroon.\n3. **`[:digit:]` met enkele haken.** Dat is een lijst van losse karakters (`:`, d, i, g, t). De POSIX-klasse staat zelf nog eens tussen haken: `[[:digit:]]`.\n\n```bash\nif [[ $nr =~ ^[[:digit:]]{7}$ ]]\n```\nOf met een variabele: `regex=\"^[[:digit:]]{7}$\"` en dan `if [[ $nr =~ $regex ]]`.",
+  "points": [
+   "`[[ ]]` in plaats van `[ ]`",
+   "Geen quotes rond de regex",
+   "`[[:digit:]]` met dubbele haken",
+   "Gecorrigeerde regel behoudt `^`, `{7}` en `$`"
+  ]
+ },
+ {
+  "type": "fill",
+  "q": "(Voorbeeldvraag uit de slides) De regex `^([A-Z]+) ([0-9]+) (.*)$` wordt met `=~` toegepast op `lijn=\"ERROR 404 /index.html\"`. Het pad `/index.html` krijg je door `echo \"______\"` te gebruiken.",
+  "accept": [
+   "${BASH_REMATCH[3]}",
+   "\"${BASH_REMATCH[3]}\""
+  ],
+  "why": "Het pad zit in de derde paar haken. `${BASH_REMATCH[0]}` is de hele lijn, `[1]` is ERROR en `[2]` is 404. De accolades zijn verplicht bij een array."
+ }
+]

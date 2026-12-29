@@ -1,0 +1,113 @@
+[
+ {
+  "type": "mc",
+  "q": "Wat is de uitvoer?\n\n```csharp\nvar getallen = new List<int> { 1, 2, 3 };\nvar query = getallen.Where(g => g > 1);\ngetallen.Add(4);\nConsole.WriteLine(string.Join(\",\", query));\n```",
+  "options": [
+   "`2,3,4`",
+   "`2,3`",
+   "`1,2,3,4`",
+   "Een exception, want de lijst is gewijzigd"
+  ],
+  "answer": [
+   0
+  ],
+  "why": "`Where` wordt uitgesteld uitgevoerd. Pas bij `Join` loopt de query over de lijst, en dan zit 4 er al in. Met `ToList()` achter `Where` was het `2,3`."
+ },
+ {
+  "type": "mc",
+  "q": "Wat is de uitvoer?\n\n```csharp\nint factor = 2;\nFunc<int, int> maal = x => x * factor;\nfactor = 10;\nConsole.WriteLine(maal(3));\n```",
+  "options": [
+   "`30`",
+   "`6`",
+   "`13`",
+   "Compileert niet"
+  ],
+  "answer": [
+   0
+  ],
+  "why": "De lambda houdt de variabele `factor` vast, niet de waarde van toen. Bij het uitvoeren is die 10."
+ },
+ {
+  "type": "mc",
+  "q": "Twee winkels liggen in Antwerpen, geen enkele in Brugge. Welke regels gooien een exception?",
+  "options": [
+   "`shops.Single(s => s.City == \"Antwerpen\")`",
+   "`shops.First(s => s.City == \"Brugge\")`",
+   "`shops.FirstOrDefault(s => s.City == \"Brugge\")`",
+   "`shops.Where(s => s.City == \"Brugge\").ToList()`"
+  ],
+  "answer": [
+   0,
+   1
+  ],
+  "why": "`Single` eist precies één resultaat en `First` minstens één. `FirstOrDefault` geeft null en `Where(...).ToList()` geeft een lege lijst."
+ },
+ {
+  "type": "mc",
+  "q": "Welke query laat de databank filteren?",
+  "options": [
+   "`_context.Shops.Where(s => s.City == city).ToList()`",
+   "`_context.Shops.ToList().Where(s => s.City == city)`",
+   "`_context.Shops.AsEnumerable().Where(s => s.City == city).ToList()`",
+   "`ReadShops().Where(s => s.City == city)`, met `ReadShops` die `ToList()` doet"
+  ],
+  "answer": [
+   0
+  ],
+  "why": "Enkel zolang je op `IQueryable` werkt, vertaalt EF de `Where` naar SQL. Na `ToList` of `AsEnumerable` komen eerst alle rijen binnen."
+ },
+ {
+  "type": "fill",
+  "q": "Welk sleutelwoord staat voor de eerste parameter van een extension method?",
+  "accept": [
+   "this"
+  ],
+  "why": "Bijvoorbeeld `StringInfo(this Product product)`. Klasse en methode zijn `static`."
+ },
+ {
+  "type": "fill",
+  "q": "Welke LINQ-methode gebruik je om elke `Car` om te zetten naar een `CarDto`?",
+  "accept": [
+   "Select",
+   "Select()",
+   ".Select",
+   ".Select()"
+  ],
+  "why": "`Select` zet elk element om, zoals `map` in Java."
+ },
+ {
+  "type": "mc",
+  "q": "Wat is het verschil tussen `Func<Shop, bool>` en `Action<Shop>`?",
+  "options": [
+   "De eerste geeft een `bool` terug, de tweede geeft niets terug",
+   "De eerste neemt een `bool` als invoer, de tweede een `Shop`",
+   "De eerste werkt enkel in LINQ, de tweede enkel in events",
+   "Er is geen verschil, het zijn twee namen voor hetzelfde type"
+  ],
+  "answer": [
+   0
+  ],
+  "why": "Bij `Func` is het laatste type het resultaat. `Action` heeft enkel invoer."
+ },
+ {
+  "type": "open",
+  "q": "Schrijf in de UI een extension method `StringInfo` voor `Garage` (properties `Id`, `Name`, `City`) die `1. AutoFix (Brugge)` oplevert, en toon er alle garages van `_manager.GetGarages()` mee.",
+  "model": "```csharp\npublic static class StringInfoExtensions\n{\n    public static string StringInfo(this Garage garage)\n    {\n        return $\"{garage.Id}. {garage.Name} ({garage.City})\";\n    }\n}\n\nforeach (var garage in _manager.GetGarages())\n{\n    Console.WriteLine(garage.StringInfo());\n}\n```",
+  "points": [
+   "Static klasse en static methode",
+   "`this` voor de parameter",
+   "De methode geeft tekst terug en print niet zelf",
+   "Ze staat in het UI-project"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "Schrijf één LINQ-uitdrukking: de namen van de winkels die om 20 uur of later sluiten, de laatste sluiter eerst, als lijst.",
+  "model": "```csharp\nvar namen = shops\n    .Where(shop => shop.ClosingHour >= 20)\n    .OrderByDescending(shop => shop.ClosingHour)\n    .Select(shop => shop.Name)\n    .ToList();\n```",
+  "points": [
+   "`>=` want 20 telt mee",
+   "Sorteren voor `Select`, want daarna is `ClosingHour` weg",
+   "`ToList()` op het einde"
+  ]
+ }
+]

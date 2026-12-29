@@ -1,0 +1,79 @@
+[
+ {
+  "type": "open",
+  "q": "Leg uit waarom je oude constructor de id -1 doorgeeft.",
+  "model": "Een nieuwe planeet zit nog niet in de databank en heeft dus nog geen sleutel. HSQLDB kiest die zelf en begint bij 0. Met -1 herken je een object dat nog niet opgeslagen is. `retrieve` gebruikt de constructor met id, want dan is de sleutel bekend.",
+  "points": [
+   "Databank kiest de sleutel",
+   "-1 is nooit een geldige id"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "Voeg `retrieve(int id)` toe aan `PlanetDbDao`.",
+  "model": "```java\npublic Planet retrieve(int id) {\n    try (PreparedStatement statement = connection.prepareStatement(\n            \"SELECT * FROM planettable WHERE id = ?\")) {\n        statement.setInt(1, id);\n        try (ResultSet resultSet = statement.executeQuery()) {\n            return resultSet.next() ? toPlanet(resultSet) : null;\n        }\n    } catch (SQLException e) {\n        logger.severe(\"Probleem bij het opzoeken van id \" + id + \": \" + e.getMessage());\n        return null;\n    }\n}\n```\n\nDit is overloading: zelfde naam, ander parametertype.",
+  "points": [
+   "`setInt` op index 1",
+   "`next()` voor het lezen",
+   "Fout gelogd als `SEVERE` met de oorspronkelijke melding"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "Schrijf `retrieveByType(PlanetType type)` die alle planeten van een type geeft, gesorteerd op naam. Sorteer in de databank.",
+  "model": "```java\npublic List<Planet> retrieveByType(PlanetType type) {\n    List<Planet> planets = new ArrayList<>();\n    try (PreparedStatement statement = connection.prepareStatement(\n            \"SELECT * FROM planettable WHERE type = ? ORDER BY name\")) {\n        statement.setString(1, type.name());\n        try (ResultSet resultSet = statement.executeQuery()) {\n            while (resultSet.next()) {\n                planets.add(toPlanet(resultSet));\n            }\n        }\n    } catch (SQLException e) {\n        logger.severe(\"Probleem bij het zoeken op type \" + type + \": \" + e.getMessage());\n    }\n    return planets;\n}\n```",
+  "points": [
+   "`type.name()` voor de enum",
+   "`while` in plaats van `if`",
+   "`ORDER BY` in de query"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "Laat `insert` na het toevoegen de gekozen id in het object zetten.",
+  "model": "```java\ntry (PreparedStatement statement = connection.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {\n    // ... parameters invullen zoals voordien\n    if (statement.executeUpdate() != 1) {\n        return false;\n    }\n    try (ResultSet keys = statement.getGeneratedKeys()) {\n        if (keys.next()) {\n            planet.setId(keys.getInt(1));\n        }\n    }\n    return true;\n}\n```\n\nDaarna kan je meteen `update` oproepen op hetzelfde object.",
+  "points": [
+   "`RETURN_GENERATED_KEYS` bij `prepareStatement`",
+   "`getGeneratedKeys` en `next()`",
+   "`setId` op het object"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "Welke plaatsen moet je wijzigen als je een attribuut `temperature` (double) toevoegt aan een planeet in deze module?",
+  "model": "1. `Planet`: attribuut, getter, setter en beide constructors (en de default-constructor).\n2. `createTable`: extra kolom `temperature DOUBLE`.\n3. `insert`: extra `?` en `setDouble`.\n4. `update`: extra kolom in `SET`. De index van `id` schuift op van 8 naar 9.\n5. `toPlanet`: `resultSet.getDouble(\"temperature\")`.\n6. `Data` en de tests die een planeet maken.\n\nOude `.ser`-bestanden: het nieuwe attribuut krijgt 0.0 zolang `serialVersionUID` gelijk blijft.",
+  "points": [
+   "Model, tabel, `insert`, `update` en `toPlanet`",
+   "Index van `id` in `update` schuift op"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "`testDeserialize` slaagt, maar `starSystem` is `null` na het inlezen. Hoe kan dat, en hoe test je het wel?",
+  "model": "`starSystem` is `transient` en wordt dus niet opgeslagen. `equals` van `Planet` vergelijkt alleen de naam, en `equals` van `Planets` vergelijkt de sets via die planeten. De test ziet het verschil niet. Een gerichte test:\n\n```java\nPlanets read = serializer.deserialize();\nassertNull(read.search(\"Pluto\").getStarSystem(), \"transient attribuut mag niet bewaard zijn\");\nassertEquals(PlanetType.DWARF, read.search(\"Pluto\").getType());\n```",
+  "points": [
+   "`transient` geeft de standaardwaarde",
+   "`equals` kijkt alleen naar de naam",
+   "Test op een afzonderlijk attribuut"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "Waarom zoekt `update` op de id en niet op de naam?",
+  "model": "De naam kan net het gewijzigde attribuut zijn. Met `WHERE name = ?` en de nieuwe naam zou er geen rij gevonden worden. De primary key verandert nooit en wijst precies één rij aan. Daarom werkt `testRetrieveUpdate`, waar de naam van Pluto wijzigt.",
+  "points": [
+   "Naam kan wijzigen",
+   "Primary key is uniek en vast"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "Wat loopt er mis in `PlanetDbDao` als de verbinding in de constructor mislukt? Stel een verbetering voor.",
+  "model": "De `SQLException` wordt gelogd en `connection` blijft `null`. Het object bestaat wel, dus de eerste oproep van `insert` geeft een `NullPointerException`, ver van de echte oorzaak. Verbetering: na het loggen een exception gooien, zodat er geen onbruikbare DAO ontstaat:\n\n```java\n} catch (SQLException e) {\n    logger.severe(\"Kan geen verbinding maken met de databank: \" + e.getMessage());\n    throw new IllegalStateException(\"Geen databankverbinding\", e);\n}\n```\n\nDe opgave vraagt alleen om te loggen. Zeg er dus bij dat dit een bewuste uitbreiding is.",
+  "points": [
+   "`connection` blijft `null`",
+   "`NullPointerException` bij de volgende oproep",
+   "Vroeg falen als verbetering"
+  ]
+ }
+]

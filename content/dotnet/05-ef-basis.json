@@ -1,0 +1,116 @@
+[
+ {
+  "type": "mc",
+  "q": "```csharp\nvar shop = _context.Shops.Find(1);\nshop.City = \"Gent\";\n_context.SaveChanges();\n```\n\nWat gebeurt er als winkel 1 bestaat en in Lier ligt?",
+  "options": [
+   "EF voert een UPDATE uit, want de context volgt het object",
+   "Niets, want `Update(shop)` ontbreekt",
+   "EF voert een INSERT uit met een nieuw id",
+   "Een exception, want `Find` geeft een alleen-lezen object"
+  ],
+  "answer": [
+   0
+  ],
+  "why": "Change tracking merkt de wijziging op en zet het object op Modified. `Update` heb je enkel nodig voor een object dat de context niet kent."
+ },
+ {
+  "type": "mc",
+  "q": "Een repositorymethode doet `_context.Shops.Add(shop);` en stopt. Wat klopt?",
+  "options": [
+   "Er staat niets in de databank en je krijgt geen foutmelding",
+   "De winkel staat meteen in de databank",
+   "De compiler geeft een fout",
+   "EF bewaart automatisch bij de volgende query"
+  ],
+  "answer": [
+   0
+  ],
+  "why": "`Add` zet het object enkel op Added. Pas `SaveChanges()` voert de INSERT uit."
+ },
+ {
+  "type": "fill",
+  "q": "Wat geeft `_context.Shops.Find(999)` terug als dat id niet bestaat?",
+  "accept": [
+   "null"
+  ],
+  "why": "`Find` gooit geen exception. Controleer dus op null."
+ },
+ {
+  "type": "mc",
+  "q": "Waarom schrijf je `IQueryable<Shop> query = _context.Shops;` en niet `var query = _context.Shops;` als je daarna `query = query.Where(...)` doet?",
+  "options": [
+   "Met `var` is het type `DbSet<Shop>` en daar past het resultaat van `Where` niet in",
+   "Met `var` draait de filter in het geheugen",
+   "`var` mag niet gebruikt worden met Entity Framework",
+   "Met `var` wordt de query twee keer uitgevoerd"
+  ],
+  "answer": [
+   0
+  ],
+  "why": "`Where` geeft een `IQueryable<Shop>` terug. Een `DbSet`-variabele kan dat niet bevatten, dus de code compileert niet."
+ },
+ {
+  "type": "mc",
+  "q": "Je voegt een property toe aan een entiteit, maar de databank bestaat al en je roept enkel `EnsureCreated()` op. Wat gebeurt er met het schema?",
+  "options": [
+   "Het blijft ongewijzigd, want de databank bestaat al",
+   "De nieuwe kolom wordt toegevoegd",
+   "De databank wordt verwijderd en opnieuw gemaakt",
+   "Enkel lege tabellen worden aangepast"
+  ],
+  "answer": [
+   0
+  ],
+  "why": "`EnsureCreated` doet iets als de databank nog niet bestaat. Daarom roept de startcode eerst `EnsureDeleted` op."
+ },
+ {
+  "type": "mc",
+  "q": "Welke uitspraken over `[Required]` en EF zijn juist?",
+  "options": [
+   "Op een string maakt het de kolom NOT NULL",
+   "EF voert de attributen niet uit als validatie bij `SaveChanges`",
+   "Zonder `[Required]` is een `int?` toch een verplichte kolom",
+   "Dankzij `[Required]` hoeft de manager niet te valideren"
+  ],
+  "answer": [
+   0,
+   1
+  ],
+  "why": "EF gebruikt de attributen voor het schema. De BL valideert met `Validator`. Een `int?` is een optionele kolom."
+ },
+ {
+  "type": "mc",
+  "q": "Je vraagt eerst alle winkels met hun voorraad op en daarna, met dezelfde context, winkels zonder `Include`. Waarom kan de voorraad toch zichtbaar zijn?",
+  "options": [
+   "De context geeft de objecten terug die hij al volgt, met hun geladen voorraad",
+   "EF laadt relaties altijd na de eerste query",
+   "De databank onthoudt de vorige `Include`",
+   "De manager bewaart een kopie van het vorige resultaat"
+  ],
+  "answer": [
+   0
+  ],
+  "why": "Dezelfde rij geeft binnen één context hetzelfde object. De opgave van PracticeExam1 vermeldt dit gedrag bij vraag 4."
+ },
+ {
+  "type": "open",
+  "q": "Schrijf de repositorymethode `ReadCarsBy(string brand, int? minimumBuildYear)`: beide criteria optioneel, merk exact, het bouwjaar zelf telt mee.",
+  "model": "```csharp\npublic IEnumerable<Car> ReadCarsBy(string brand, int? minimumBuildYear)\n{\n    IQueryable<Car> query = _context.Cars;\n\n    if (!string.IsNullOrEmpty(brand))\n    {\n        query = query.Where(car => car.Brand == brand);\n    }\n\n    if (minimumBuildYear.HasValue)\n    {\n        query = query.Where(car => car.BuildYear >= minimumBuildYear.Value);\n    }\n\n    return query.ToList();\n}\n```",
+  "points": [
+   "Type `IQueryable<Car>`",
+   "Lege of ontbrekende tekst telt als niet ingevuld",
+   "`>=`",
+   "Eén `ToList()` op het einde"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "Schrijf in de stijl van de cursuscode de repositorymethodes om een `Car` te maken en te verwijderen.",
+  "model": "```csharp\npublic void CreateCar(Car car)\n{\n    _context.Cars.Add(car);\n    _context.SaveChanges();\n}\n\npublic void DeleteCar(Car car)\n{\n    _context.Cars.Remove(car);\n    _context.SaveChanges();\n}\n```",
+  "points": [
+   "Namen met Create en Delete",
+   "`SaveChanges()` in beide",
+   "Geen validatie of uitvoer in de DAL"
+  ]
+ }
+]

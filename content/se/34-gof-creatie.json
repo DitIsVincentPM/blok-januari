@@ -1,0 +1,117 @@
+[
+ {
+  "type": "mc",
+  "q": "Wat drukt deze code af? `President` is een correcte singleton.\n```java\nPresident a = President.getInstance();\na.setName(\"An\");\nPresident b = President.getInstance();\nb.setName(\"Bob\");\nSystem.out.println(a.getName() + \" \" + (a == b));\n```",
+  "options": [
+   "An false",
+   "An true",
+   "Bob false",
+   "Bob true"
+  ],
+  "answer": [
+   3
+  ],
+  "why": "`a` en `b` verwijzen naar hetzelfde object. De naam die je via `b` zet, zie je dus ook via `a`."
+ },
+ {
+  "type": "mc",
+  "q": "Waarom staat `synchronized` bij de lazy `getInstance()`?",
+  "options": [
+   "Zodat de instantie al bij het laden van de klasse gemaakt wordt",
+   "Zodat twee threads niet tegelijk `null` zien en elk een object maken",
+   "Zodat niemand buiten de klasse de constructor kan oproepen",
+   "Zodat het object na gebruik weer opgeruimd kan worden"
+  ],
+  "answer": [
+   1
+  ],
+  "why": "Zonder slot kan er een tweede instantie ontstaan. Maken bij het laden is de eager-variant. De constructor afschermen doe je met `private`."
+ },
+ {
+  "type": "mc",
+  "q": "Je POS gebruikt Abstract Factory met een Memory- en een Db-familie. Wat vraagt het meeste werk?",
+  "options": [
+   "Een derde familie toevoegen die naar JSON schrijft",
+   "Een nieuw soort repository toevoegen, bijvoorbeeld voor klanten",
+   "Bij de start kiezen voor de Db-familie in plaats van Memory",
+   "De naam van een klant wijzigen in de Memory-familie"
+  ],
+  "answer": [
+   1
+  ],
+  "why": "Een nieuw product betekent een nieuwe methode in de fabrieksinterface, en dus in elke concrete fabriek. Een nieuwe familie is enkel toevoegen. De keuze bij de start is één regel."
+ },
+ {
+  "type": "mc",
+  "q": "Welke voordelen heeft een static factory method tegenover een publieke constructor? (meerdere juist)",
+  "options": [
+   "De naam kan uitleggen wat er gemaakt wordt",
+   "Ze mag een bestaand object teruggeven",
+   "Ze kan zonder `return` een object opleveren",
+   "Het returntype mag een interface zijn"
+  ],
+  "answer": [
+   0,
+   1,
+   3
+  ],
+  "why": "Een constructor heet altijd zoals de klasse, maakt altijd een nieuw object en levert altijd precies die klasse. Een methode heeft uiteraard wel een `return` nodig."
+ },
+ {
+  "type": "fill",
+  "q": "Wat moet elke tussenmethode van een Builder (zoals `year(int year)`) teruggeven om oproepen te kunnen ketenen?",
+  "accept": [
+   "this",
+   "return this",
+   "return this;",
+   "zichzelf",
+   "de builder"
+  ],
+  "why": "Dan kan je `.year(2).score(10)` schrijven, want elke oproep levert opnieuw de builder op."
+ },
+ {
+  "type": "open",
+  "q": "Schrijf een `Logger` als singleton, eager én lazy. Noem daarna twee nadelen van Singleton en hoe Spring die vermijdt.",
+  "model": "```java\n// eager\npublic final class Logger {\n  private static final Logger instance = new Logger();\n  private Logger() { }\n  public static Logger getInstance() { return instance; }\n}\n\n// lazy\npublic final class LazyLogger {\n  private static LazyLogger instance;\n  private LazyLogger() { }\n  public static synchronized LazyLogger getInstance() {\n    if (instance == null) { instance = new LazyLogger(); }\n    return instance;\n  }\n}\n```\nNadelen: globale toestand, waardoor tests elkaar beïnvloeden; en klassen die `getInstance()` oproepen hangen vast aan de concrete klasse. Spring maakt standaard één object per bean, maar geeft het mee via de constructor. De klasse blijft gewoon, en in een test geef je een andere mee.",
+  "points": [
+   "Private constructor in beide versies",
+   "Static attribuut en static methode",
+   "synchronized en null-controle bij lazy",
+   "Twee nadelen en de link met injectie"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "Een `Pizza` heeft een verplichte maat en optioneel kaas (standaard ja), ansjovis (standaard nee) en een aantal olijven (standaard 0). Schrijf een Builder en toon een oproep.",
+  "model": "```java\npublic class Pizza {\n  private final int maat;\n  private final boolean kaas, ansjovis;\n  private final int olijven;\n\n  private Pizza(Builder b) {\n    maat = b.maat; kaas = b.kaas; ansjovis = b.ansjovis; olijven = b.olijven;\n  }\n  public static class Builder {\n    private final int maat;\n    private boolean kaas = true;\n    private boolean ansjovis = false;\n    private int olijven = 0;\n\n    public Builder(int maat) { this.maat = maat; }\n    public Builder kaas(boolean k)     { kaas = k; return this; }\n    public Builder ansjovis(boolean a) { ansjovis = a; return this; }\n    public Builder olijven(int n)      { olijven = n; return this; }\n    public Pizza build() { return new Pizza(this); }\n  }\n}\nPizza p = new Pizza.Builder(30).ansjovis(true).olijven(6).build();\n```",
+  "points": [
+   "Verplichte maat in de builderconstructor",
+   "Standaardwaarden in de builder",
+   "Methoden geven this terug",
+   "Private constructor van Pizza en een build-methode"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "Kies telkens een pattern en motiveer in één of twee zinnen: (a) een verzendkost kan per gewicht, per afstand of vast berekend worden; (b) een oude betaalbibliotheek heeft `doTransaction(int cents)` maar jouw code verwacht `pay(Money)`; (c) een vergunning kan aangevraagd, goedgekeurd of geweigerd zijn en `wijzig()` mag enkel in de eerste fase; (d) een organisatie bestaat uit afdelingen die weer afdelingen en medewerkers bevatten, en je wilt de totale loonkost.",
+  "model": "- (a) **Strategy**: verschillende algoritmen voor hetzelfde, van buitenaf gekozen.\n- (b) **Adapter**: de bibliotheek kan het werk, maar heeft een andere interface en is niet aanpasbaar. De adapter implementeert `pay(Money)` en rekent om naar centen.\n- (c) **State**: het gedrag van `wijzig()` hangt af van de fase, en de vergunning gaat zelf over naar een andere fase.\n- (d) **Composite**: afdeling en medewerker implementeren `getLoonkost()`, een afdeling telt haar kinderen op.",
+  "points": [
+   "Strategy bij de verzendkost",
+   "Adapter bij de betaalbibliotheek",
+   "State bij de vergunning, niet Strategy",
+   "Composite bij de organisatie",
+   "Elke keuze is gemotiveerd vanuit de tekst"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "Teken het klassediagram van een Abstract Factory voor een gebruikersinterface met knoppen en tekstvelden, in een lichte en een donkere stijl. Leg uit waarom een gewone factory hier minder goed is.",
+  "model": "```mermaid\nclassDiagram\nclass UiFactory {\n  <<interface>>\n  +createButton() Button\n  +createTextField() TextField\n}\nclass Button {\n  <<interface>>\n}\nclass TextField {\n  <<interface>>\n}\nUiFactory <|.. LightFactory\nUiFactory <|.. DarkFactory\nButton <|.. LightButton\nButton <|.. DarkButton\nTextField <|.. LightTextField\nTextField <|.. DarkTextField\nLightFactory ..> LightButton\nLightFactory ..> LightTextField\nDarkFactory ..> DarkButton\nDarkFactory ..> DarkTextField\n```\nMet losse factories per product moet je bij elke oproep de stijl opnieuw kiezen en kan je per ongeluk een donkere knop naast een licht veld krijgen. Bij Abstract Factory kies je één keer de familie.",
+  "points": [
+   "Fabrieksinterface met een methode per product",
+   "Eén concrete fabriek per stijl",
+   "Interface per product met een implementatie per stijl",
+   "Uitleg over consistente families"
+  ]
+ }
+]

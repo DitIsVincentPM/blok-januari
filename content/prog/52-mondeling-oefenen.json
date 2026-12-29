@@ -1,0 +1,199 @@
+[
+ {
+  "type": "open",
+  "q": "**Module 1.** Je multiklasse gebruikt een `TreeSet`. Hoe weet die wat dubbel is en in welke volgorde alles staat?",
+  "model": "\"Een TreeSet gebruikt `compareTo` van mijn basisklasse, want die implementeert `Comparable`. Is het resultaat negatief, dan komt het element voor het andere, bij positief erna. Is het 0, dan ziet de TreeSet het als een duplicaat en geeft `add` `false` terug. Hij gebruikt dus niet `equals`. Daarom zorg ik dat `compareTo` en `equals` op hetzelfde attribuut werken. Wil ik een andere volgorde, dan maak ik een lijst en sorteer ik die met een `Comparator`.\"",
+  "points": [
+   "`compareTo` bepaalt volgorde en uniciteit",
+   "Consistent met `equals`",
+   "`Comparator` voor andere volgordes"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "**Module 1.** Waarom verwijder je in een lus met een `Iterator` en niet met een for-each en `set.remove(...)`?",
+  "model": "\"Een for-each gebruikt achter de schermen ook een iterator. Wijzig ik de verzameling zelf tijdens het lopen, dan merkt die iterator dat en gooit hij een `ConcurrentModificationException`. Met `iterator.remove()` verwijdert de iterator zelf het huidige element en blijft alles kloppen. Een korter alternatief is `removeIf` met een predicate.\"",
+  "points": [
+   "`ConcurrentModificationException`",
+   "`iterator.remove()`",
+   "`removeIf` als alternatief"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "**Module 2.** Je schreef een generieke `PriorityQueue<T>`. Wat levert die `T` op, en wat gebeurt ermee tijdens het uitvoeren?",
+  "model": "\"`T` is een typeparameter: wie de klasse gebruikt, kiest het type. Zo kan ik dezelfde code gebruiken voor strings en voor mijn eigen objecten. De compiler controleert dat ik er niets anders in steek, en bij `dequeue` heb ik geen cast nodig. Tijdens het uitvoeren is `T` weg door type erasure, dan is het gewoon `Object`. Daarom kan ik geen `new T()` of `T[]` maken. Primitieve types mogen niet, dan gebruik ik `Integer` in plaats van `int`.\"",
+  "points": [
+   "Herbruikbaar en typeveilig",
+   "Type erasure en gevolgen",
+   "Wrapperklassen"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "**Module 2.** Wat betekenen `List<? extends Number>` en `List<? super Integer>`, en wat mag je ermee?",
+  "model": "\"`? extends Number` is een lijst van Number of een subklasse. Ik mag eruit lezen als `Number`, maar niets toevoegen behalve `null`, want de compiler weet niet of het een lijst van Integer of Double is. `? super Integer` is een lijst van Integer of een superklasse. Daar mag ik wel een Integer aan toevoegen, maar wat ik eruit lees, is enkel zeker een `Object`. Geheugensteun: producer extends, consumer super.\"",
+  "points": [
+   "Upper bound: lezen",
+   "Lower bound: toevoegen"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "**Module 3.** Je schreef een eigen annotatie. Welke meta-annotaties staan erboven, en hoe voer je geannoteerde methoden uit?",
+  "model": "\"`@Retention(RetentionPolicy.RUNTIME)`, zodat de annotatie tijdens het uitvoeren nog bestaat. Zonder dat vindt reflection ze niet. En `@Target(ElementType.METHOD)`, zodat ze enkel boven methoden mag staan. Om ze uit te voeren maak ik via reflection een object van de klasse, vraag ik alle methoden op met `getDeclaredMethods`, controleer ik met `isAnnotationPresent` en roep ik ze op met `method.invoke(object, argumenten)`.\"",
+  "points": [
+   "RUNTIME en waarom",
+   "Target",
+   "`isAnnotationPresent` en `invoke`"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "**Module 3.** Wat is reflection, en noem een voordeel, een nadeel en een plaats waar je het onrechtstreeks gebruikt.",
+  "model": "\"Met reflection onderzoekt een programma tijdens het uitvoeren zijn eigen klassen: welke velden, methoden en annotaties er zijn. Het voordeel is dat ik code kan schrijven voor klassen die ik nog niet ken. Nadelen: het is trager, de compiler kan niet controleren of een methode bestaat, en ik kan private zaken openbreken. Onrechtstreeks gebruik ik het bij JUnit, dat `@Test` zoekt, en bij JAXB en Gson, die mijn klassen onderzoeken.\"",
+  "points": [
+   "Klassen onderzoeken tijdens uitvoeren",
+   "Voor- en nadeel",
+   "JUnit, JAXB of Gson"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "**Module 4.** Leg uit: `autos.sortedBy(Auto::getMerk)`, waarbij `sortedBy` een `Function<Auto, Comparable>` krijgt.",
+  "model": "\"`Auto::getMerk` is een method reference, een korte vorm van de lambda `a -> a.getMerk()`. Die past bij `Function<Auto, Comparable>`: er gaat een Auto in en er komt iets vergelijkbaars uit. In de methode sorteer ik met die functie als criterium, bijvoorbeeld `sorted(Comparator.comparing(function))`. Zo heb ik één methode in plaats van aparte methoden per attribuut.\"",
+  "points": [
+   "Method reference als lambda herschreven",
+   "Rol van `Function`",
+   "Voordeel: één algemene methode"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "**Module 4.** Wat is het verschil tussen een intermediaire en een terminale operatie? Geef voorbeelden, en noem de functionele interface van `filter`, `map` en `forEach`.",
+  "model": "\"Een intermediaire operatie geeft een nieuwe stream terug en doet nog niets, zoals `filter`, `map` en `sorted`. Een terminale operatie zet alles in gang en levert een resultaat, zoals `collect`, `count` of `forEach`. Daarna is de stream opgebruikt. `filter` krijgt een `Predicate`: een object in, een boolean uit. `map` krijgt een `Function`. `forEach` krijgt een `Consumer`, die niets teruggeeft.\"",
+  "points": [
+   "Lazy uitvoering",
+   "Voorbeelden van beide",
+   "`Predicate`, `Function`, `Consumer`"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "**Module 5.** Leg de opbouw uit van een van je testklassen. Waarom `@BeforeEach`?",
+  "model": "\"De methode met `@BeforeEach` loopt voor elke test en maakt telkens verse testobjecten. Zo hangt geen enkele test af van wat een andere wijzigde. Elke methode met `@Test` controleert één gedrag met een assert. Voor een foute waarde gebruik ik `assertThrows` met een lambda, voor een double geef ik een delta mee omdat kommagetallen niet exact zijn, en met `assertAll` zie ik alle fouten in plaats van enkel de eerste.\"",
+  "points": [
+   "Onafhankelijke testen",
+   "`assertThrows` met een lambda",
+   "Delta bij doubles"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "**Module 5.** Je logt op niveau FINER maar ziet niets. Hoe komt dat, en wat doe je?",
+  "model": "\"Er zijn twee filters: de logger heeft een niveau en elke handler ook. Standaard staan die op INFO, dus FINER valt af. In `logging.properties` zet ik het niveau van de logger en van de FileHandler op FINER, en ik laad dat bestand met `LogManager.getLogManager().readConfiguration(...)`. Daar stel ik ook de maximale grootte (`limit`) en het aantal bestanden (`count`) in. Wil ik een eigen layout, dan schrijf ik een subklasse van `Formatter`.\"",
+  "points": [
+   "Niveau op logger en op handler",
+   "Standaard INFO",
+   "Configuratie laden"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "**Module 6.** Waarom gebruik je een `PreparedStatement` en geen gewone `Statement` met een samengestelde string?",
+  "model": "\"Bij een PreparedStatement staan er vraagtekens in de query en vul ik de waarden apart in. Ze worden als data behandeld, niet als SQL. Zo is SQL-injectie niet mogelijk en heb ik geen last van aanhalingstekens in namen. De databank kan de query ook hergebruiken als ik ze vaker uitvoer. Ik sluit hem met try-with-resources.\"",
+  "points": [
+   "Bescherming tegen SQL-injectie",
+   "Waarden apart ingevuld, geteld vanaf 1",
+   "Sluiten"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "**Module 6.** Wat doet `transient`, waarvoor dient `serialVersionUID`, en wat is het verschil met bewaren via JDBC?",
+  "model": "\"Een `transient` attribuut wordt niet meegenomen bij serialisatie. Na het inlezen heeft het de standaardwaarde: `null`, 0 of `false`. `serialVersionUID` is een versienummer. Klopt dat bij het inlezen niet met de klasse, dan krijg ik een `InvalidClassException`. Serialisatie schrijft mijn hele multiobject als bytes naar een bestand, enkel leesbaar voor Java. Met JDBC zitten de gegevens in een databank: ik kan zoeken, wijzigen en sorteren per record, en andere programma's kunnen eraan.\"",
+  "points": [
+   "`transient` en standaardwaarden",
+   "Versiecontrole",
+   "Bestand voor Java tegenover databank"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "**Module 7.** De docent geeft je een XML-bestand van 2 GB en vraagt hoeveel elementen erin staan. Welke techniek kies je en waarom?",
+  "model": "\"StAX. DOM en JAXB zouden het hele document of alle objecten in het geheugen zetten, en dat is hier te veel. Met een `XMLEventReader` loop ik door het bestand, vraag ik telkens het volgende event en verhoog ik een teller bij elke start-tag met de juiste naam. Het geheugengebruik blijft klein, hoe groot het bestand ook is.\"",
+  "points": [
+   "StAX met reden",
+   "DOM en JAXB uitgesloten",
+   "Start-events tellen"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "**Module 8.** Toon je `mergeSort` en leg de recursie uit. Waarom is dat sneller dan `selectionSort`?",
+  "model": "\"De methode krijgt een stuk van de lijst, van `from` tot en met `to`. Is dat één element, dan is het gesorteerd en stop ik. Anders deel ik het in twee, roep ik mezelf op voor beide helften, en voegt `merge` ze samen door telkens de kleinste van de twee voorste te nemen. Ik halveer log n keer en elke laag kost n stappen, dus O(n log n). Selection sort zoekt voor elke plaats opnieuw het hele resterende stuk af, dat is O(n²). Voor 1000 elementen mat ik ongeveer 500 000 vergelijkingen tegenover zo'n 9000.\"",
+  "points": [
+   "Stopconditie en splitsing",
+   "Werking van `merge`",
+   "Verklaring van n log n"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "**Module 8.** Waarom maak je objecten via een factory in plaats van rechtstreeks met `new`?",
+  "model": "\"Alle kennis over het aanmaken zit op één plaats. De methoden hebben een duidelijke naam, zoals `newRandomAuto`, terwijl constructors allemaal dezelfde naam hebben. De constructor van mijn basisklasse is package-private, dus andere packages moeten langs de factory. De factory zelf heeft een private constructor omdat er enkel static methoden in zitten.\"",
+  "points": [
+   "Eén plaats, sprekende namen",
+   "Package-private constructor",
+   "Private constructor van de factory"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "**Module 9.** Wat gaat er mis als je in je basisklasse `equals` overschrijft maar niet `hashCode`?",
+  "model": "\"Dan gebruikt Java de `hashCode` van `Object`, die normaal voor elk object anders is. Twee objecten met dezelfde naam zijn dan `equals`, maar komen meestal in een andere bucket terecht. Zoek ik in een HashMap met een nieuw object met dezelfde naam, dan krijg ik `null`, en een HashSet bewaart dubbels. De afspraak is: gelijke objecten hebben dezelfde hashCode.\"",
+  "points": [
+   "`hashCode` van `Object`",
+   "Verkeerde bucket",
+   "Contract benoemd"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "**Module 10.** Je hebt drie threads die dezelfde lijst wijzigen. Op welk object lock je en waarom daar?",
+  "model": "\"Op de lijst zelf, want dat is het object dat ze delen. `synchronized` werkt alleen als alle threads hetzelfde lock-object gebruiken. Zou ik `run` synchronized maken, dan lockt elke thread op zijn eigen Runnable en sluiten ze elkaar niet uit. Een `static final Object LOCK` is ook goed. Ik houd het blok klein, maar wel rond de volledige bewerking.\"",
+  "points": [
+   "Zelfde lock-object",
+   "Waarom `synchronized run` faalt"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "**Module 11.** Bij module 10 gebruikte je `Runnable` en `Thread`, bij module 11 `Callable` en een pool. Wat win je daarmee?",
+  "model": "\"Een Callable geeft zijn resultaat rechtstreeks terug en mag een checked exception gooien. Bij Runnable moest ik het resultaat in een attribuut bewaren en zelf `join` oproepen. Nu doet `future.get()` allebei. De pool hergebruikt zijn threads, dus over honderd herhalingen maak ik er drie in plaats van driehonderd. Ik beslis op één plaats hoeveel er tegelijk lopen. Ik mag alleen `shutdown` niet vergeten.\"",
+  "points": [
+   "Resultaat en exceptions",
+   "Hergebruik van threads",
+   "`shutdown`"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "**Module 12.** Ik klik op Save in jouw scherm. Vertel wat er gebeurt tot de rij in de tabel staat.",
+  "model": "\"De knop heeft een event handler die de presenter gekoppeld heeft. De presenter haalt de tekst en de datum uit de view, zet het getal om en maakt een object. Dat geeft hij aan de service. De service controleert de regels en roept `insert` op van de DAO, via de interface. De DAO vult een PreparedStatement in en voert die uit. Daarna vraagt de presenter alle objecten opnieuw op en zet hij ze in de TableView. Gaat er iets fout, dan komt mijn eigen exception naar boven en toont de presenter een Alert.\"",
+  "points": [
+   "Presenter, service, DAO in de juiste volgorde",
+   "Tabel wordt opnieuw geladen",
+   "Pad van een fout"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "**Over alles heen.** Kies voor elk geval een collection en verantwoord: (a) unieke objecten, gesorteerd; (b) snel opzoeken op naam; (c) twee threads die taken doorgeven; (d) opvragen op index.",
+  "model": "- (a) `TreeSet`: uniek en gesorteerd via `compareTo`, O(log n) per bewerking.\n- (b) `HashMap` met de naam als key: gemiddeld O(1), geen volgorde. Met meerdere threads `ConcurrentHashMap`.\n- (c) `ArrayBlockingQueue`: thread-safe, `put` wacht als hij vol is, `take` als hij leeg is.\n- (d) `ArrayList`: `get(i)` is O(1). Een `LinkedList` zou O(n) zijn.",
+  "points": [
+   "Vier passende keuzes",
+   "Telkens een reden: volgorde, uniciteit, Big O of thread-safety"
+  ]
+ }
+]

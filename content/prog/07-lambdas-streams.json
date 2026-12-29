@@ -1,0 +1,84 @@
+[
+ {
+  "type": "mc",
+  "q": "Wat is een functionele interface?",
+  "options": [
+   "Een interface met exact één abstracte methode",
+   "Een interface met alleen static methoden",
+   "Een interface zonder enige methode",
+   "Een interface met de annotation `@Override`"
+  ],
+  "answer": [
+   0
+  ],
+  "why": "Default en static methoden mogen er ook in staan. `@FunctionalInterface` is niet verplicht, maar laat de compiler het controleren."
+ },
+ {
+  "type": "mc",
+  "q": "Welke functionele interface verwacht `filter`?",
+  "options": [
+   "`Predicate<T>`",
+   "`Function<T, R>`",
+   "`Consumer<T>`",
+   "`Supplier<T>`"
+  ],
+  "answer": [
+   0
+  ],
+  "why": "`filter` heeft per element een `boolean` nodig, en dat geeft `Predicate.test`."
+ },
+ {
+  "type": "fill",
+  "q": "Schrijf als method reference: `p -> p.getName()` voor een `Planet p`.",
+  "accept": [
+   "Planet::getName"
+  ],
+  "why": "Vorm `Klasse::instanceMethode`: het element zelf wordt het object waarop de methode opgeroepen wordt."
+ },
+ {
+  "type": "mc",
+  "q": "Wat drukt `planetList.stream().filter(p -> { System.out.println(\"x\"); return true; });` af?",
+  "options": [
+   "Niets, want er is geen eindoperatie",
+   "Eén keer x, voor het eerste element",
+   "Voor elk element een x",
+   "Niets, want de code geeft een exception"
+  ],
+  "answer": [
+   0
+  ],
+  "why": "Tussenliggende operaties zijn lazy. Pas een eindoperatie zet de pijplijn in gang."
+ },
+ {
+  "type": "mc",
+  "q": "Je wil sorteren op type oplopend en daarna op massa dalend. Welke comparator is juist?",
+  "options": [
+   "`comparing(Planet::getType).thenComparing(Planet::getMassEarths, Comparator.reverseOrder())`",
+   "`comparing(Planet::getType).thenComparing(Planet::getMassEarths).reversed()`",
+   "`comparing(Planet::getType).reversed().thenComparing(Planet::getMassEarths)`",
+   "`comparing(Planet::getMassEarths).reversed().thenComparing(Planet::getType)`"
+  ],
+  "answer": [
+   0
+  ],
+  "why": "`reversed()` achteraan keert de hele comparator om, dus ook het type. Met `reverseOrder()` als tweede argument keer je alleen de massa om."
+ },
+ {
+  "type": "open",
+  "q": "Leg het verschil uit tussen `map` en `filter`, en tussen `groupingBy` en `partitioningBy`.",
+  "model": "`filter` houdt elementen over die aan een `Predicate` voldoen: het type blijft gelijk, het aantal kan dalen. `map` vervangt elk element door het resultaat van een `Function`: het aantal blijft gelijk, het type kan veranderen. `groupingBy` verdeelt in evenveel groepen als er verschillende keys zijn. `partitioningBy` verdeelt met een `Predicate` in precies twee groepen, met keys `true` en `false`.",
+  "points": [
+   "`filter` en aantal, `map` en type",
+   "n groepen tegenover 2 groepen"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "Schrijf een stream die uit `List<Planet>` de som van alle manen berekent, één keer met `reduce` en één keer zonder.",
+  "model": "```java\nint som1 = planetList.stream().map(Planet::getMoons).reduce(0, Integer::sum);\nint som2 = planetList.stream().mapToInt(Planet::getMoons).sum();\n```",
+  "points": [
+   "Beginwaarde 0 bij `reduce`",
+   "`mapToInt` geeft een `IntStream` met `sum()`"
+  ]
+ }
+]

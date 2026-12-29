@@ -1,0 +1,137 @@
+[
+ {
+  "type": "fill",
+  "q": "Welk commando toont alle interfaces met IP-adres en status in één overzicht?",
+  "accept": [
+   "show ip interface brief",
+   "sh ip int br",
+   "show ip int brief",
+   "sh ip int brief",
+   "show ip int br"
+  ],
+  "why": "Dit is altijd de eerste controle bij een storing."
+ },
+ {
+  "type": "fill",
+  "q": "Welk commando bewaart de actieve configuratie zodat ze een herstart overleeft?",
+  "accept": [
+   "copy running-config startup-config",
+   "copy run start",
+   "copy running-config startup"
+  ],
+  "why": "De running-config staat in RAM, de startup-config in NVRAM."
+ },
+ {
+  "type": "fill",
+  "q": "Welk commando toont of OSPF-buren FULL zijn?",
+  "accept": [
+   "show ip ospf neighbor",
+   "sh ip ospf nei",
+   "sh ip ospf neighbor",
+   "show ip ospf neighbour"
+  ],
+  "why": "De kolom State moet FULL tonen."
+ },
+ {
+  "type": "fill",
+  "q": "Typ het commando dat op R1 een route naar 10.40.0.0/16 toevoegt via next hop 10.0.0.2.",
+  "accept": [
+   "ip route 10.40.0.0 255.255.0.0 10.0.0.2"
+  ],
+  "why": "Een /16 heeft masker 255.255.0.0. Je typt dit in globale configuratie."
+ },
+ {
+  "type": "fill",
+  "q": "Typ de OSPF-regel (onder `router ospf 1`) voor het netwerk 10.40.16.0/28 in area 0.",
+  "accept": [
+   "network 10.40.16.0 0.0.0.15 area 0"
+  ],
+  "why": "/28 is 255.255.255.240, dus wildcard 0.0.0.15."
+ },
+ {
+  "type": "mc",
+  "q": "Je staat in `R1(config)#` en typt `show ip route`. Je krijgt een foutmelding. Wat werkt wel? (meerdere juist)",
+  "options": [
+   "`do show ip route`",
+   "`run show ip route`",
+   "`end`, en daarna `show ip route`",
+   "`enable show ip route`"
+  ],
+  "answer": [
+   0,
+   2
+  ],
+  "why": "Show-commando's horen in privileged EXEC. `do` voert ze uit vanuit configuratiemodus."
+ },
+ {
+  "type": "mc",
+  "q": "In welke modus typ je `no shutdown` voor G0/1?",
+  "options": [
+   "`R1#`",
+   "`R1(config)#`",
+   "`R1(config-if)#`",
+   "`R1(config-router)#`"
+  ],
+  "answer": [
+   2
+  ],
+  "why": "Het is een instelling van één interface, dus eerst `interface g0/1`."
+ },
+ {
+  "type": "open",
+  "q": "Schrijf uit je hoofd de volledige configuratie van R3: G0/0 = 172.18.3.1/24 (LAN), G0/1 = 10.3.0.2/30 (naar R1), OSPF met router-id 3.3.3.3, bewaren, en drie controles.",
+  "model": "```text\nenable\nconfigure terminal\nhostname R3\nno ip domain-lookup\ninterface GigabitEthernet0/0\n ip address 172.18.3.1 255.255.255.0\n no shutdown\ninterface GigabitEthernet0/1\n ip address 10.3.0.2 255.255.255.252\n no shutdown\nexit\nrouter ospf 1\n router-id 3.3.3.3\n network 172.18.3.0 0.0.0.255 area 0\n network 10.3.0.0 0.0.0.3 area 0\n passive-interface GigabitEthernet0/0\nend\ncopy running-config startup-config\nshow ip interface brief\nshow ip ospf neighbor\nshow ip route\n```",
+  "points": [
+   "Subnetmaskers bij ip address, wildcards bij network",
+   "no shutdown op beide",
+   "LAN passive, link niet",
+   "Bewaard en gecontroleerd"
+  ]
+ },
+ {
+  "type": "mc",
+  "q": "Welk commando toont welke route de router echt gebruikt voor het adres 192.168.20.9?",
+  "options": [
+   "`show arp 192.168.20.9`",
+   "`show ip cef 192.168.20.9`",
+   "`show interfaces 192.168.20.9`",
+   "`show ip protocols 192.168.20.9`"
+  ],
+  "answer": [
+   1
+  ],
+  "why": "CEF is de tabel waarmee de router echt doorstuurt. Zo controleer je de longest match."
+ },
+ {
+  "type": "open",
+  "q": "Vind de vier fouten:\n```text\ninterface GigabitEthernet0/1\n ip address 10.0.0.1 0.0.0.3\nexit\nip route 192.168.2.10 255.255.255.0 10.0.0.1\nrouter ospf 1\n network 192.168.1.0 255.255.255.0 area 0\n```\nR1 is .1 op de link, R2 is .2.",
+  "model": "1. `ip address` met een wildcard: moet `255.255.255.252` zijn.\n2. `no shutdown` ontbreekt.\n3. De `ip route` klopt niet: het netwerk moet `192.168.2.0` zijn, en de next hop moet de buur `10.0.0.2` zijn, niet het eigen adres.\n4. `network` met een subnetmasker: moet `0.0.0.255` zijn.\n```text\ninterface GigabitEthernet0/1\n ip address 10.0.0.1 255.255.255.252\n no shutdown\nexit\nip route 192.168.2.0 255.255.255.0 10.0.0.2\nrouter ospf 1\n network 192.168.1.0 0.0.0.255 area 0\n```",
+  "points": [
+   "Masker en wildcard niet verwisseld",
+   "no shutdown",
+   "Netwerkadres en next hop"
+  ]
+ },
+ {
+  "type": "fill",
+  "q": "Welk commando in globale configuratie laat een router IPv6-pakketten doorsturen?",
+  "accept": [
+   "ipv6 unicast-routing"
+  ],
+  "why": "Zonder dit commando kan de router IPv6-adressen hebben, maar stuurt hij geen IPv6-pakketten van anderen door."
+ },
+ {
+  "type": "mc",
+  "q": "Welke IPv6-standaardroute met een link-local next hop is juist?",
+  "options": [
+   "`ipv6 route ::/0 fe80::2`",
+   "`ip route ::/0 g0/0/1 fe80::2`",
+   "`ipv6 route 0.0.0.0 0.0.0.0 fe80::2`",
+   "`ipv6 route ::/0 g0/0/1 fe80::2`"
+  ],
+  "answer": [
+   3
+  ],
+  "why": "`::/0` matcht elk IPv6-adres. Een `fe80::`-adres kan op elke link bestaan, dus de uitgaande interface is verplicht."
+ }
+]

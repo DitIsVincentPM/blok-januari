@@ -1,0 +1,122 @@
+[
+ {
+  "type": "fill",
+  "q": "Text-mode (80 x 25, 1 byte per karakter). VRAM is gemapt op `0xA0000`. Op welk hex-adres schrijf je een karakter voor kolom 10 van regel 3?",
+  "accept": [
+   "0xA00FA",
+   "A00FA",
+   "0x000A00FA"
+  ],
+  "why": "Offset = 3 x 80 + 10 = 250 = 0xFA. 0xA0000 + 0xFA = 0xA00FA."
+ },
+ {
+  "type": "fill",
+  "q": "Indexed mode 640 x 480, VRAM op `0x100000`. Geef het hex-adres van pixel (100, 50).",
+  "accept": [
+   "0x107D64",
+   "107D64"
+  ],
+  "why": "Offset = 50 x 640 + 100 = 32 100 = 0x7D64. Samen 0x107D64."
+ },
+ {
+  "type": "open",
+  "q": "True-color 1024 x 768, VRAM op `0x200000`. Je wil pixel (10, 20) volledig rood maken. Naar welke adressen schrijf je? Toon de berekening. (Volgorde in het geheugen: R, G, B.)",
+  "model": "Pixelnummer = 20 x 1024 + 10 = 20 490.\nOffset = 20 490 x 3 = 61 470 = 0xF01E.\nBeginadres = 0x200000 + 0xF01E = 0x20F01E.\n\n- RAM[0x20F01E] = 255 (rood)\n- RAM[0x20F01F] = 0 (groen)\n- RAM[0x20F020] = 0 (blauw)",
+  "points": [
+   "Rij maal breedte plus kolom",
+   "Maal 3 bytes per pixel",
+   "0x20F01E als eerste adres",
+   "Drie bytes geschreven"
+  ]
+ },
+ {
+  "type": "fill",
+  "q": "Hoeveel bytes VRAM heb je nodig voor een beeld van 1024 x 768 in true-color?",
+  "accept": [
+   "2359296",
+   "2 359 296",
+   "2.359.296",
+   "2359296 bytes"
+  ],
+  "why": "1024 x 768 x 3 = 2 359 296 bytes."
+ },
+ {
+  "type": "mc",
+  "q": "Wat is het grote voordeel van memory-mapped I/O?",
+  "options": [
+   "Gewone load- en store-instructies volstaan voor I/O",
+   "De data moet niet meer over de systeembus gaan",
+   "De processor hoeft niet meer op data te wachten",
+   "Het RAM wordt groter doordat VRAM erbij komt"
+  ],
+  "answer": [
+   0
+  ],
+  "why": "Apparaten krijgen adressen in het gewone adresbereik. De data gaat nog altijd over de bus, en wachten vermijd je met interrupts, niet met mapping."
+ },
+ {
+  "type": "mc",
+  "q": "Welk nadeel heeft programmed I/O?",
+  "options": [
+   "De processor blijft in een lus de status opvragen",
+   "De controller overschrijft de interrupttabel",
+   "De DMA-controller houdt de systeembus bezet",
+   "Een ISR onderbreekt telkens het lopende programma"
+  ],
+  "answer": [
+   0
+  ],
+  "why": "Dat herhaald opvragen heet polling en kost processortijd. Een ISR hoort bij interrupt-driven I/O."
+ },
+ {
+  "type": "fill",
+  "q": "Een circulaire buffer heeft 16 plaatsen (0 t.e.m. 15). `lees` = 12 en `schrijf` = 5. Hoeveel elementen zitten erin?",
+  "accept": [
+   "9",
+   "negen"
+  ],
+  "why": "(5 - 12) mod 16 = -7 + 16 = 9: posities 12 t.e.m. 15 en 0 t.e.m. 4."
+ },
+ {
+  "type": "fill",
+  "q": "Dezelfde buffer met 16 plaatsen, `lees` = 0. Bij welke waarde van `schrijf` is de buffer vol?",
+  "accept": [
+   "15"
+  ],
+  "why": "Vol is schrijf = lees - 1, modulo 16: -1 wordt 15. Er zitten dan 15 elementen in."
+ },
+ {
+  "type": "open",
+  "q": "Beschrijf stap voor stap wat er gebeurt wanneer je op een toets drukt bij interrupt-driven I/O, tot een programma de toets leest.",
+  "model": "1. De keyboard controller zet de aanslag in zijn dataregister en geeft een interrupt op een pin van de CPU.\n2. De CPU onderbreekt het lopende werk en onthoudt waar hij was.\n3. In de interrupttabel zoekt hij het adres van de ISR bij dit interruptnummer.\n4. De ISR leest de toets en zet ze in de circulaire buffer in RAM.\n5. De CPU keert terug naar de oorspronkelijke taak.\n6. Het programma leest later de toets uit de buffer; de leespositie schuift op.",
+  "points": [
+   "Interrupt komt van de controller",
+   "Interrupttabel koppelt nummer aan ISR-adres",
+   "ISR schrijft in de circulaire buffer",
+   "Terugkeer naar de onderbroken taak"
+  ]
+ },
+ {
+  "type": "mc",
+  "q": "Waarom gebruikt men DMA bij het lezen van een schijf?",
+  "options": [
+   "De processor hoeft de grote hoeveelheid data niet zelf te kopiëren",
+   "De schijf kan zonder DMA geen interrupts naar de processor sturen",
+   "De data moet dan niet meer in het RAM-geheugen terechtkomen",
+   "De systeembus blijft tijdens de overdracht vrij voor de processor"
+  ],
+  "answer": [
+   0
+  ],
+  "why": "De DMA-controller verplaatst de data. Die komt nog steeds in RAM, en de bus is net wel bezet door DMA."
+ },
+ {
+  "type": "open",
+  "q": "Welke componenten zitten er op een grafische kaart en wat doen ze? Waarom is een GPU nuttig?",
+  "model": "Control unit: communiceert met de bus en stuurt de kaart. VRAM: bevat de beelddata. GPU: voert tekenopdrachten uit. RAMDAC: zet VRAM om naar het signaal voor de monitor.\n\nEen bewerking zoals een cirkel tekenen vraagt veel pixelberekeningen. De CPU zet enkel de opdracht in VRAM, de GPU rekent ze uit. Zo is de CPU vrij voor ander werk.",
+  "points": [
+   "Vier componenten met hun rol",
+   "CPU geeft de opdracht, GPU rekent"
+  ]
+ }
+]

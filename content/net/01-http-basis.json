@@ -1,0 +1,136 @@
+[
+ {
+  "type": "mc",
+  "q": "Een aangemelde student opent `/admin` en krijgt 403. Wat betekent dat?",
+  "options": [
+   "De server kent de student niet en vraagt om aan te melden.",
+   "De server weet wie de student is, maar die heeft geen rechten.",
+   "De pagina `/admin` bestaat niet op deze server.",
+   "De server had een interne fout bij het maken van de pagina."
+  ],
+  "answer": [
+   1
+  ],
+  "why": "403: identiteit gekend, toegang geweigerd. Niet aangemeld is 401, niet bestaan is 404, een interne fout is 500."
+ },
+ {
+  "type": "mc",
+  "q": "Welke methods zijn idempotent? (meerdere juist)",
+  "options": [
+   "GET",
+   "POST",
+   "PUT",
+   "DELETE"
+  ],
+  "answer": [
+   0,
+   2,
+   3
+  ],
+  "why": "Herhalen van GET, PUT of DELETE geeft dezelfde toestand op de server. Elke POST kan een nieuwe resource maken."
+ },
+ {
+  "type": "mc",
+  "q": "De eerste `DELETE /items/5` geeft 204, de tweede 404. Is DELETE idempotent?",
+  "options": [
+   "Nee, want de statuscodes verschillen.",
+   "Ja, want de toestand op de server blijft dezelfde.",
+   "Nee, want DELETE wijzigt iets op de server.",
+   "Ja, want 204 en 404 horen tot dezelfde klasse."
+  ],
+  "answer": [
+   1
+  ],
+  "why": "Idempotent gaat over het effect. Na één of twee keer is item 5 weg. DELETE is niet safe, maar wel idempotent."
+ },
+ {
+  "type": "fill",
+  "q": "Welke request header maakt virtual hosting mogelijk?",
+  "accept": [
+   "Host",
+   "Host:",
+   "Host-header"
+  ],
+  "why": "Veel websites delen één IP-adres. Alleen `Host` zegt welke je bedoelt."
+ },
+ {
+  "type": "open",
+  "q": "Schrijf een volledige HTTP/1.1-request uit die als JSON een product met naam \"Muis\" en prijs 25 aanmaakt op `shop.example`, path `/products`. Schrijf ook een passende response.",
+  "model": "```http\nPOST /products HTTP/1.1\nHost: shop.example\nContent-Type: application/json\nContent-Length: 29\n\n{\"name\": \"Muis\", \"price\": 25}\n```\n```http\nHTTP/1.1 201 Created\nLocation: /products/17\n```\nHet ID 17 is een voorbeeld: bij POST kiest de server het.",
+  "points": [
+   "POST naar de collectie",
+   "Host en Content-Type aanwezig",
+   "Lege regel voor de body",
+   "201 met Location"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "Klant 42 is `{\"id\":42,\"name\":\"John\",\"city\":\"Antwerp\"}`. Je stuurt `PUT /customers/42` met `{\"id\":42,\"name\":\"Jane\"}`. Wat is het resultaat, en hoe had je alleen de naam kunnen wijzigen?",
+  "model": "Resultaat: `{\"id\":42,\"name\":\"Jane\"}`. PUT vervangt de volledige resource, dus `city` is weg.\n\nBeter: `PATCH /customers/42` met `{\"name\":\"Jane\"}`, of een PUT met de volledige klant inclusief `city`.",
+  "points": [
+   "PUT vervangt volledig",
+   "PATCH of volledige PUT"
+  ]
+ },
+ {
+  "type": "mc",
+  "q": "Een gebruiker opent `https://shop.be/lijst?p=2#reviews`. Wat staat er in de request line?",
+  "options": [
+   "`GET /lijst?p=2#reviews HTTP/1.1`",
+   "`GET /lijst?p=2 HTTP/1.1`",
+   "`GET /lijst HTTP/1.1`",
+   "`GET shop.be/lijst?p=2 HTTP/1.1`"
+  ],
+  "answer": [
+   1
+  ],
+  "why": "Path en query gaan mee. Het fragment blijft in de browser en de host staat in de `Host`-header."
+ },
+ {
+  "type": "mc",
+  "q": "Welk probleem van HTTP/2 lost HTTP/3 op?",
+  "options": [
+   "Dat elke request een nieuwe TCP-verbinding nodig heeft.",
+   "Dat er geen headers en statuscodes bestaan.",
+   "Dat één verloren TCP-pakket alle streams doet wachten.",
+   "Dat er maar één website per IP-adres mogelijk is."
+  ],
+  "answer": [
+   2
+  ],
+  "why": "TCP levert alles in volgorde af. QUIC over UDP regelt de betrouwbaarheid per stream. De andere problemen waren al opgelost in 1.0 en 1.1."
+ },
+ {
+  "type": "mc",
+  "q": "Je ziet `504 Gateway Timeout`. Wat is het beste eerste vermoeden?",
+  "options": [
+   "Je eigen DNS-resolver antwoordt niet.",
+   "De URL bevat een tikfout in het path.",
+   "De proxy zelf is niet bereikbaar.",
+   "De backend achter de proxy antwoordt te traag of niet."
+  ],
+  "answer": [
+   3
+  ],
+  "why": "De proxy stuurde zelf deze 504, dus hij is bereikbaar. Hij wachtte te lang op de server erachter."
+ },
+ {
+  "type": "open",
+  "q": "Een gebruiker zegt \"de site is kapot\". Je ziet: `/` geeft 200, `/logo.png` geeft 404, `/api/orders` geeft 500. Leg elke code uit en zeg waar je zoekt.",
+  "model": "- `/` 200: DNS, TCP, TLS en de webserver werken.\n- `/logo.png` 404: de server draait, maar op dat path staat niets. Controleer het path in de HTML en of het bestand mee uitgerold is.\n- `/api/orders` 500: de request kwam aan, maar de applicatie liep vast. Kijk in de logs van de backend.",
+  "points": [
+   "200 bewijst dat de onderliggende lagen werken",
+   "404 is een verkeerd of ontbrekend path",
+   "500 zoek je in de serverlogs"
+  ]
+ },
+ {
+  "type": "fill",
+  "q": "Codeer de spatie en de é in `Café Noir` voor gebruik in een URL.",
+  "accept": [
+   "Caf%C3%A9%20Noir"
+  ],
+  "why": "é is in UTF-8 de twee bytes `C3 A9`; een spatie is `%20`."
+ }
+]

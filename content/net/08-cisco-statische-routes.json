@@ -1,0 +1,147 @@
+[
+ {
+  "type": "open",
+  "q": "Router R1 heeft deze routes. Welke route kiest hij voor 172.16.0.10, 172.16.0.100, 172.17.5.5 en 172.32.0.1? Geef ook het bereik van elke route.\n```text\n172.16.0.0/12\n172.16.0.0/18\n172.16.0.0/26\n```",
+  "model": "Bereik:\n- /12: 172.16.0.0 tot 172.31.255.255\n- /18: 172.16.0.0 tot 172.16.63.255\n- /26: 172.16.0.0 tot 172.16.0.63\n\nKeuze:\n- 172.16.0.10: **/26** (alle drie matchen, langste wint)\n- 172.16.0.100: **/18** (100 valt buiten de /26)\n- 172.17.5.5: **/12**\n- 172.32.0.1: **drop**, geen match en geen standaardroute",
+  "points": [
+   "Bereiken juist berekend",
+   "Langste match gekozen",
+   "Drop voor 172.32.0.1"
+  ]
+ },
+ {
+  "type": "mc",
+  "q": "In de tabel staan `S 10.5.0.0/16 [1/0]` en `O 10.5.8.0/24 [110/2]`. Welke route gebruikt de router voor 10.5.8.9?",
+  "options": [
+   "De statische, want AD 1 is lager dan 110.",
+   "De OSPF-route, want /24 is de langste match.",
+   "Beide, want het verkeer wordt verdeeld.",
+   "De statische, want een vaste route gaat altijd voor."
+  ],
+  "answer": [
+   1
+  ],
+  "why": "AD vergelijkt alleen routes naar exact hetzelfde netwerk met dezelfde prefix. Bij het doorsturen beslist de langste prefix."
+ },
+ {
+  "type": "fill",
+  "q": "Welk commando zet je op R1 (globale configuratie) voor een standaardroute via 10.1.0.2?",
+  "accept": [
+   "ip route 0.0.0.0 0.0.0.0 10.1.0.2"
+  ],
+  "why": "`0.0.0.0 0.0.0.0` matcht elk adres. In de tabel verschijnt `S* 0.0.0.0/0 [1/0] via 10.1.0.2`."
+ },
+ {
+  "type": "mc",
+  "q": "`show ip interface brief` toont `GigabitEthernet0/1  10.0.0.1  administratively down  down`. Wat doe je?",
+  "options": [
+   "De kabel vervangen, want er is geen signaal.",
+   "Een ander IP-adres geven aan de interface.",
+   "Onder die interface `no shutdown` typen.",
+   "Een statische route toevoegen naar 10.0.0.0."
+  ],
+  "answer": [
+   2
+  ],
+  "why": "`administratively down` betekent dat de interface in de configuratie uit staat. Zonder signaal zie je `down/down`."
+ },
+ {
+  "type": "open",
+  "q": "R1 heeft LAN 192.168.1.0/24 en link 10.0.0.0/30 (R1 = .1, R2 = .2). R2 heeft LAN 192.168.2.0/24 op G0/0. Schrijf de volledige configuratie van R2, inclusief statische route en bewaren. Gebruik het eerste hostadres als gateway van het LAN en G0/1 voor de link.",
+  "model": "```text\nenable\nconfigure terminal\nhostname R2\nno ip domain-lookup\ninterface GigabitEthernet0/0\n ip address 192.168.2.1 255.255.255.0\n no shutdown\ninterface GigabitEthernet0/1\n ip address 10.0.0.2 255.255.255.252\n no shutdown\nexit\nip route 192.168.1.0 255.255.255.0 10.0.0.1\nend\ncopy running-config startup-config\n```",
+  "points": [
+   "Masker /30 is 255.255.255.252",
+   "no shutdown op beide interfaces",
+   "Next hop is het adres van R1",
+   "Bewaard"
+  ]
+ },
+ {
+  "type": "mc",
+  "q": "PC-A pingt PC-B achter een andere router en krijgt `Request timed out`. In een capture zie je dat het request bij PC-B aankomt. Wat is de waarschijnlijkste oorzaak op de routers?",
+  "options": [
+   "R1 heeft geen route naar het netwerk van PC-B.",
+   "R2 heeft geen route terug naar het netwerk van PC-A.",
+   "De interface van R1 naar R2 staat uit.",
+   "PC-A heeft een foute default gateway."
+  ],
+  "answer": [
+   1
+  ],
+  "why": "De heenweg werkt, want het request kwam aan. Het antwoord heeft een eigen route nodig. Bij de drie andere oorzaken was het request nooit aangekomen."
+ },
+ {
+  "type": "mc",
+  "q": "`show running-config | include ip route` toont `ip route 10.9.0.0 255.255.0.0 10.7.7.7`, maar de route staat niet in `show ip route`. Waarom?",
+  "options": [
+   "Statische routes staan alleen in `show ip route static`.",
+   "De configuratie is nog niet bewaard in de startup-config.",
+   "De AD van de route is te laag om te tonen.",
+   "De next hop 10.7.7.7 is niet bereikbaar."
+  ],
+  "answer": [
+   3
+  ],
+  "why": "Een statische route komt pas in de tabel als de router de next hop kan bereiken. Controleer op een tikfout of een interface die down is."
+ },
+ {
+  "type": "open",
+  "q": "R1 heeft twee uitgangen: R2 via 10.0.12.2 (primair) en R3 via 10.0.13.2 (reserve). Schrijf de standaardroutes. Wat toont `show ip route` normaal, en wat als de link naar R2 uitvalt? Wat moet R2 nog krijgen?",
+  "model": "```text\nip route 0.0.0.0 0.0.0.0 10.0.12.2\nip route 0.0.0.0 0.0.0.0 10.0.13.2 5\n```\nNormaal: alleen `S* 0.0.0.0/0 [1/0] via 10.0.12.2`.\n\nBij uitval verdwijnt het verbonden netwerk 10.0.12.0/30, de next hop is onbereikbaar en de reserve verschijnt: `S* 0.0.0.0/0 [5/0] via 10.0.13.2`.\n\nR2 heeft ook een floating route nodig naar het LAN van R1 via R3, anders raken de antwoorden niet terug. R3 heeft routes naar beide kanten nodig.",
+  "points": [
+   "AD 5 op de reserve",
+   "Alleen de primaire in de tabel",
+   "[5/0] na uitval",
+   "Terugweg via R3"
+  ]
+ },
+ {
+  "type": "mc",
+  "q": "Een pakket gaat van PC1 via R1 en R2 naar PC2, zonder NAT. Wat verandert er op elke link? (meerdere juist)",
+  "options": [
+   "De MAC-adressen van het frame",
+   "Het bron-IP-adres",
+   "Het doel-IP-adres",
+   "De TTL na elke router"
+  ],
+  "answer": [
+   0,
+   3
+  ],
+  "why": "Elke router pakt het frame uit en maakt een nieuw frame voor de volgende link. De IP-adressen blijven gelijk en de TTL daalt per router met 1."
+ },
+ {
+  "type": "fill",
+  "q": "In welk netwerk zit 192.168.5.77/27? Geef netwerkadres met prefix.",
+  "accept": [
+   "192.168.5.64/27",
+   "192.168.5.64"
+  ],
+  "why": "Blokgrootte 32: 0, 32, 64, 96. 77 valt in 64 tot en met 95."
+ },
+ {
+  "type": "mc",
+  "q": "Je wil een statische route die pas in de tabel komt als OSPF de route verliest. Welke AD geef je?",
+  "options": [
+   "1",
+   "100",
+   "110",
+   "120"
+  ],
+  "answer": [
+   3
+  ],
+  "why": "OSPF heeft AD 110. De reserve moet hoger zijn. Met 1 of 100 wint de statische altijd."
+ },
+ {
+  "type": "open",
+  "q": "R1 moet via R2 het netwerk 2001:db8:acad:3::/64 bereiken en al het andere IPv6-verkeer ook naar R2 sturen. De link zit op S0/1/0. R2 heeft daar 2001:db8:acad:2::2 en link-local fe80::2. Gebruik voor de specifieke route het globale adres en voor de standaardroute het link-local adres. Geef alle commando's op R1 en de controle.",
+  "model": "```text\nR1(config)# ipv6 unicast-routing\nR1(config)# ipv6 route 2001:db8:acad:3::/64 2001:db8:acad:2::2\nR1(config)# ipv6 route ::/0 s0/1/0 fe80::2\nR1(config)# end\nR1# show ipv6 route static\nR1# copy running-config startup-config\n```\nBij `fe80::2` is de interface verplicht, want dat adres kan op elke link bestaan. De specifieke route is hier strikt genomen overbodig, omdat de standaardroute naar dezelfde buur gaat.",
+  "points": [
+   "ipv6 unicast-routing aanwezig",
+   "Prefixlengte, geen masker",
+   "::/0 met interface én link-local next hop",
+   "Controle met show ipv6 route static"
+  ]
+ }
+]

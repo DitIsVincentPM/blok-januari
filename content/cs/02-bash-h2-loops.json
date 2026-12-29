@@ -1,0 +1,128 @@
+[
+ {
+  "type": "open",
+  "q": "**Oefening H2.1 Exist.** Schrijf `exist.sh`, dat toont hoeveel vrije plaats er op je schijf is:\na) Kijk na of `/bin/df` uitvoerbaar is.\nb) Zo ja, voer het uit met de optie `-h`.\nc) Zo niet, eindig met de melding \"Het bestand /bin/df is niet uitvoerbaar\".",
+  "model": "```bash\n#!/bin/bash\n# Functie: Toont de vrije schijfruimte als /bin/df uitvoerbaar is\n# Naam:    exist.sh\n\nprogramma=\"/bin/df\"\n\nif [ -x \"$programma\" ]\n  then\n    \"$programma\" -h\n  else\n    echo \"Het bestand $programma is niet uitvoerbaar\" >&2\n    exit 1\nfi\n```\n`-x` test op uitvoerbaar. Het pad staat in een variabele, zodat je het maar op 1 plaats aanpast. De melding is een fout: kanaal 2 en een exit code verschillend van 0.",
+  "points": [
+   "`[ -x ... ]` met spaties binnen de haken",
+   "Uitvoeren met `-h`",
+   "Foutmelding naar `>&2`",
+   "`exit 1` bij een fout"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "**Oefening H2.2 Exist versie 2.** Zelfde opzet, maar in `existv2.sh`:\na) Bestaat `/bin/df` niet: melding \"/bin/df bestaat niet\" en `exit 1`.\nb) Is het niet leesbaar én uitvoerbaar: melding \"/bin/df is niet uitvoerbaar\" en `exit 2`.",
+  "model": "```bash\n#!/bin/bash\n# Functie: Toont de vrije schijfruimte, met aparte controles\n# Naam:    existv2.sh\n# Exit:    1 = bestaat niet, 2 = niet leesbaar of niet uitvoerbaar\n\nprogramma=\"/bin/df\"\n\nif ! [ -f \"$programma\" ]; then\n  echo \"$programma bestaat niet\" >&2\n  exit 1\nfi\n\nif ! [ -r \"$programma\" -a -x \"$programma\" ]; then\n  echo \"$programma is niet uitvoerbaar\" >&2\n  exit 2\nfi\n\n\"$programma\" -h\n```\nEerst de fouten afhandelen en stoppen, dan pas het echte werk. Zo heb je geen geneste `if`'s nodig. Binnen `[ ]` combineer je met `-a`. Even goed: `if ! [ -r \"$programma\" ] || ! [ -x \"$programma\" ]`.",
+  "points": [
+   "Eerst `-f`, daarna `-r` en `-x`",
+   "Juiste exit codes: 1 en 2",
+   "De \"en\" is juist omgekeerd: fout zodra 1 van de 2 ontbreekt",
+   "Meldingen naar kanaal 2"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "**Oefening H2.3 Gewone gebruiker.** Schrijf `forif.sh`:\na) Doorloop alle lijnen van `/etc/passwd` met een `for`-lus.\nb) Haal het derde veld eruit (hint: `cut -d: -f3`).\nc) Is dat nummer >= 1000, toon dan de gebruikersnaam onder de titel \"Gewone gebruikers op het systeem:\".\nd) Vang de fouten in de `if` op.",
+  "model": "```bash\n#!/bin/bash\n# Functie: Toont alle gewone gebruikers (user ID vanaf 1000)\n# Naam:    forif.sh\n\nbestand=\"/etc/passwd\"\n\necho \"Gewone gebruikers op het systeem:\"\nIFS=$'\\n'                      # enkel newline als scheidingsteken\nfor lijn in $(cat \"$bestand\")\ndo\n  nummer=$(echo \"$lijn\" | cut -d: -f3)\n  # 2>/dev/null vangt \"integer expression expected\" op\n  if [ \"$nummer\" -ge 1000 ] 2>/dev/null; then\n    echo \"$lijn\" | cut -d: -f1\n  fi\ndone\nunset IFS\n```\nZonder `IFS=$'\\n'` knipt `for` een lijn met een spatie in de naam in stukken. `2>/dev/null` achter de test verbergt de fout als veld 3 geen getal is; de test is dan gewoon niet waar. Op een echt systeem zie je ook `nobody` (65534). Wil je die niet, voeg dan `-a \"$nummer\" -lt 65534` toe.",
+  "points": [
+   "`IFS=$'\\n'` voor de lus en `unset IFS` erna",
+   "`cut -d: -f3` voor het nummer, `-f1` voor de naam",
+   "`-ge` gebruikt, niet `>`",
+   "Foutmelding opgevangen met `2>/dev/null`"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "**Oefening H2.4 MKV2MP4.** Schrijf `mkv2mp4.sh`. Het zet alle mkv-bestanden in de directory om naar mp4 en haalt de Nederlandse ondertiteling (\"dut\") eruit, of de Engelse (\"eng\") als er geen Nederlandse is. Hints:\n```bash\nffprobe CS2_BigBugsBunny.mkv 2>&1 >/dev/null | grep \"(dut)\"\n#   Stream #0:4(dut): Subtitle: subrip (default)\nmkvextract tracks CS2_BigBugsBunny.mkv 4:CS2_BigBugsBunny.srt\nffmpeg -i CS2_BigBugsBunny.mkv -codec copy CS2_BigBugsBunny.mp4\n```",
+  "model": "```bash\n#!/bin/bash\n# Functie:  Zet alle mkv bestanden in de huidige directory om naar mp4\n#           en haalt de ondertiteling eruit (dut, anders eng)\n# Naam:     mkv2mp4.sh\n# Requires: ffmpeg, ffprobe, mkvextract (pakket mkvtoolnix)\n\nfor programma in ffmpeg ffprobe mkvextract\ndo\n  command -v \"$programma\" >/dev/null 2>&1 || { echo \"$programma ontbreekt. Installeer: sudo dnf install ffmpeg mkvtoolnix\" >&2; exit 1; }\ndone\n\nfor bestand in *.mkv\ndo\n  # Zonder mkv bestanden blijft de letterlijke tekst *.mkv over\n  if ! [ -f \"$bestand\" ]; then\n    echo \"Geen mkv bestanden gevonden\" >&2\n    exit 2\n  fi\n\n  naam=\"${bestand%.mkv}\"       # naam zonder extensie\n\n  # ffprobe schrijft zijn info naar kanaal 2\n  subtitles=$(ffprobe \"$bestand\" 2>&1 >/dev/null | grep \"Subtitle:\")\n  lijn=$(echo \"$subtitles\" | grep \"(dut)\" | head -n 1)\n  if [ -z \"$lijn\" ]; then\n    lijn=$(echo \"$subtitles\" | grep \"(eng)\" | head -n 1)\n  fi\n\n  if [ -n \"$lijn\" ]; then\n    # Stream #0:4(dut): Subtitle: ...  ->  4(dut)  ->  4\n    track=$(echo \"$lijn\" | cut -d: -f2 | cut -d'(' -f1)\n    mkvextract tracks \"$bestand\" \"${track}:${naam}.srt\"\n  else\n    echo \"$bestand: geen dut of eng ondertiteling\" >&2\n  fi\n\n  ffmpeg -i \"$bestand\" -codec copy \"${naam}.mp4\"\ndone\n```\n- `2>&1 >/dev/null` in deze volgorde: kanaal 2 gaat de pipe in, kanaal 1 wordt weggegooid.\n- Eerst filteren op `Subtitle:`. Anders vind je bij `(eng)` de audiotrack: in BigBugsBunny is track 1 Engelse audio.\n- `cut -d: -f2` geeft `4(dut)`, daarna geeft `cut -d'(' -f1` het nummer `4`.\n- `${bestand%.mkv}` knipt de extensie weg (H5).\n\nDe tracknummers voor de drie voorbeeldbestanden zijn 4 (BigBugsBunny, dut), 3 (Earth, eng) en 2 (Jellyfish, eng).",
+  "points": [
+   "Lus over `*.mkv`, met quotes rond de variabele",
+   "Eerst dut proberen, pas bij leeg resultaat eng",
+   "Enkel ondertiteling, geen audiotrack",
+   "Tracknummer eruit geknipt",
+   "srt en mp4 krijgen dezelfde naam (dan toont VLC de ondertiteling vanzelf)"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "**Oefening H2.5 Inlezen paswoord.** Schrijf `geefpaswoord.sh`. Declareer `paswoord=\"supersecret\"`, lees een poging in met `read -s -p \"Paswoord:\" mogelijkpaswoord` en toon \"Toegelaten\" of \"VERBODEN!\".",
+  "model": "```bash\n#!/bin/bash\n# Functie: Vraagt een paswoord en kijkt na of het klopt\n# Naam:    geefpaswoord.sh\n\npaswoord=\"supersecret\"\n\nread -s -p \"Paswoord:\" mogelijkpaswoord\necho                           # read -s toont de enter niet\n\nif [ \"$mogelijkpaswoord\" = \"$paswoord\" ]\n  then\n    echo \"Toegelaten\"\n  else\n    echo \"VERBODEN!\" >&2\n    exit 1\nfi\n```\n`-s` (silent) toont niet wat je typt, `-p` toont de vraag. Vergelijk met `=`, want het is tekst. De quotes zijn nodig: bij een leeg antwoord of een spatie geeft de test anders een fout. Een echt paswoord zet je nooit leesbaar in een script.",
+  "points": [
+   "`read` met de variabelenaam zonder `$`",
+   "Vergelijken met `=` en quotes aan beide kanten",
+   "Beide meldingen exact"
+  ]
+ },
+ {
+  "type": "mc",
+  "q": "(Voorbeeldvraag uit de slides) Gegeven:\n```bash\nIFS=$'\\n'\nteller=0\nfor lijn in \"$(cat namen.txt)\"\n  do teller=$((teller + 1))\ndone\necho $teller\n```\nHet bestand bevat 3 lijnen maar de uitvoer is 1. Wat is er fout?",
+  "options": [
+   "`IFS=$'\\n'` werkt niet samen met `cat`; gebruik `less`",
+   "`teller=$((teller + 1))` mag niet in een `for`-lus staan wanneer IFS gewijzigd is",
+   "IFS moet na de lus ingesteld worden",
+   "Door de dubbele quotes rond `$(cat namen.txt)` wordt het resultaat niet gesplitst, ook niet op IFS"
+  ],
+  "answer": [
+   3
+  ],
+  "why": "Tussen dubbele quotes blijft de uitvoer 1 string, dus 1 ronde. Zonder de quotes knipt bash op IFS en krijg je 3. IFS moet net voor de lus staan, en noch `cat` noch de teller heeft er last van."
+ },
+ {
+  "type": "mc",
+  "q": "(Voorbeeldvraag uit de slides) Gegeven `a=\"007\"` en `b=\"7\"`. Welke testen zijn waar? (meerdere antwoorden mogelijk)",
+  "options": [
+   "`[ \"$a\" = \"$b\" ]`",
+   "`[[ $a == $b ]]`",
+   "`[ \"$a\" -eq \"$b\" ]`",
+   "`[ \"$a\" != \"$b\" ]`"
+  ],
+  "answer": [
+   2,
+   3
+  ],
+  "why": "`=`, `==` en `!=` vergelijken tekst: `007` en `7` zijn verschillende strings. `-eq` vergelijkt getallen: allebei zeven."
+ },
+ {
+  "type": "fill",
+  "q": "(Voorbeeldvraag uit de slides) Vul in. Een script moet een melding tonen wanneer de directory in `$map` NIET bestaat. Gebruik vierkante haken.\n```bash\nif ______\n  then\n    echo \"bestaat niet\"\nfi\n```",
+  "accept": [
+   "[ ! -d \"$map\" ]",
+   "! [ -d \"$map\" ]",
+   "[ ! -d $map ]",
+   "! [ -d $map ]",
+   "[[ ! -d \"$map\" ]]",
+   "[[ ! -d $map ]]",
+   "! [[ -d \"$map\" ]]",
+   "! [[ -d $map ]]",
+   "[ ! -d \"${map}\" ]",
+   "! [ -d \"${map}\" ]"
+  ],
+  "why": "`-d` is waar als de directory bestaat, `!` keert dat om. Let op de spaties rond `[`, `!` en `]`. Quotes beschermen tegen spaties in de naam."
+ },
+ {
+  "type": "open",
+  "q": "(Voorbeeldvraag uit de slides) Schrijf een `for`-lus die van elk `.txt`-bestand in de huidige directory een kopie maakt met de extensie `.bak` (`rapport.txt` wordt `rapport.txt.bak`). De lus moet ook werken voor bestandsnamen met spaties en mag geen foutmelding geven wanneer er geen enkel `.txt`-bestand is. Leg je keuzes uit.",
+  "model": "```bash\nfor bestand in *.txt\ndo\n  if [ -f \"$bestand\" ]; then\n    cp \"$bestand\" \"${bestand}.bak\"\n  fi\ndone\n```\n- `*.txt` in plaats van `$(ls *.txt)`: bash vult de namen zelf in en elke naam blijft 1 geheel, ook met spaties.\n- Quotes rond `\"$bestand\"`: anders krijgt `cp` bij `mijn verslag.txt` twee argumenten.\n- `[ -f \"$bestand\" ]`: is er geen enkel bestand, dan bevat de variabele de letterlijke tekst `*.txt`. Dat bestand bestaat niet, dus `cp` wordt overgeslagen en er komt geen fout.\n\nDe slide zegt ook \"`.bak` in plaats van `.txt`\". Bedoelt men echt `rapport.bak`, dan schrijf je `\"${bestand%.txt}.bak\"`.",
+  "points": [
+   "Glob `*.txt` in plaats van `ls`",
+   "Quotes rond de variabele in `cp`",
+   "Controle voor het geval er geen bestanden zijn",
+   "Keuzes uitgelegd"
+  ]
+ },
+ {
+  "type": "mc",
+  "q": "Wat gebeurt er bij `if [ 3 > 5 ]; then echo \"waar\"; fi`?",
+  "options": [
+   "Er verschijnt niets, want 3 is niet groter dan 5",
+   "Bash geeft de fout `integer expression expected`",
+   "Er verschijnt `waar` en er ontstaat een leeg bestand met de naam `5`",
+   "Er verschijnt `waar`, want bash vergelijkt hier alfabetisch"
+  ],
+  "answer": [
+   2
+  ],
+  "why": "Binnen `[ ]` is `>` gewoon een redirect. Wat overblijft is `[ 3 ]`: een niet-lege string, dus waar. Voor getallen schrijf je `[ 3 -gt 5 ]`."
+ }
+]

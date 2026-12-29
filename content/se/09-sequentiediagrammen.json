@@ -1,0 +1,122 @@
+[
+ {
+  "type": "mc",
+  "q": "In een methode van `Kassa` staat `klant.getKaart().getPunten()`. Welke berichten teken je?",
+  "options": [
+   "`:Kassa` naar `klant`, daarna `klant` naar `kaart`",
+   "`:Kassa` naar `klant`, daarna `:Kassa` naar `kaart`",
+   "`klant` naar `kaart`, daarna `kaart` naar `:Kassa`",
+   "één bericht `getKaart().getPunten()` van `:Kassa` naar `klant`"
+  ],
+  "answer": [
+   1
+  ],
+  "why": "Beide aanroepen staan in de code van Kassa, dus beide pijlen vertrekken daar. Eerst krijgt klant `getKaart()`, daarna krijgt de teruggekregen kaart `getPunten()`."
+ },
+ {
+  "type": "mc",
+  "q": "Welk kader gebruik je voor `if (prijs > 100) { mandje.geefKorting(); }` zonder else?",
+  "options": [
+   "`alt`, want er is een voorwaarde",
+   "`loop`, want de prijs kan vaker groter zijn",
+   "`opt`, want het gebeurt wel of niet",
+   "geen kader, want er is maar één aanroep"
+  ],
+  "answer": [
+   2
+  ],
+  "why": "`opt` is één stuk dat al dan niet uitgevoerd wordt. `alt` heeft minstens twee takken. Zonder kader lijkt het alsof de korting altijd gegeven wordt."
+ },
+ {
+  "type": "mc",
+  "q": "Een pijl `berekenPrijs(km)` loopt van `:Rekening` naar `rit:Rit`. In welke klasse staat de methode `berekenPrijs`?",
+  "options": [
+   "`Rekening`, want daar vertrekt de pijl",
+   "In beide, want ze werken samen",
+   "In de controller die Rekening aanroept",
+   "`Rit`, want die ontvangt het bericht"
+  ],
+  "answer": [
+   3
+  ],
+  "why": "Een object kan alleen berichten verwerken waarvoor zijn klasse een methode heeft. De aanroep zelf staat wel in een methode van Rekening."
+ },
+ {
+  "type": "fill",
+  "q": "Object `:Order` wil een bericht sturen naar een `:Klant`. Het kent de klant via een parameter of via een methoderesultaat. Wat is de derde manier, die in het klassediagram een associatie wordt?",
+  "accept": [
+   "attribuut",
+   "een attribuut",
+   "attributen",
+   "field",
+   "veld",
+   "instantievariabele"
+  ],
+  "why": "Bereikbaar zijn kan via attribuut (blijvend, wordt een associatie met pijl), parameter of lokaal resultaat (tijdelijk, wordt hoogstens een afhankelijkheid)."
+ },
+ {
+  "type": "open",
+  "q": "**Oef M05.01, taak 1.** In `SpeedCamera::sendPenalty` staat `Address destination = car.getRegistration().getOwner().getAddress();`. Teken het klassediagram dat je veronderstelt en het interactiediagram.",
+  "model": "```mermaid\nclassDiagram\nclass SpeedCamera {\n  +sendPenalty(car: Car) Penalty\n}\nclass Car {\n  +getRegistration() Registration\n}\nclass Registration {\n  +getOwner() Person\n}\nclass Person {\n  +getAddress() Address\n}\nclass Address\nSpeedCamera ..> Car\nCar --> \"1\" Registration\nRegistration --> \"1\" Person : owner\nPerson --> \"1\" Address\n```\n```mermaid\nsequenceDiagram\nparticipant X as caller\nparticipant S as :SpeedCamera\nparticipant C as car:Car\nparticipant R as registration:Registration\nparticipant P as owner:Person\nX->>S: sendPenalty(car)\nS->>C: getRegistration()\nC-->>S: registration\nS->>R: getOwner()\nR-->>S: owner\nS->>P: getAddress()\nP-->>S: destination\nS-->>X: penalty\n```\nAlle drie de aanroepen vertrekken bij `SpeedCamera`. `SpeedCamera` krijgt `car` als parameter, dus een gestippelde afhankelijkheid. De andere verbanden zijn attributen, dus associaties met pijl.\n\nDe klasoplossing gebruikt dezelfde aannames; `Person` is een gekozen naam (een andere klas gebruikte `Owner`).",
+  "points": [
+   "Drie pijlen vertrekken bij SpeedCamera",
+   "Antwoorden gestippeld, met de naam van het resultaat",
+   "Address krijgt geen bericht en dus geen levenslijn",
+   "Navigatiepijlen volgen de richting van de getters"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "**Oef M05.01, taak 2.** Voeg `getAddress()` toe aan `Registration`. Pas de aanroep en het diagram aan. Waarom is dit beter?",
+  "model": "```java\n// SpeedCamera\nAddress destination = car.getRegistration().getAddress();\n\n// Registration\npublic Address getAddress() {\n    return owner.getAddress();\n}\n```\n```mermaid\nsequenceDiagram\nparticipant S as :SpeedCamera\nparticipant C as car:Car\nparticipant R as registration:Registration\nparticipant P as owner:Person\nS->>C: getRegistration()\nC-->>S: registration\nS->>R: getAddress()\nR->>P: getAddress()\nP-->>R: address\nR-->>S: destination\n```\n**Wat verandert?** `getOwner()` valt weg. De pijl naar `owner` vertrekt nu bij `Registration`, want daar staat de aanroep.\n\n**Waarom beter?** `SpeedCamera` kent `Person` niet meer: **lagere koppeling**. Wordt de eigenaar later een bedrijf, dan pas je alleen `Registration` aan. Het is ook \"praat niet met vreemden\". Je kan nog een stap verder gaan met `car.getAddress()`, maar dan krijgt `Car` een methode die er inhoudelijk minder bij past.",
+  "points": [
+   "Pijl naar owner vertrekt bij Registration",
+   "`getOwner()` is weg uit het diagram",
+   "Voordeel uitgelegd met koppeling en een concrete wijziging"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "**Oef M05.02.** Een `Airline` beheert `Flight`s (flightNumber, price, destination), elk met een uniek nummer. Teken het domeinmodel en de interactiediagrammen voor:\n1. prijs van één vlucht verhogen;\n2. prijs van alle vluchten met een percentage verhogen;\n3. idem, alleen voor een bepaalde bestemming.\n\n(4 en 5 staan in de volgende vraag.)",
+  "model": "**Domeinmodel**\n```mermaid\nclassDiagram\ndirection LR\nclass Airline {\n  name\n}\nclass Flight {\n  flightNumber\n  price\n  destination\n}\nAirline \"1\" -- \"0..*\" Flight : beheert\n```\nNotitie: `flightNumber` is uniek. In het ontwerp wordt dat een `Map` met het nummer als sleutel.\n\n**1. Eén vlucht**\n```mermaid\nsequenceDiagram\nparticipant X as caller\nparticipant A as airline:Airline\nparticipant M as flights:Map\nparticipant F as flight:Flight\nX->>A: increasePriceOfFlight(number, amount)\nA->>M: get(number)\nM-->>A: flight\nopt flight bestaat\n  A->>F: increasePrice(amount)\nend\n```\n**2. Alle vluchten**\n```mermaid\nsequenceDiagram\nparticipant X as caller\nparticipant A as airline:Airline\nparticipant F as flight:Flight\nX->>A: increasePriceOfAllFlights(percentage)\nloop voor elke flight in flights\n  A->>F: increasePriceByPercentage(percentage)\nend\n```\n**3. Eén bestemming**\n```mermaid\nsequenceDiagram\nparticipant X as caller\nparticipant A as airline:Airline\nparticipant F as flight:Flight\nX->>A: increasePriceOfFlightsDestination(destination, percentage)\nloop voor elke flight in flights\n  A->>F: getDestination()\n  F-->>A: flightDestination\n  opt flightDestination is gelijk aan destination\n    A->>F: increasePriceByPercentage(percentage)\n  end\nend\n```\n**GRASP**: `Airline` kent alle vluchten en zoekt dus. `Flight` kent zijn prijs en rekent dus zelf. Fout is `flight.setPrice(flight.getPrice() * 1.1)` in `Airline`: dan ligt de rekenregel buiten de expert.\n\n```java\nimport java.math.BigDecimal;\nimport java.math.RoundingMode;\n\npublic class Flight {\n    private final int flightNumber;\n    private final String destination;\n    private BigDecimal price;\n\n    public Flight(String destination, int flightNumber, double price) {\n        this.destination = destination;\n        this.flightNumber = flightNumber;\n        setPrice(BigDecimal.valueOf(price));\n    }\n\n    public void increasePrice(double amount) {\n        setPrice(price.add(BigDecimal.valueOf(amount)));\n    }\n\n    public void increasePriceByPercentage(int percentage) {\n        BigDecimal factor = BigDecimal.valueOf(100 + percentage).movePointLeft(2);\n        setPrice(price.multiply(factor));\n    }\n\n    private void setPrice(BigDecimal price) {\n        this.price = price.setScale(2, RoundingMode.HALF_UP);\n    }\n\n    public BigDecimal getPrice()   { return price; }\n    public String getDestination() { return destination; }\n    public int getFlightNumber()   { return flightNumber; }\n}\n```",
+  "points": [
+   "Domeinmodel zonder methoden, met uniek nummer",
+   "`flights` krijgt `get`, Airline stuurt zelf naar flight",
+   "`opt` zit binnen de `loop`",
+   "Flight berekent zijn eigen prijs"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "**Oef M05.02, vervolg.** Teken het diagram voor 4. een vlucht met een gegeven nummer verwijderen, en 5. alle vluchten boven een minimumprijs tonen. Schrijf daarna de klasse `Airline`.",
+  "model": "**4. Verwijderen**\n```mermaid\nsequenceDiagram\nparticipant X as caller\nparticipant A as airline:Airline\nparticipant M as flights:Map\nX->>A: deleteFlight(number)\nA->>M: remove(number)\nM-->>A: verwijderde flight of null\n```\nEr gaat geen bericht naar `Flight`: de verzameling verbreekt de koppeling.\n\n**5. Duurder dan een minimum**\n```mermaid\nsequenceDiagram\nparticipant X as caller\nparticipant A as airline:Airline\nparticipant F as flight:Flight\nX->>A: getAllFlightsAbovePrice(minimum)\ncreate participant R as result:Flight[*]\nA-->>R: «create»\nloop voor elke flight in flights\n  A->>F: getPrice()\n  F-->>A: price\n  opt price is groter dan minimum\n    A->>R: add(flight)\n  end\nend\nA-->>X: result\n```\nDe lijst `result` maak je **voor** de loop. In de loop zou je telkens een lege lijst krijgen.\n\n```java\nimport java.math.BigDecimal;\nimport java.util.ArrayList;\nimport java.util.HashMap;\nimport java.util.List;\nimport java.util.Map;\n\npublic class Airline {\n    private final String name;\n    private final Map<Integer, Flight> flights = new HashMap<>();\n\n    public Airline(String name) { this.name = name; }\n\n    public void addFlight(Flight flight) {\n        flights.put(flight.getFlightNumber(), flight);\n    }\n\n    // 1\n    public void increasePriceOfFlight(int flightNumber, double amount) {\n        Flight flight = flights.get(flightNumber);\n        if (flight != null) {\n            flight.increasePrice(amount);\n        }\n    }\n\n    // 2\n    public void increasePriceOfAllFlights(int percentage) {\n        for (Flight flight : flights.values()) {\n            flight.increasePriceByPercentage(percentage);\n        }\n    }\n\n    // 3\n    public void increasePriceOfFlightsDestination(String destination, int percentage) {\n        for (Flight flight : flights.values()) {\n            if (flight.getDestination().equals(destination)) {\n                flight.increasePriceByPercentage(percentage);\n            }\n        }\n    }\n\n    // 4\n    public void deleteFlight(int flightNumber) {\n        flights.remove(flightNumber);\n    }\n\n    // 5\n    public List<Flight> getAllFlightsAbovePrice(double minimum) {\n        BigDecimal grens = BigDecimal.valueOf(minimum);\n        List<Flight> result = new ArrayList<>();\n        for (Flight flight : flights.values()) {\n            if (flight.getPrice().compareTo(grens) > 0) {\n                result.add(flight);\n            }\n        }\n        return result;\n    }\n}\n```\nMet een stream wordt methode 5: `return flights.values().stream().filter(f -> f.getPrice().compareTo(grens) > 0).toList();`",
+  "points": [
+   "Bij verwijderen geen bericht naar Flight",
+   "Resultaatlijst wordt voor de loop gemaakt",
+   "`getPrice` in de loop, `add` in de opt",
+   "Code en diagram gebruiken dezelfde namen"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "**Van diagram naar code.** Schrijf de klassen `Order`, `OrderLijn` en `Klant` met alles wat uit dit diagram volgt.\n\n```mermaid\nsequenceDiagram\nparticipant X as :UI\nparticipant O as order:Order\nparticipant K as klant:Klant\nparticipant L as lijn:OrderLijn\nX->>O: berekenTotaal()\nloop voor elke lijn in lijnen\n  O->>L: getSubtotaal()\n  L-->>O: subtotaal\nend\nO->>K: isVasteKlant()\nK-->>O: vast\nopt vast\n  O->>O: geefKorting(totaal)\nend\nO-->>X: totaal\n```",
+  "model": "```java\npublic class Order {\n    private final Klant klant;\n    private final List<OrderLijn> lijnen = new ArrayList<>();\n\n    public Order(Klant klant) { this.klant = klant; }\n\n    public double berekenTotaal() {\n        double totaal = 0;\n        for (OrderLijn lijn : lijnen) {\n            totaal += lijn.getSubtotaal();\n        }\n        if (klant.isVasteKlant()) {\n            totaal = geefKorting(totaal);\n        }\n        return totaal;\n    }\n\n    private double geefKorting(double totaal) {\n        return totaal * 0.95;               // 5% is een aanname\n    }\n}\n\npublic class OrderLijn {\n    private int aantal;\n    private double stukprijs;\n    public double getSubtotaal() { return aantal * stukprijs; }\n}\n\npublic class Klant {\n    private boolean vasteKlant;\n    public boolean isVasteKlant() { return vasteKlant; }\n}\n```\n- `Order` stuurt berichten naar `klant` en `lijn` zonder ze als parameter te krijgen, dus zijn het **attributen**.\n- De pijl van `Order` naar zichzelf is een eigen methode; die mag `private` zijn.\n- `getSubtotaal` staat in `OrderLijn`, want die ontvangt het bericht.\n- Attributen van `OrderLijn` en het kortingspercentage staan niet in het diagram. Dat zijn aannames.",
+  "points": [
+   "Methoden in de ontvangende klasse",
+   "`lijnen` en `klant` zijn attributen van Order",
+   "`loop` werd for, `opt` werd if, in de juiste volgorde",
+   "Aannames benoemd"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "Teken het sequentiediagram van `enterItem` uit de cursuscode van de POS-kassa.\n\n```java\n// Register\npublic void enterItem(int id, int qty) { store.makeSalesLineItem(s, id, qty); }\n\n// Store\npublic void makeSalesLineItem(Sale s, int id, int qty) {\n    s.makeSalesLineItem(catalog.getProductDesc(id), qty);\n}\n// Sale\npublic void makeSalesLineItem(ProductDescription itemDesc, int qty) {\n    slis.add(new SalesLineItem(itemDesc, qty));\n}\n```",
+  "model": "```mermaid\nsequenceDiagram\nparticipant UI as :UI\nparticipant R as :Register\nparticipant ST as store:Store\nparticipant C as catalog:ProductCatalog\nparticipant S as s:Sale\nparticipant LI as slis:SalesLineItem[*]\nUI->>R: enterItem(id, qty)\nR->>ST: makeSalesLineItem(s, id, qty)\nST->>C: getProductDesc(id)\nC-->>ST: itemDesc\nST->>S: makeSalesLineItem(itemDesc, qty)\ncreate participant N as sli:SalesLineItem\nS-->>N: «create»(itemDesc, qty)\nS->>LI: add(sli)\n```\n- De geneste aanroep `catalog.getProductDesc(id)` wordt **eerst** uitgevoerd en staat dus hoger dan `s.makeSalesLineItem`.\n- Ook `new SalesLineItem` gebeurt vóór `add`.\n- `s` is in `Store` een parameter; daarom kan `Store` er een bericht naar sturen.",
+  "points": [
+   "Geneste aanroepen in de juiste volgorde: binnenste eerst",
+   "`getProductDesc` vertrekt bij Store",
+   "«create» vertrekt bij Sale",
+   "Geen pijlen naar id of qty"
+  ]
+ }
+]

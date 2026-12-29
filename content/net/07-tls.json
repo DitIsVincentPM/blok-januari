@@ -1,0 +1,139 @@
+[
+ {
+  "type": "mc",
+  "q": "Alice wil Bob een geheim sturen met asymmetrische versleuteling. Welke sleutel gebruikt ze?",
+  "options": [
+   "Haar eigen private sleutel",
+   "Haar eigen publieke sleutel",
+   "De publieke sleutel van Bob",
+   "De private sleutel van Bob"
+  ],
+  "answer": [
+   2
+  ],
+  "why": "Alleen Bob heeft de bijhorende private sleutel. Met haar eigen private sleutel zou iedereen het kunnen openen: dat is ondertekenen."
+ },
+ {
+  "type": "open",
+  "q": "Leg uit waarom TLS zowel asymmetrische als symmetrische versleuteling gebruikt.",
+  "model": "Symmetrisch is zeer snel, dus geschikt voor de data. Maar beide partijen hebben dezelfde geheime sleutel nodig, en die kan je niet zomaar over een onveilig netwerk sturen.\n\nAsymmetrisch lost dat op: je kan er een gedeeld geheim mee afspreken en de identiteit van de server mee bewijzen, zonder vooraf iets te delen. Maar het is te traag voor alle data.\n\nDaarom: asymmetrisch in de handshake, daarna symmetrisch met de afgesproken sessiesleutels.",
+  "points": [
+   "Snelheid van symmetrisch",
+   "Probleem van sleuteluitwisseling",
+   "Volgorde: handshake, dan data"
+  ]
+ },
+ {
+  "type": "mc",
+  "q": "Een bestand van 2 GB wordt met SHA-256 gehasht. Hoe lang is de hash?",
+  "options": [
+   "Afhankelijk van de grootte van het bestand",
+   "Altijd 256 bits, of 64 hextekens",
+   "Altijd 256 hextekens, of 1024 bits",
+   "Altijd 32 hextekens, of 128 bits"
+  ],
+  "answer": [
+   1
+  ],
+  "why": "Vaste lengte. Eén hexteken is 4 bits, dus 256 / 4 = 64 tekens. 128 bits is MD5."
+ },
+ {
+  "type": "mc",
+  "q": "Welke informatie kan iemand op hetzelfde wifi zien als je `https://www.kdg.be/login?user=an` opent? (meerdere juist)",
+  "options": [
+   "Het IP-adres van de server",
+   "De domeinnaam `www.kdg.be` in de ClientHello",
+   "Het path `/login` en de query",
+   "De cookies in de headers"
+  ],
+  "answer": [
+   0,
+   1
+  ],
+  "why": "IP-adressen, poorten en SNI zijn leesbaar. Alles van HTTP zit in de versleutelde TLS-data."
+ },
+ {
+  "type": "open",
+  "q": "Beschrijf hoe een browser het certificaat van `https://www.example.com` controleert. Vermeld de keten, de trust store en twee extra controles.",
+  "model": "1. De server stuurt zijn leaf-certificaat en de intermediate.\n2. De browser controleert de handtekening op de leaf met de publieke sleutel van de intermediate.\n3. Hij controleert de handtekening op de intermediate met de publieke sleutel van de root.\n4. Hij kijkt of die root in de trust store van het toestel staat.\n5. Extra: staat `www.example.com` in de SAN, en valt vandaag tussen Not Before en Not After?\n\nKlopt alles, dan is het certificaat vertrouwd. De server bewijst in de handshake ook dat hij de private sleutel bezit.",
+  "points": [
+   "Leaf, intermediate, root",
+   "Controle met de publieke sleutel van de uitgever",
+   "Root in de trust store",
+   "Naam en datum"
+  ]
+ },
+ {
+  "type": "mc",
+  "q": "Wat is het echte nadeel van een self-signed certificaat op een publieke site?",
+  "options": [
+   "Het verkeer is niet versleuteld.",
+   "Het gebruikt altijd een te korte sleutel.",
+   "Niemand die je vertrouwt, bevestigt van wie het is.",
+   "Het werkt alleen met TLS 1.2."
+  ],
+  "answer": [
+   2
+  ],
+  "why": "De versleuteling is even goed, maar een aanvaller kan net zo goed zelf een certificaat voor dat domein maken. Daarom waarschuwt de browser."
+ },
+ {
+  "type": "fill",
+  "q": "Hoe heet de TLS-uitbreiding waarmee de client de domeinnaam leesbaar meestuurt in de ClientHello?",
+  "accept": [
+   "SNI",
+   "Server Name Indication",
+   "server_name"
+  ],
+  "why": "Zo kiest de server bij virtual hosting het juiste certificaat vóór hij de versleutelde `Host`-header kan lezen."
+ },
+ {
+  "type": "mc",
+  "q": "Waarom heeft TLS 1.3 maar één round trip nodig?",
+  "options": [
+   "Omdat de server geen certificaat meer stuurt.",
+   "Omdat TCP geen handshake meer nodig heeft.",
+   "Omdat alles asymmetrisch versleuteld wordt.",
+   "Omdat de client zijn key share al in de ClientHello stuurt."
+  ],
+  "answer": [
+   3
+  ],
+  "why": "De client gokt welke sleuteluitwisseling de server kiest. Het certificaat blijft bestaan en is nu versleuteld."
+ },
+ {
+  "type": "open",
+  "q": "Je krijgt dit van `openssl x509 -text`. De site is `https://shop.example.be`, vandaag is het 28 december 2026. Welke problemen zie je?\n```text\nIssuer: CN=old.example.be\nValidity\n    Not Before: Jan  1 00:00:00 2026 GMT\n    Not After : Dec  1 00:00:00 2026 GMT\nSubject: CN=old.example.be\nX509v3 Subject Alternative Name:\n    DNS:old.example.be\n```",
+  "model": "1. **Self-signed**: Issuer en Subject zijn gelijk, dus geen vertrouwde CA.\n2. **Verlopen**: geldig tot 1 december 2026.\n3. **Verkeerde naam**: `shop.example.be` staat niet in de SAN.\n\nOplossing: vraag bij een CA (bv. Let's Encrypt via ACME) een nieuw certificaat met `shop.example.be` in de SAN, installeer de volledige keten en vernieuw automatisch.",
+  "points": [
+   "Self-signed herkend",
+   "Verlopen datum",
+   "Naam niet in SAN",
+   "Volledige oplossing"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "Schrijf een nginx-configuratie die `www.lab.be` via HTTPS aanbiedt vanuit `/usr/share/nginx/html` en alle HTTP-verkeer omleidt.",
+  "model": "```nginx\nserver {\n    listen 443 ssl;\n    server_name www.lab.be;\n    ssl_certificate     /etc/nginx/ssl/fullchain.pem;\n    ssl_certificate_key /etc/nginx/ssl/privkey.pem;\n    ssl_protocols TLSv1.2 TLSv1.3;\n    location / {\n        root /usr/share/nginx/html;\n        index index.html;\n    }\n}\nserver {\n    listen 80;\n    server_name www.lab.be;\n    return 301 https://$host$request_uri;\n}\n```",
+  "points": [
+   "listen 443 ssl",
+   "Certificaat én sleutel ingesteld",
+   "Tweede serverblok op poort 80 met 301"
+  ]
+ },
+ {
+  "type": "mc",
+  "q": "Hoe maak je een digitale handtekening op een document?",
+  "options": [
+   "Je hasht het document en versleutelt de hash met je private sleutel.",
+   "Je hasht het document en versleutelt de hash met je publieke sleutel.",
+   "Je versleutelt het document met de publieke sleutel van de ontvanger.",
+   "Je voegt een SHA-256-hash toe zonder sleutel te gebruiken."
+  ],
+  "answer": [
+   0
+  ],
+  "why": "Alleen jij hebt de private sleutel, dus alleen jij kan ze maken. Een hash zonder sleutel kan iedereen opnieuw berekenen na een wijziging."
+ }
+]

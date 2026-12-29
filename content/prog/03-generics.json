@@ -1,0 +1,77 @@
+[
+ {
+  "type": "mc",
+  "q": "Welke declaratie van een generische methode is correct?",
+  "options": [
+   "`static <T> T eerste(List<T> list)`",
+   "`static T <T> eerste(List<T> list)`",
+   "`static T eerste<T>(List<T> list)`",
+   "`<T> static T eerste(List<T> list)`"
+  ],
+  "answer": [
+   0
+  ],
+  "why": "De typeparameter staat na de modifiers en voor het returntype."
+ },
+ {
+  "type": "mc",
+  "q": "Je hebt een parameter `List<? extends Number> list`. Wat mag je ermee doen?",
+  "options": [
+   "Elementen lezen als `Number`",
+   "Een `Integer` toevoegen",
+   "Een `Number` toevoegen",
+   "Elementen lezen als `Integer`"
+  ],
+  "answer": [
+   0
+  ],
+  "why": "De echte lijst kan een `List<Integer>` of een `List<Double>` zijn. Alles eruit is zeker een `Number`, maar de compiler weet niet wat er veilig in mag."
+ },
+ {
+  "type": "mc",
+  "q": "Welke lijsten aanvaardt `void vul(List<? super Integer> doel)`?",
+  "options": [
+   "`List<Integer>`",
+   "`List<Number>`",
+   "`List<Object>`",
+   "`List<Double>`"
+  ],
+  "answer": [
+   0,
+   1,
+   2
+  ],
+  "why": "`? super Integer` betekent `Integer` of een supertype ervan. `Double` is geen supertype van `Integer`."
+ },
+ {
+  "type": "fill",
+  "q": "Vul aan zodat je `compareTo` mag oproepen: `static <T ______ Comparable<T>> T grootste(List<T> list)`",
+  "accept": [
+   "extends"
+  ],
+  "why": "Een bound schrijf je altijd met `extends`, ook als het om een interface gaat."
+ },
+ {
+  "type": "mc",
+  "q": "Welke regel compileert?",
+  "options": [
+   "`var list = new ArrayList<String>();`",
+   "`var waarde = null;`",
+   "`var getallen = {1, 2, 3};`",
+   "`private var naam = \"Pluto\";` als attribuut"
+  ],
+  "answer": [
+   0
+  ],
+  "why": "`var` heeft een beginwaarde nodig waaruit het type volgt. `null` en een losse array-initialisatie hebben geen type, en attributen mogen geen `var` zijn."
+ },
+ {
+  "type": "open",
+  "q": "Waarom is `List<Integer>` geen subtype van `List<Number>`, terwijl `Integer` wel een subtype van `Number` is?",
+  "model": "Anders kon je een `List<Integer>` doorgeven als `List<Number>` en er een `Double` aan toevoegen. De oorspronkelijke lijst zou dan een `Double` bevatten terwijl ze alleen `Integer` belooft. De compiler verbiedt dat. Wil je toch flexibel zijn, gebruik dan `List<? extends Number>` om te lezen.",
+  "points": [
+   "Voorbeeld met een fout type toevoegen",
+   "Wildcard als oplossing"
+  ]
+ }
+]

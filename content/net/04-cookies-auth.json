@@ -1,0 +1,123 @@
+[
+ {
+  "type": "mc",
+  "q": "Welke header stuurt de browser om een cookie terug te geven?",
+  "options": [
+   "`Set-Cookie: session=9f2c; HttpOnly`",
+   "`Authorization: session=9f2c`",
+   "`Cookie: session=9f2c`",
+   "`Cookie: session=9f2c; Path=/; HttpOnly`"
+  ],
+  "answer": [
+   2
+  ],
+  "why": "De server gebruikt `Set-Cookie`, met attributen. De browser stuurt met `Cookie` alleen naam en waarde."
+ },
+ {
+  "type": "fill",
+  "q": "Welk attribuut zorgt dat JavaScript een cookie niet kan lezen?",
+  "accept": [
+   "HttpOnly"
+  ],
+  "why": "`document.cookie` toont de cookie dan niet. Dat maakt het stelen van sessies via een script moeilijker."
+ },
+ {
+  "type": "mc",
+  "q": "Alice logt uit. Een dief heeft haar token vooraf gekopieerd. Waarom krijgt hij nu 401?",
+  "options": [
+   "Omdat haar browser de cookie verwijderd heeft met `Max-Age=0`.",
+   "Omdat de server het token uit zijn lijst van sessies geschrapt heeft.",
+   "Omdat het token alleen vanaf haar IP-adres werkt.",
+   "Omdat `HttpOnly` het gebruik in curl verhindert."
+  ],
+  "answer": [
+   1
+  ],
+  "why": "De kopie van de dief bestaat nog. Alleen de server kan het token ongeldig maken. `Max-Age=0` heeft enkel effect in haar eigen browser."
+ },
+ {
+  "type": "open",
+  "q": "Beoordeel deze cookie en verbeter ze: `Set-Cookie: sessionid=1024; Expires=Fri, 31 Dec 2099 23:59:59 GMT`",
+  "model": "Problemen:\n- `1024` is te raden. Een sessie-ID moet lang en willekeurig zijn.\n- Geldig tot 2099: een gestolen cookie blijft bruikbaar.\n- Geen `Secure`: gaat ook via HTTP en is dan leesbaar.\n- Geen `HttpOnly`: leesbaar voor scripts.\n- Geen `SameSite` ingesteld.\n\nBeter: `Set-Cookie: sessionid=<lang willekeurig token>; Max-Age=3600; Path=/; Secure; HttpOnly; SameSite=Lax`",
+  "points": [
+   "Voorspelbaar ID gezien",
+   "Te lange levensduur gezien",
+   "Secure, HttpOnly en SameSite toegevoegd"
+  ]
+ },
+ {
+  "type": "mc",
+  "q": "Wat is waar over `Authorization: Basic dXNlcjpwYXNzd29yZA==`?",
+  "options": [
+   "Het wachtwoord is versleuteld en alleen leesbaar voor de server.",
+   "Het is een hash, dus niet terug te rekenen.",
+   "Iedereen die het ziet, kan er het wachtwoord uit halen.",
+   "Het is een token dat na een uur vervalt."
+  ],
+  "answer": [
+   2
+  ],
+  "why": "Base64 is een omkeerbare schrijfwijze: hier staat `user:password`. Zonder HTTPS reist het leesbaar."
+ },
+ {
+  "type": "mc",
+  "q": "Je bent ingelogd als student en opent `/admin`. Welke code hoort de server te geven?",
+  "options": [
+   "401, want je hebt geen adminwachtwoord ingevuld.",
+   "403, want je sessie is geldig maar je rol volstaat niet.",
+   "404, want de pagina bestaat alleen voor admins.",
+   "407, want je moet eerst via de proxy aanmelden."
+  ],
+  "answer": [
+   1
+  ],
+  "why": "De server weet wie je bent. Opnieuw aanmelden als dezelfde gebruiker helpt niet, dus geen 401."
+ },
+ {
+  "type": "open",
+  "q": "Leg uit hoe `ads.tracker.com` weet dat jij zowel `nieuws.be` als `webshop.be` bezocht.",
+  "model": "Beide sites laden iets van `ads.tracker.com`, bv. een advertentie. Bij het eerste bezoek zet de tracker een cookie `id=u77` voor zijn eigen domein. Op de tweede site laadt de browser opnieuw iets van de tracker en stuurt automatisch dezelfde cookie mee. De header `Referer` zegt op welke site je zit. De tracker koppelt beide bezoeken aan `u77`. Dat is een third-party cookie.",
+  "points": [
+   "Beide sites laden iets van hetzelfde derde domein",
+   "Zelfde cookie wordt automatisch meegestuurd",
+   "Referer verraadt de site"
+  ]
+ },
+ {
+  "type": "mc",
+  "q": "Een cookie heeft geen `Max-Age` en geen `Expires`. Wat volgt daaruit?",
+  "options": [
+   "De browser weigert de cookie te bewaren.",
+   "De cookie blijft bewaard tot je ze zelf verwijdert.",
+   "De cookie wordt alleen via HTTPS verstuurd.",
+   "De cookie verdwijnt wanneer de browser gesloten wordt."
+  ],
+  "answer": [
+   3
+  ],
+  "why": "Zonder vervaldatum is het een sessiecookie. Met `Max-Age` of `Expires` is ze persistent."
+ },
+ {
+  "type": "open",
+  "q": "Login op `https://shop.be` geeft `Set-Cookie: s=abc; Secure; HttpOnly`. Daarna opent de gebruiker `http://shop.be/mandje` en krijgt 401. Verklaar en geef een oplossing.",
+  "model": "De cookie heeft `Secure`, dus de browser stuurt ze niet mee via onversleuteld HTTP. De server ziet geen sessie en antwoordt 401. Dat is gewenst gedrag: anders was het token leesbaar op het netwerk.\n\nOplossing: alles via HTTPS. Laat de server elke HTTP-request omleiden met `301` en `Location: https://...`, en stuur `Strict-Transport-Security`.",
+  "points": [
+   "Secure blokkeert verzending via HTTP",
+   "Redirect naar HTTPS, niet Secure weghalen"
+  ]
+ },
+ {
+  "type": "mc",
+  "q": "Welk voordeel heeft een Bearer token tegenover Basic authentication?",
+  "options": [
+   "Het token is ook veilig zonder HTTPS.",
+   "Het token hoeft maar één keer verstuurd te worden.",
+   "Het token kan beperkte rechten hebben en apart ingetrokken worden.",
+   "Het token kan niet door iemand anders gebruikt worden."
+  ],
+  "answer": [
+   2
+  ],
+  "why": "Ook een Bearer token reist bij elke request mee en werkt voor wie het bezit. HTTPS blijft nodig."
+ }
+]

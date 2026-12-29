@@ -1,0 +1,113 @@
+[
+ {
+  "type": "mc",
+  "q": "Een test maakt `new BookingService(age -> 500, fake)` en controleert het totaal. Welke rol heeft `age -> 500`?",
+  "options": [
+   "Stub: het geeft een vast antwoord",
+   "Mock: het controleert hoe vaak het opgeroepen wordt",
+   "Dummy: het wordt nooit gebruikt",
+   "Spy: het onthoudt de leeftijden"
+  ],
+  "answer": [
+   0
+  ],
+  "why": "De lambda levert altijd 500 en controleert of onthoudt niets. Een dummy zou niet opgeroepen worden, maar deze wel."
+ },
+ {
+  "type": "mc",
+  "q": "De regel is \"vanaf 18 jaar toegelaten\". Welke twee waarden vinden een vergissing tussen `>` en `>=` het best?",
+  "options": [
+   "10 en 30",
+   "17 en 18",
+   "0 en 18",
+   "19 en 65"
+  ],
+  "answer": [
+   1
+  ],
+  "why": "Enkel 18 geeft een ander resultaat bij `>` en `>=`, en 17 bevestigt de andere kant van de grens. Bij 0 en 18 test je de grens wel, maar niet net ernaast."
+ },
+ {
+  "type": "mc",
+  "q": "Wat is de juiste volgorde bij TDD?",
+  "options": [
+   "Code schrijven, test schrijven, opkuisen",
+   "Test schrijven, opkuisen, code schrijven",
+   "Falende test, eenvoudigste code, opkuisen",
+   "Alle tests schrijven, alle code schrijven, opkuisen"
+  ],
+  "answer": [
+   2
+  ],
+  "why": "Red, green, refactor, in kleine stappen. Alle tests vooraf schrijven past niet bij die korte cyclus."
+ },
+ {
+  "type": "mc",
+  "q": "Welke wijzigingen zijn een refactoring? (meerdere juist)",
+  "options": [
+   "Een lange methode opsplitsen in drie private methoden",
+   "Een ontbrekende controle op negatieve bedragen toevoegen",
+   "De variabele `t` hernoemen naar `total`",
+   "Het kortingspercentage verhogen van 10 naar 15"
+  ],
+  "answer": [
+   0,
+   2
+  ],
+  "why": "Refactoring laat het waarneembare gedrag gelijk. Een nieuwe controle en een ander percentage veranderen het gedrag."
+ },
+ {
+  "type": "fill",
+  "q": "Welke annotatie zet je op een methode die vóór elke JUnit-test moet lopen?",
+  "accept": [
+   "@BeforeEach",
+   "BeforeEach"
+  ],
+  "why": "`@BeforeAll` loopt maar één keer voor de hele klasse. `@Before` hoort bij JUnit 4 en bij Cucumber."
+ },
+ {
+  "type": "open",
+  "q": "`Verzendkost.bereken(double kg)` geeft 5 euro tot en met 2 kg, 9 euro boven 2 tot en met 10 kg, en een `IllegalArgumentException` bij 0 of minder en boven 10. Bepaal de testgevallen en schrijf de JUnit-tests.",
+  "model": "Groepen: ongeldig laag, licht, zwaar, ongeldig hoog. Grenzen: 0, 2, 10.\n```java\nclass VerzendkostTest {\n  private final Verzendkost verzendkost = new Verzendkost();\n\n  @ParameterizedTest\n  @CsvSource({\"0.1,5\", \"2.0,5\", \"2.1,9\", \"10.0,9\"})\n  void geldigeGewichten(double kg, double verwacht) {\n    assertEquals(verwacht, verzendkost.bereken(kg));\n  }\n\n  @ParameterizedTest\n  @ValueSource(doubles = {-1.0, 0.0, 10.1})\n  void ongeldigeGewichten(double kg) {\n    assertThrows(IllegalArgumentException.class, () -> verzendkost.bereken(kg));\n  }\n}\n```\nAparte `@Test`-methoden zijn ook goed.",
+  "points": [
+   "Waarden op de grens: 0, 2 en 10",
+   "Waarden net naast de grens",
+   "assertThrows met een lambda voor ongeldige invoer",
+   "Verwachte waarde staat eerst in assertEquals"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "Schrijf een unittest voor `placeOrder`: bij een geweigerde betaling (exception) mag er niets bewaard en niemand verwittigd worden. `OrderService(PaymentService payment, OrderRepository repository, List<OrderObserver> observers)`; `OrderRepository` heeft `save` en `findAll`.",
+  "model": "```java\n@Test\nvoid refusedPaymentHasNoSideEffects() {\n  // Given\n  List<Order> saved = new ArrayList<>();\n  List<Order> notified = new ArrayList<>();\n  PaymentService refusing = amount -> { throw new IllegalStateException(\"refused\"); };\n  OrderRepository fake = new OrderRepository() {\n    public void save(Order order) { saved.add(order); }\n    public List<Order> findAll() { return List.copyOf(saved); }\n  };\n  OrderObserver spy = (order, total) -> notified.add(order);\n  OrderService service = new OrderService(refusing, fake, List.of(spy));\n\n  // When, Then\n  assertThrows(IllegalStateException.class,\n      () -> service.placeOrder(new Order(1, \"a@b.be\", new BigDecimal(\"50.00\"))));\n  assertTrue(saved.isEmpty());\n  assertTrue(notified.isEmpty());\n}\n```\nDe test slaagt als `placeOrder` eerst betaalt en pas daarna bewaart en meldt.",
+  "points": [
+   "Stub voor betaling die een exception gooit",
+   "Fake repository en een observer die registreert",
+   "assertThrows rond de oproep",
+   "Controle dat er niets bewaard en niets gemeld is",
+   "Geen Spring nodig"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "Welke code smells zie je? Refactor en zeg welke refactoring je telkens toepast.\n```java\npublic double p(String type, double km) {\n  if (type.equals(\"taxi\")) { return 3.5 + km * 2.1; }\n  else if (type.equals(\"bus\")) { return 2.5; }\n  else { return 0; }\n}\n```",
+  "model": "Smells: onduidelijke naam (`p`), magic numbers, `if` op een type als `String` (primitive obsession, OCP), en een onbekend type geeft stil 0.\n\n```java\npublic interface Transport { double price(double km); }\n\npublic class Taxi implements Transport {\n  private static final double START = 3.5;\n  private static final double PER_KM = 2.1;\n  public double price(double km) { return START + km * PER_KM; }\n}\npublic class Bus implements Transport {\n  private static final double TICKET = 2.5;\n  public double price(double km) { return TICKET; }\n}\n```\nToegepast: Rename, Extract Constant, Replace Conditional with Polymorphism. Het stille 0 verdwijnt: een onbekend type kan niet meer bestaan. Dat laatste is strikt genomen een gedragswijziging, dus bespreek je dat apart.",
+  "points": [
+   "Minstens drie smells benoemd",
+   "Constante met een duidelijke naam",
+   "Polymorfisme in plaats van if op type",
+   "Refactorings bij naam genoemd"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "Leg aan de hand van een reservatiesysteem het verschil uit tussen een unittest, een integratietest en een acceptatietest. Waarom heb je er van elk nodig?",
+  "model": "- **Unit**: `ReservatieService` met een nep-repository: wordt een dubbele reservatie geweigerd? Snel en wijst de fout precies aan.\n- **Integratie**: de echte service met de echte repository in Spring: wordt de reservatie bewaard en teruggevonden? Vindt fouten in de koppeling, zoals een foute bean of query.\n- **Acceptatie**: scenario \"Gegeven een vrij terrein, wanneer het lid reserveert, dan staat de reservatie op zijn naam\". Toont dat de user story voldaan is.\n\nEnkel units: je weet niet of alles samen werkt. Enkel acceptatie: traag en je weet niet waar de fout zit. Daarom veel units, minder integratie en weinig acceptatie (testpiramide).",
+  "points": [
+   "Eén passend voorbeeld per niveau",
+   "Doubles bij unit, echte onderdelen bij integratie",
+   "Acceptatie gekoppeld aan een user story",
+   "Testpiramide of de afweging snelheid en precisie"
+  ]
+ }
+]

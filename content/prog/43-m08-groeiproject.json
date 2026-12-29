@@ -1,0 +1,75 @@
+[
+ {
+  "type": "open",
+  "q": "\"Pas je `selectionSort` aan zodat ik zelf kan kiezen waarop en in welke richting gesorteerd wordt.\" Schrijf de methode en een oproep.",
+  "model": "```java\npublic static <T> void selectionSort(List<T> list, Comparator<T> comparator) {\n    for (int i = 0; i < list.size() - 1; i++) {\n        int kleinste = i;\n        for (int j = i + 1; j < list.size(); j++) {\n            if (comparator.compare(list.get(j), list.get(kleinste)) < 0) kleinste = j;\n        }\n        T tmp = list.get(i);\n        list.set(i, list.get(kleinste));\n        list.set(kleinste, tmp);\n    }\n}\n```\n\nOproep:\n```java\nKollections.selectionSort(autos, Comparator.comparing(Auto::getInschrijving).reversed());\n```\n`T` moet nu niet meer `Comparable` zijn, want de vergelijking komt van buitenaf. De methode is een overload van de bestaande.",
+  "points": [
+   "Parameter `Comparator<T>` en `compare(a, b) < 0`",
+   "Grens `extends Comparable` is niet meer nodig",
+   "Oproep met `Comparator.comparing` en `reversed`"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "\"Maak je `binarySearch` iteratief.\" Schrijf de code en vergelijk met de recursieve versie.",
+  "model": "```java\nstatic <T extends Comparable<T>> int binarySearch(List<T> lijst, T element) {\n    int from = 0, to = lijst.size();          // to exclusief\n    while (from < to) {\n        int midden = from + (to - from) / 2;\n        int c = element.compareTo(lijst.get(midden));\n        if (c == 0) return midden;\n        if (c < 0) to = midden;\n        else from = midden + 1;\n    }\n    return -1;\n}\n```\n\nBeide zijn O(log n) in tijd. De recursieve versie zet per stap een frame op de stack, dus O(log n) extra geheugen. De iteratieve heeft enkel een paar variabelen nodig.",
+  "points": [
+   "`to` exclusief consequent gebruikt",
+   "`from = midden + 1`, anders kan de lus eeuwig duren",
+   "Verschil in stackgebruik"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "Leg je methode `newRandomXxx` uit alsof de docent ernaar wijst. Waarom is de constructor van je basisklasse package-private?",
+  "model": "\"Deze static methode verzint voor elk attribuut een waarde en geeft die door aan de gewone constructor. Voor de datum zet ik twee grenzen om naar een dagnummer met `toEpochDay`, trek ik een random getal ertussen en maak ik er weer een `LocalDate` van. Voor tekst gebruik ik `generateString`, waarin elke letter 1 kans op 3 heeft om een klinker te zijn. De constructor is package-private, zodat alleen klassen in dezelfde package, dus de factory, rechtstreeks objecten kunnen maken. Wie van buitenaf een object wil, moet langs de factory.\"",
+  "points": [
+   "Grenzen per attribuut kunnen verklaren",
+   "Package-private betekent geen sleutelwoord",
+   "Doel: aanmaken op één plaats"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "Wat is hier fout, en wat is het resultaat voor `[a, b, c]` met `add(0, x)`?\n```java\nfor (int i = index; i < size; i++) {\n    elements[i + 1] = elements[i];\n}\nelements[index] = element;\nsize++;\n```",
+  "model": "De lus schuift van voor naar achter op en overschrijft elementen voor ze gekopieerd zijn. `a` komt op 1, daarna wordt die `a` naar 2 gekopieerd, enzovoort. Resultaat: `[x, a, a, a]`; `b` en `c` zijn weg. Oplossing: van achter naar voor.\n```java\nfor (int i = size; i > index; i--) {\n    elements[i] = elements[i - 1];\n}\n```\nOf `System.arraycopy(elements, index, elements, index + 1, size - index)`, die overlappende stukken correct afhandelt. Ook de controle op een volle array ontbreekt.",
+  "points": [
+   "Resultaat juist voorspeld",
+   "Lus omgedraaid of `System.arraycopy`",
+   "`expand` niet vergeten"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "\"Voeg aan je LinkedList een methode toe die de lijst omkeert, zonder een tweede lijst te maken.\"",
+  "model": "Het principe, op een ketting van `Schakel`-objecten:\n```java\npublic void keerOm() {\n    Schakel vorige = null;\n    Schakel huidige = root;\n    while (huidige != null) {\n        Schakel volgende = huidige.next;      // onthouden voor we de pijl omdraaien\n        huidige.next = vorige;\n        vorige = huidige;\n        huidige = volgende;\n    }\n    root = vorige;\n}\n```\nIk loop één keer door de ketting en draai elke pijl om. `volgende` onthoud ik eerst, anders ben ik de rest kwijt. Tijd O(n), extra geheugen O(1).",
+  "points": [
+   "Drie referenties: vorige, huidige, volgende",
+   "`root` op het einde verleggen",
+   "O(n) tijd, O(1) extra geheugen"
+  ]
+ },
+ {
+  "type": "mc",
+  "q": "Je meet 1 999 000 compares voor n = 2000 met selection sort. Hoeveel verwacht je ongeveer voor n = 4000?",
+  "options": [
+   "4 miljoen",
+   "8 miljoen",
+   "16 miljoen",
+   "2,2 miljoen"
+  ],
+  "answer": [
+   1
+  ],
+  "why": "O(n²): dubbele n geeft vier keer zoveel stappen. Exact is het ½ · 4000 · 3999 = 7 998 000."
+ },
+ {
+  "type": "open",
+  "q": "Je meting toont: vooraan toevoegen is traag bij de ArrayList, het laatste element opvragen is traag bij de LinkedList. Verklaar, en zeg wat `System.arraycopy` daaraan verandert.",
+  "model": "\"Vooraan toevoegen in de ArrayList schuift bij elke `add` alle elementen op, dus n keer O(n). De LinkedList verlegt alleen de root. Bij het laatste element opvragen berekent de ArrayList meteen de plaats, terwijl de LinkedList telkens alle nodes afloopt. `System.arraycopy` kopieert een heel geheugenblok in één keer, dus het wordt merkbaar sneller, maar de orde blijft O(n): er moeten nog altijd evenveel elementen verplaatst worden.\"",
+  "points": [
+   "Oorzaak bij beide lijsten juist",
+   "Sneller, maar zelfde Big O"
+  ]
+ }
+]

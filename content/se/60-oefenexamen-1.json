@@ -1,0 +1,71 @@
+[
+ {
+  "type": "open",
+  "q": "**Vraag 1 (3 punten), casus FietsDepot.** Een klant reserveert één of meer fietsen voor een periode. Een fiets kan niet in overlappende periodes verhuurd worden.\n\na) Schrijf de user story voor het reserveren.\nb) Schrijf twee acceptatiecriteria als Gherkin-scenario: één geslaagde en één geweigerde reservatie.",
+  "model": "a) Als **klant** wil ik **één of meer fietsen reserveren voor een periode**, zodat **ik zeker ben dat ze beschikbaar zijn wanneer ik aankom**.\n\nb)\n```gherkin\nBackground:\n  Given bike \"F1\" with a day price of 20 euros\n  And bike \"F2\" with a day price of 35 euros\n\nScenario: Reserve two available bikes\n  When \"An\" reserves bikes \"F1\" and \"F2\" from 2027-05-01 to 2027-05-03\n  Then the reservation is confirmed\n  And the reservation contains 2 bikes\n\nScenario: A bike is already rented in an overlapping period\n  Given \"Bob\" has reserved bike \"F1\" from 2027-05-02 to 2027-05-05\n  When \"An\" reserves bike \"F1\" from 2027-05-01 to 2027-05-03\n  Then the reservation is refused\n  And \"An\" has 0 reservations\n```",
+  "points": [
+   "(1 p) User story met rol, wens en reden; de reden is echte waarde, geen herhaling",
+   "(1 p) Geslaagd scenario met concrete waarden, één When en een controleerbare Then",
+   "(0,5 p) Geweigerd scenario met echt overlappende periodes",
+   "(0,5 p) Bij de weigering ook nagekeken dat er niets bewaard is"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "**Vraag 2 (4 punten), casus FietsDepot.** Teken het domeinmodel voor vestigingen, fietsen, modellen, e-bikes, klanten, verhuringen en schade. Zet multipliciteiten, duid het aggregaat met `Verhuring` aan en leg uit waarom de dagprijs twee keer voorkomt.",
+  "model": "```mermaid\nclassDiagram\nclass Vestiging {\n  naam\n  adres\n}\nclass Model {\n  merk\n  naam\n  dagprijs\n}\nclass Fiets {\n  framenummer\n}\nclass EBike {\n  batterijcapaciteit\n}\nclass Klant {\n  naam\n  email\n}\nclass Verhuring {\n  periode : Periode\n  teruggebrachtOp\n}\nclass Verhuurlijn {\n  dagprijs\n}\nclass Schade {\n  omschrijving\n  kost\n}\nclass Periode {\n  <<datatype>>\n  van\n  tot\n}\nVestiging \"1\" -- \"*\" Fiets : staat in\nModel \"1\" -- \"*\" Fiets : is van\nFiets <|-- EBike\nKlant \"1\" -- \"*\" Verhuring : reserveert\nVerhuring \"1\" *-- \"1..*\" Verhuurlijn\nVerhuurlijn \"*\" -- \"1\" Fiets\nVerhuurlijn \"1\" *-- \"0..1\" Schade\n```\n- **Aggregaat**: `Verhuring` is de root, met `Verhuurlijn` en `Schade` erin. Die bestaan niet zonder de verhuring en worden er samen mee bewaard. `Fiets` en `Klant` zitten er niet in: die bestaan los.\n- **Dagprijs twee keer**: in `Model` staat de huidige prijs, in `Verhuurlijn` de prijs op het moment van reservatie. Anders wijzigt een prijsverhoging oude verhuringen.\n- `Periode` is een value object en teken je als attribuut.",
+  "points": [
+   "(1 p) Klassen met de juiste attributen, geen schermen of databank",
+   "(1 p) Correcte multipliciteiten, met minstens 1 lijn per verhuring",
+   "(0,5 p) Verhuurlijn als aparte klasse met dagprijs en schade per fiets",
+   "(0,5 p) EBike als subklasse met een eigen attribuut",
+   "(0,5 p) Aggregaat met Verhuring als root, zonder Fiets en Klant",
+   "(0,5 p) Uitleg over de historische prijs"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "**Vraag 3 (4 punten), casus FietsDepot.** Teken het sequentiediagram van `reserveer(klantId, framenummers, van, tot)` in een drielagenarchitectuur. Een fiets die in die periode al verhuurd is, geeft een fout. Je mag de betaling weglaten.",
+  "model": "```mermaid\nsequenceDiagram\nactor K as Klant\nparticipant C as :VerhuurController\nparticipant S as :VerhuurService\nparticipant KR as :KlantRepository\nparticipant FR as :FietsRepository\nparticipant VR as :VerhuringRepository\nparticipant V as v:Verhuring\nparticipant L as l:Verhuurlijn\nK->>C: reserveer(klantId, framenummers, van, tot)\nC->>S: reserveer(klantId, framenummers, van, tot)\nS->>KR: findById(klantId)\nKR-->>S: klant\nS->>V: create(klant, periode)\nloop voor elk framenummer\nS->>FR: findById(framenummer)\nFR-->>S: fiets\nS->>VR: existsOverlap(fiets, periode)\nVR-->>S: bezet\nalt bezet\nS-->>C: NietBeschikbaarException\nC-->>K: foutmelding\nelse vrij\nS->>V: voegToe(fiets)\nV->>L: create(fiets, fiets.getDagprijs())\nend\nend\nS->>VR: insert(v)\nS-->>C: v\nC-->>K: bevestiging\n```\nDe exception stopt de hele methode: er wordt dan niets bewaard, want `insert` komt pas na de lus. De verhuring maakt haar eigen lijnen (**Creator**: zij bevat ze). De controle op overlap is een zoekvraag over alle verhuringen, dus via de repository.",
+  "points": [
+   "(1 p) Controller, service en repositories, geen laag overgeslagen",
+   "(1 p) Loop over de fietsen met een alt of opt voor de fout",
+   "(1 p) Verhuring maakt zelf haar lijnen, met de dagprijs van dat moment",
+   "(0,5 p) Bewaren via één VerhuringRepository, na de controles",
+   "(0,5 p) Correcte notatie: levenslijnen, parameters, streepjeslijn voor antwoorden"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "**Vraag 4 (4 punten), casus FietsDepot.** Marketing bedenkt vaak nieuwe kortingen, en kortingen kunnen gecombineerd worden.\n```java\npublic class PrijsService {\n  private MailServer mail = new MailServer();\n\n  public double bereken(double basis, int dagen, String actie, String email) {\n    double prijs = basis;\n    if (dagen >= 7) { prijs = prijs * 0.85; }\n    if (actie.equals(\"WINTER\")) { prijs = prijs * 0.80; }\n    else if (actie.equals(\"STUDENT\")) { prijs = prijs - 5; }\n    mail.verstuur(email, \"Prijs: \" + prijs);\n    return prijs;\n  }\n}\n```\na) Noem drie geschonden SOLID-principes en motiveer telkens.\nb) Welk(e) pattern(s) pas je toe? Teken het klassediagram.\nc) Schrijf de verbeterde code.",
+  "model": "a)\n- **SRP**: de klasse berekent prijzen én verstuurt mails.\n- **OCP**: elke nieuwe actie vraagt een nieuwe `else if` in werkende code.\n- **DIP**: `PrijsService` maakt zelf een concrete `MailServer` en hangt eraan vast.\n\nb) **Strategy** voor de kortingen, **Composite** om ze te combineren.\n```mermaid\nclassDiagram\nclass PrijsService {\n  +bereken(basis, dagen) double\n}\nclass Korting {\n  <<interface>>\n  +pasToe(prijs, dagen) double\n}\nclass GecombineerdeKorting {\n  +voegToe(k)\n}\nPrijsService --> \"1\" Korting\nKorting <|.. LangeDuurKorting\nKorting <|.. PercentageKorting\nKorting <|.. VasteKorting\nKorting <|.. GecombineerdeKorting\nGecombineerdeKorting o-- \"*\" Korting\n```\nc)\n```java\npublic interface Korting { double pasToe(double prijs, int dagen); }\n\npublic class LangeDuurKorting implements Korting {\n  public double pasToe(double prijs, int dagen) { return dagen >= 7 ? prijs * 0.85 : prijs; }\n}\npublic class PercentageKorting implements Korting {       // bv. winter\n  private final double percentage;\n  public PercentageKorting(double percentage) { this.percentage = percentage; }\n  public double pasToe(double prijs, int dagen) { return prijs * (1 - percentage / 100); }\n}\npublic class VasteKorting implements Korting {            // bv. student\n  private final double bedrag;\n  public VasteKorting(double bedrag) { this.bedrag = bedrag; }\n  public double pasToe(double prijs, int dagen) { return prijs - bedrag; }\n}\npublic class GecombineerdeKorting implements Korting {\n  private final List<Korting> kortingen = new ArrayList<>();\n  public void voegToe(Korting k) { kortingen.add(k); }\n  public double pasToe(double prijs, int dagen) {\n    for (Korting k : kortingen) { prijs = k.pasToe(prijs, dagen); }\n    return prijs;\n  }\n}\npublic class PrijsService {\n  private final Korting korting;\n  public PrijsService(Korting korting) { this.korting = korting; }\n  public double bereken(double basis, int dagen) { return korting.pasToe(basis, dagen); }\n}\n```\nDe mail verhuist naar een aparte klasse achter een interface `Melder`, opgeroepen door de service die de reservatie afhandelt.",
+  "points": [
+   "(1,5 p) Drie principes, telkens met de regel code en het gevolg (0,5 per stuk)",
+   "(1 p) Strategy benoemd en correct getekend",
+   "(0,5 p) Combineren met een klasse die zelf een korting is",
+   "(1 p) Code: interface, minstens twee kortingen, injectie via de constructor, mail eruit"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "**Vraag 5 (3 punten), casus FietsDepot.** De website en de tabletapp van de medewerkers gebruiken dezelfde Spring Boot-backend via REST. De backend draait op twee Linux-servers achter een load balancer. De MySQL-databank staat op een aparte server. De website staat op een Nginx-server.\n\na) Teken het C4-containerdiagram.\nb) Teken het deploymentdiagram.\nc) Waarom mag de backend de lopende reservatie van een klant niet in een attribuut van de controller bewaren?",
+  "model": "a)\n```mermaid\nflowchart TB\nK([\"Klant\"])\nM([\"Medewerker\"])\nsubgraph F[\"FietsDepot\"]\nW[\"Website [webapp]\"]\nT[\"Tabletapp [mobiele app]\"]\nB[\"Backend [Spring Boot]\"]\nDB[(\"Databank [MySQL]\")]\nend\nP[\"Betaaldienst [extern systeem]\"]\nK -->|reserveert, HTTPS| W\nM -->|registreert terugkeer| T\nW -->|REST| B\nT -->|REST| B\nB -->|JDBC| DB\nB -->|betaling, HTTPS| P\n```\nb)\n```mermaid\nflowchart TB\nBR[\"device: pc van de klant - browser\"]\nTB[\"device: tablet - tabletapp\"]\nsubgraph N[\"webserver\"]\nsubgraph NX[\"env: Nginx\"]\nWEB[\"artifact: website\"]\nend\nend\nLB[\"device: load balancer\"]\nsubgraph A[\"Linux-server [2]\"]\nsubgraph J[\"env: Java\"]\nJAR[\"artifact: fietsdepot.jar\"]\nend\nend\nsubgraph D[\"databankserver\"]\nDB[(\"MySQL\")]\nend\nP[\"Betaaldienst [extern]\"]\nBR ---|HTTPS| WEB\nBR ---|HTTPS, REST| LB\nTB ---|HTTPS, REST| LB\nLB ---|HTTP| JAR\nJAR ---|JDBC| DB\nJAR ---|HTTPS| P\n```\n(Buitenste kaders zijn `<<device>>`, `env` is `<<executionEnvironment>>`.)\n\nc) Een controller is in Spring een singleton, dus alle klanten zouden hetzelfde attribuut delen. Bovendien kan de volgende vraag op de andere server aankomen, waar dat attribuut leeg is. De backend moet stateless zijn: geef een id mee en bewaar de reservatie in de databank.",
+  "points": [
+   "(1 p) Containerdiagram met vier containers, systeemgrens en externe betaaldienst",
+   "(0,5 p) Pijlen met doel en protocol",
+   "(1 p) Deployment met machines, omgeving, artifact en aantal 2",
+   "(0,5 p) Stateless uitgelegd met singleton of met de twee servers"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "**Vraag 6 (2 punten), casus FietsDepot.** De regel is 15% korting vanaf 7 dagen: `LangeDuurKorting.pasToe(double prijs, int dagen)`.\n\na) Welke testgevallen kies je en waarom? Schrijf de JUnit-tests.\nb) Je wilt `VerhuurService.reserveer` als unit testen. Wat vervang je door een test double, en welke soort?",
+  "model": "a) Twee groepen: korter dan 7 en vanaf 7 dagen. De fout zit meestal op de grens, dus 6 en 7, en een gewone waarde.\n```java\nclass LangeDuurKortingTest {\n  private final Korting korting = new LangeDuurKorting();\n\n  @Test\n  void geenKortingOnderZevenDagen() {\n    assertEquals(100.0, korting.pasToe(100, 1), 0.001);\n    assertEquals(100.0, korting.pasToe(100, 6), 0.001);\n  }\n  @Test\n  void kortingVanafZevenDagen() {\n    assertEquals(85.0, korting.pasToe(100, 7), 0.001);\n    assertEquals(85.0, korting.pasToe(100, 14), 0.001);\n  }\n}\n```\nDe derde parameter is de toegelaten afwijking bij `double`.\n\nb) De repositories. `KlantRepository` en `FietsRepository` als **stub** die een vaste klant en fiets teruggeven. `VerhuringRepository` als **fake** met een lijst, zodat je kan nagaan of er wel of niet bewaard is. Dat kan omdat de service ze via de constructor krijgt. `Verhuring` en `Fiets` zijn gewone domeinobjecten en gebruik je echt.",
+  "points": [
+   "(0,5 p) Grenswaarden 6 en 7 gekozen en verklaard",
+   "(0,5 p) Correcte JUnit-code",
+   "(0,5 p) Repositories vervangen, domeinobjecten niet",
+   "(0,5 p) Juiste soort double met reden"
+  ]
+ }
+]

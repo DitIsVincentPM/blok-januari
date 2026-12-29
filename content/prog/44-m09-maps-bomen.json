@@ -1,0 +1,73 @@
+[
+ {
+  "type": "open",
+  "q": "Leg stap voor stap uit wat er gebeurt bij `map.get(key)` in jullie HashMap.",
+  "model": "\"Eerst bereken ik de index: `hashCode` van de key, modulo het aantal buckets, in absolute waarde. Dan neem ik de eerste node van die bucket en loop ik via `next` door de ketting. Bij elke node vergelijk ik de key met `equals`. Is die gelijk, dan geef ik de value terug. Kom ik op het einde, dan geef ik `null`. Bij goed gespreide hashwaarden zitten er weinig nodes in een bucket en is dat O(1).\"",
+  "points": [
+   "`hashCode` en modulo voor de index",
+   "Ketting doorlopen met `equals`",
+   "`null` als de key er niet is"
+  ]
+ },
+ {
+  "type": "mc",
+  "q": "`equals` van een klasse vergelijkt `id` en `name`. Welke `hashCode` is **ongeldig**?",
+  "options": [
+   "`return 1;`",
+   "`return id;`",
+   "`return name.length();`",
+   "`return System.identityHashCode(this);`"
+  ],
+  "answer": [
+   3
+  ],
+  "why": "Twee gelijke objecten op een andere plaats in het geheugen krijgen dan een andere waarde, en dat mag niet. De andere drie geven gelijke objecten altijd dezelfde waarde. Ze spreiden slecht of minder goed, maar ze zijn geldig."
+ },
+ {
+  "type": "open",
+  "q": "Teken de BST na het toevoegen van `Nina, Rita, Dirk, Bert, Tom, Fien`. Geef in-order, depth-first (node eerst) en breadth-first.",
+  "model": "```mermaid\nflowchart TD\n  Nina --> Dirk\n  Nina --> Rita\n  Dirk --> Bert\n  Dirk --> Fien\n  Rita --> Tom\n```\nTom hangt rechts van Rita.\n- In-order: Bert, Dirk, Fien, Nina, Rita, Tom\n- Depth-first: Nina, Dirk, Bert, Fien, Rita, Tom\n- Breadth-first: Nina, Dirk, Rita, Bert, Fien, Tom",
+  "points": [
+   "Eerste element is de root",
+   "In-order is alfabetisch",
+   "Breadth-first is per niveau"
+  ]
+ },
+ {
+  "type": "mc",
+  "q": "Je voegt 1000 namen toe aan een lege BST. Ze zijn al alfabetisch gesorteerd. Wat is het gevolg?",
+  "options": [
+   "De boom is perfect in evenwicht en zoeken is O(log n)",
+   "Elke node heeft enkel een rechterkind en zoeken is O(n)",
+   "De boom draait zichzelf bij, waardoor toevoegen O(n) wordt",
+   "Er volgt een exception, want duplicaten zijn niet toegelaten"
+  ],
+  "answer": [
+   1
+  ],
+  "why": "Elk nieuw element is groter dan alle vorige en komt helemaal rechts. Je krijgt een ketting. De BST uit de cursus brengt zichzelf niet in evenwicht."
+ },
+ {
+  "type": "open",
+  "q": "Waarom gebruikt breadth-first een wachtrij en depth-first recursie?",
+  "model": "\"Bij breadth-first moet ik eerst alle nodes van een niveau afwerken voor ik dieper ga. Ik zet de kinderen achteraan in een wachtrij en neem telkens de voorste: wie eerst ontdekt is, komt eerst aan de beurt. Bij depth-first ga ik meteen een kind in en moet ik daarna terugkeren. Dat terugkeren doet de call stack bij recursie vanzelf.\"",
+  "points": [
+   "FIFO houdt de niveaus op volgorde",
+   "De call stack onthoudt de weg terug"
+  ]
+ },
+ {
+  "type": "mc",
+  "q": "Met `return 1;` als `hashCode` geeft een HashMap nog altijd het juiste resultaat. Waarom is het toch slecht?",
+  "options": [
+   "Alles zit in één bucket, dus zoeken wordt O(n)",
+   "`equals` wordt niet meer opgeroepen, dus keys overschrijven elkaar",
+   "De map kan dan nog maar één element bevatten",
+   "De modulo-berekening geeft dan een ongeldige index"
+  ],
+  "answer": [
+   0
+  ],
+  "why": "De waarde is geldig, want gelijke objecten krijgen dezelfde. Maar elke key is een collision, en je loopt telkens de hele ketting af met `equals`."
+ }
+]

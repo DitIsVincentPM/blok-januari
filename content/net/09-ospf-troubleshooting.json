@@ -1,0 +1,124 @@
+[
+ {
+  "type": "fill",
+  "q": "Welke wildcard hoort bij 255.255.255.224?",
+  "accept": [
+   "0.0.0.31"
+  ],
+  "why": "255 - 224 = 31. Een /27 heeft blokken van 32, min 1."
+ },
+ {
+  "type": "mc",
+  "q": "Welke regel zet OSPF aan op een interface met adres 10.0.0.1/30?",
+  "options": [
+   "`network 10.0.0.0 255.255.255.252 area 0`",
+   "`network 10.0.0.0 0.0.0.4 area 0`",
+   "`network 10.0.0.0 0.0.0.3 area 0`",
+   "`network 10.0.0.0 /30 area 0`"
+  ],
+  "answer": [
+   2
+  ],
+  "why": "OSPF gebruikt een wildcard: 255.255.255.255 - 255.255.255.252 = 0.0.0.3."
+ },
+ {
+  "type": "open",
+  "q": "R1 heeft G0/0 = 192.168.8.129/25, G0/1 = 10.0.0.5/30 naar R2 en G0/2 = 10.0.0.9/30 naar R3. Schrijf de OSPF-configuratie met router-id 1.1.1.1.",
+  "model": "192.168.8.129/25: blokken van 128, dus netwerk 192.168.8.128, wildcard 0.0.0.127. De links zijn 10.0.0.4/30 en 10.0.0.8/30.\n```text\nrouter ospf 1\n router-id 1.1.1.1\n network 192.168.8.128 0.0.0.127 area 0\n network 10.0.0.4 0.0.0.3 area 0\n network 10.0.0.8 0.0.0.3 area 0\n passive-interface GigabitEthernet0/0\n```",
+  "points": [
+   "Netwerkadressen 128, 4 en 8",
+   "Wildcards 127, 3 en 3",
+   "Alleen het LAN is passive"
+  ]
+ },
+ {
+  "type": "mc",
+  "q": "Wat doet `passive-interface GigabitEthernet0/0`?",
+  "options": [
+   "Het schakelt de interface uit tot er verkeer is.",
+   "Het verwijdert het LAN uit de OSPF-aankondigingen.",
+   "Het maakt van de interface een reserveroute.",
+   "Het stuurt er geen Hello's uit, maar kondigt het LAN wel aan."
+  ],
+  "answer": [
+   3
+  ],
+  "why": "Pc's hebben geen Hello's nodig. Op een link tussen routers verhindert dit commando dat ze buren worden."
+ },
+ {
+  "type": "open",
+  "q": "Verklaar elk onderdeel van `O 192.168.20.0/24 [110/2] via 10.0.12.2, 00:01:12, GigabitEthernet0/1`.",
+  "model": "- `O`: geleerd via OSPF\n- `192.168.20.0/24`: doelnetwerk\n- `110`: administratieve afstand van OSPF\n- `2`: metric, de totale cost\n- `via 10.0.12.2`: next hop\n- `00:01:12`: leeftijd van de route\n- `GigabitEthernet0/1`: uitgaande interface",
+  "points": [
+   "AD en cost niet verwisseld",
+   "Next hop en interface juist"
+  ]
+ },
+ {
+  "type": "mc",
+  "q": "R1 en R2 zijn FULL. R1 heeft geen route naar het LAN van R2. Waar zit de fout waarschijnlijk?",
+  "options": [
+   "Op R1, want daar ontbreekt een `network`-regel voor het LAN van R2.",
+   "Op R2, want die kondigt zijn LAN niet aan in OSPF.",
+   "Op de link, want de areas verschillen.",
+   "Op R1, want de interface naar R2 is passive."
+  ],
+  "answer": [
+   1
+  ],
+  "why": "Een router noemt alleen eigen netwerken. Bij verschillende areas of een passive link waren ze nooit FULL geworden."
+ },
+ {
+  "type": "mc",
+  "q": "Welke instellingen moeten aan beide kanten van een link gelijk zijn om OSPF-buren te worden? (meerdere juist)",
+  "options": [
+   "De area",
+   "Het procesnummer",
+   "De router-id",
+   "Het subnet"
+  ],
+  "answer": [
+   0,
+   3
+  ],
+  "why": "Ook de timers moeten gelijk zijn. Het procesnummer is lokaal en de router-id moet net verschillend zijn."
+ },
+ {
+  "type": "open",
+  "q": "PC1 (LAN 1) bereikt PC2 (LAN 2) niet. `show ip ospf neighbor` is leeg op R1. Je ziet:\n```text\nR1# show running-config | section ospf\nrouter ospf 1\n router-id 1.1.1.1\n passive-interface GigabitEthernet0/1\n network 10.0.0.0 0.0.0.3 area 0\n network 192.168.10.0 0.0.0.255 area 0\n\nR1# show ip interface brief\nGigabitEthernet0/0   192.168.10.1   YES manual up   up\nGigabitEthernet0/1   10.0.0.1       YES manual up   up\n```\nG0/1 gaat naar R2. Wat is de fout en hoe herstel je ze?",
+  "model": "`passive-interface` staat op G0/1, de link naar R2. R1 stuurt daar geen Hello's, dus er komt geen buur en geen route. De interfaces zelf zijn in orde.\n```text\nR1(config)# router ospf 1\nR1(config-router)# no passive-interface GigabitEthernet0/1\nR1(config-router)# passive-interface GigabitEthernet0/0\nR1(config-router)# end\nR1# show ip ospf neighbor\nR1# copy running-config startup-config\n```",
+  "points": [
+   "Passive op de verkeerde interface",
+   "Correctie met no",
+   "Controle na de wijziging"
+  ]
+ },
+ {
+  "type": "mc",
+  "q": "`tracert 10.1.99.5` toont telkens afwisselend dezelfde twee routers. Wat is er aan de hand?",
+  "options": [
+   "De eerste router heeft geen route en dropt het pakket.",
+   "Een firewall blokkeert de antwoorden.",
+   "De routers sturen het pakket naar elkaar: een routinglus.",
+   "De pc heeft een foute default gateway."
+  ],
+  "answer": [
+   2
+  ],
+  "why": "Vaak hebben beide een standaardroute naar elkaar. Het pakket stopt pas als de TTL 0 is."
+ },
+ {
+  "type": "mc",
+  "q": "Er zijn twee wegen van R1 naar R3: rechtstreeks over 10 Mbps, of via R2 over twee Gigabit-links. Welke kiest OSPF?",
+  "options": [
+   "De rechtstreekse, want die heeft maar één hop.",
+   "Die via R2, want de totale cost is lager.",
+   "Allebei, want OSPF verdeelt altijd het verkeer.",
+   "De rechtstreekse, want die heeft een lagere AD."
+  ],
+  "answer": [
+   1
+  ],
+  "why": "Cost: 10 Mbps is 10, twee keer Gigabit is 1 + 1 = 2 (telkens tot aan R3). RIP zou op hops kiezen."
+ }
+]

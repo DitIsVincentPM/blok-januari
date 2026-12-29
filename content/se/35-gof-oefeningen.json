@@ -1,0 +1,96 @@
+[
+ {
+  "type": "mc",
+  "q": "In de backup-oefening is een bestand 250 kb. Je roept `save(200)` op en daarna `remove`. Subscribers worden telkens verwittigd nádat de grootte aangepast is. Hoe groot is de backupmap dan?",
+  "options": [
+   "450 kb",
+   "400 kb",
+   "250 kb",
+   "500 kb"
+  ],
+  "answer": [
+   1
+  ],
+  "why": "Bij het melden na de wijziging is de grootte al 200, en bij het verwijderen nog altijd 200: samen 400. De opgave verwacht 450 (250 + 200), dus je moet melden vóór de wijziging."
+ },
+ {
+  "type": "mc",
+  "q": "Waarom mag `QuartoFactory` hetzelfde blokje aan meerdere gebruikers geven?",
+  "options": [
+   "Omdat de blokjes in een `HashSet` zitten en die kopieën maakt",
+   "Omdat een blokje na aanmaak niet meer kan wijzigen",
+   "Omdat de factory een private constructor heeft",
+   "Omdat de teller bijhoudt wie welk blokje gebruikt"
+  ],
+  "answer": [
+   1
+  ],
+  "why": "`QuartoBlock` is immutable, dus delen heeft geen neveneffecten. Een `HashSet` kopieert niets, de private constructor verhindert enkel instanties van de factory, en de teller telt alleen leveringen."
+ },
+ {
+  "type": "mc",
+  "q": "Welke methode in de Composite-oplossing loopt van kind naar ouder?",
+  "options": [
+   "`getSize()`",
+   "`getPath()`",
+   "`add()`",
+   "`list()`"
+  ],
+  "answer": [
+   1
+  ],
+  "why": "Het pad wordt opgebouwd met `parent.getPath()`. `getSize` gaat de andere kant op, naar de kinderen."
+ },
+ {
+  "type": "fill",
+  "q": "Welke toegangsmodifier geef je de constructor van `Order` als enkel `place` en `fromDatabase` objecten mogen maken?",
+  "accept": [
+   "private"
+  ],
+  "why": "Met een publieke constructor kan business code nog altijd zelf een toestand meegeven."
+ },
+ {
+  "type": "open",
+  "q": "Schrijf `Directory` met `add`, `remove`, `getSize` en `getPath` voor de gegeven interfaces `Component` (getSize, getPath, setParent) en `Container` (add, remove).",
+  "model": "```java\npublic class Directory implements Container {\n  private final String name;\n  private final List<Component> children = new ArrayList<>();\n  private Container parent;\n\n  public Directory(String name) { this.name = name; }\n\n  public void add(Component c)    { children.add(c); c.setParent(this); }\n  public void remove(Component c) { children.remove(c); c.setParent(null); }\n\n  public long getSize() {\n    long sum = 0;\n    for (Component child : children) { sum += child.getSize(); }\n    return sum;\n  }\n  public String getPath() {\n    return parent == null ? name : parent.getPath() + \"\\\\\" + name;\n  }\n  public void setParent(Container parent) { this.parent = parent; }\n}\n```",
+  "points": [
+   "Lijst van Component, niet van File",
+   "add zet de parent, remove zet hem op null",
+   "getSize telt recursief op",
+   "getPath stopt bij parent null"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "Teken het sequentiediagram van `save(200)` op een `File` met een `User` en een backupmap als subscriber. De backup moet de oude versie bevatten.",
+  "model": "```mermaid\nsequenceDiagram\nparticipant C as Client\nparticipant F as f:File\nparticipant U as jan:User\nparticipant B as backup:Directory\nparticipant K as kopie:File\nC->>F: save(200)\nF->>F: notifySubscribers(\"saved\")\nF->>U: update(\"saved\", f)\nU->>F: getPath()\nF-->>U: pad\nU->>U: addMessage(...)\nF->>B: update(\"saved\", f)\nB->>F: getSize()\nF-->>B: 250\nB->>K: new File(naam met timestamp, 250)\nB->>B: add(kopie)\nF->>F: size = 200\n```\nJe mag de twee subscribers ook samennemen in een `loop` met `s:Subscriber`.",
+  "points": [
+   "notifySubscribers komt vóór het aanpassen van de grootte",
+   "Beide subscribers krijgen dezelfde boodschap update",
+   "De backupmap maakt zelf de kopie, niet het bestand",
+   "File kent enkel het type Subscriber"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "Een klasse `Ticket` heeft de constructors `Ticket(String naam)` voor een verkoop en `Ticket(String naam, boolean gescand)` voor het inlezen uit een bestand. Verkoopcode gebruikt soms per vergissing de tweede. Verbeter en benoem de techniek.",
+  "model": "Static factory methods met een private constructor:\n```java\npublic class Ticket {\n  private final String naam;\n  private final boolean gescand;\n\n  private Ticket(String naam, boolean gescand) {\n    this.naam = naam;\n    this.gescand = gescand;\n  }\n  public static Ticket verkoop(String naam) { return new Ticket(naam, false); }\n  public static Ticket uitBestand(String naam, boolean gescand) {\n    return new Ticket(naam, gescand);\n  }\n}\n```\nDe naam zegt nu wanneer je welke methode gebruikt, en er is geen andere manier om een ticket te maken.",
+  "points": [
+   "Techniek benoemd: static factory method",
+   "Constructor is private",
+   "Twee methoden met een naam die het gebruik uitlegt",
+   "Nieuwe tickets kunnen niet als gescand starten"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "Maak van `List<String>` een `Stapel` (interface met `duw(String)`, `haalAf()` en `isLeeg()`; het laatst toegevoegde gaat er eerst af). Doe het als object adapter, en leg uit wat er anders is bij een klasse adapter.",
+  "model": "```java\npublic class ListStapel implements Stapel {\n  private final List<String> adaptee = new ArrayList<>();\n  public void duw(String s)  { adaptee.add(s); }\n  public String haalAf()     { return adaptee.remove(adaptee.size() - 1); }\n  public boolean isLeeg()    { return adaptee.isEmpty(); }\n}\n```\nKlasse adapter: `class ListStapel extends ArrayList<String> implements Stapel`, met `add(s)` in plaats van `adaptee.add(s)`. Dat is minder code, maar alle methoden van `ArrayList` worden zichtbaar op `ListStapel` (iemand kan in het midden invoegen), en de klasse kan niets anders meer uitbreiden.",
+  "points": [
+   "Implementeert de interface Stapel",
+   "Attribuut van het type List en doorgeven",
+   "haalAf neemt het laatste element",
+   "Nadelen van overerving vermeld"
+  ]
+ }
+]

@@ -1,0 +1,71 @@
+[
+ {
+  "type": "open",
+  "q": "**Vraag 1 (3 punten), casus HerstelPunt.** Een herstelling is aangemeld, in herstelling, klaar of afgehaald. Onderdelen toevoegen kan enkel tijdens de herstelling. De prijs op dat moment wordt bewaard.\n\na) Schrijf twee user stories: één voor de technieker en één voor de klant.\nb) Schrijf voor het toevoegen van onderdelen een feature met Background en twee scenario's.\nc) Schrijf de step definition voor de `When`, zodat een geweigerde actie in de `Then` gecontroleerd kan worden.",
+  "model": "a)\n- Als **technieker** wil ik **gebruikte onderdelen registreren bij een herstelling**, zodat **de klant een juiste rekening krijgt**.\n- Als **klant** wil ik **een bericht krijgen als mijn toestel klaar is**, zodat **ik niet voor niets langskom**.\n\nb)\n```gherkin\nFeature: Register used parts\n  Background:\n    Given the following parts\n      | number | name    | price |\n      | P1     | Screen  | 80    |\n      | P2     | Battery | 30    |\n\n  Scenario: Add parts to a started repair\n    Given repair 1 is in progress\n    When the technician adds 2 pieces of part \"P2\" to repair 1\n    Then the parts of repair 1 cost 60 euros\n\n  Scenario: Parts cannot be added to a finished repair\n    Given repair 1 is ready\n    When the technician adds 1 pieces of part \"P1\" to repair 1\n    Then the action is refused\n    And the parts of repair 1 cost 0 euros\n```\nc)\n```java\nprivate RuntimeException error;\n\n@When(\"the technician adds {int} pieces of part {string} to repair {int}\")\npublic void addPart(int quantity, String partNumber, int repairId) {\n  try {\n    controller.voegOnderdeelToe(repairId, partNumber, quantity);\n  } catch (IllegalStateException e) {\n    error = e;\n  }\n}\n```",
+  "points": [
+   "(1 p) Twee user stories met rol, wens en een zinvolle reden",
+   "(1 p) Background met een tabel en twee scenario's met één actie elk",
+   "(0,5 p) Geweigerd scenario controleert ook dat er niets toegevoegd is",
+   "(0,5 p) Step roept de controller op en bewaart de exception"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "**Vraag 2 (5 punten), casus HerstelPunt.** Klanten brengen toestellen binnen (serienummer, merk, type). Per herstelling: omschrijving, status, uren, een technieker (naam, specialiteit) en gebruikte onderdelen (onderdeel met artikelnummer, naam, prijs; aantal; prijs op dat moment).\n\na) Teken het domeinmodel met multipliciteiten.\nb) Leid het logisch datamodel af met PK's en FK's.\nc) Waarom is er geen `GebruiktOnderdeelRepository`?",
+  "model": "a)\n```mermaid\nclassDiagram\nclass Klant {\n  naam\n  email\n}\nclass Toestel {\n  serienummer\n  merk\n  type\n}\nclass Herstelling {\n  omschrijving\n  status\n  uren\n  /totaleKost\n}\nclass Technieker {\n  naam\n  specialiteit\n}\nclass GebruiktOnderdeel {\n  aantal\n  prijs\n}\nclass Onderdeel {\n  artikelnummer\n  naam\n  prijs\n}\nKlant \"1\" -- \"*\" Toestel : brengt binnen\nToestel \"1\" -- \"*\" Herstelling\nTechnieker \"0..1\" -- \"*\" Herstelling : voert uit\nHerstelling \"1\" *-- \"*\" GebruiktOnderdeel\nGebruiktOnderdeel \"*\" -- \"1\" Onderdeel\n```\nDe technieker is `0..1`: bij een aangemelde herstelling is er nog geen. `/totaleKost` is een afgeleid attribuut.\n\nb)\n```text\nklanten(klant_id PK, naam, email)\ntoestellen(serienummer PK, merk, type, klant_id FK NOT NULL)\ntechniekers(technieker_id PK, naam, specialiteit)\nherstellingen(herstelling_id PK, omschrijving, status, uren,\n              serienummer FK NOT NULL, technieker_id FK NULL)\nonderdelen(artikelnummer PK, naam, prijs)\ngebruikte_onderdelen(herstelling_id PK FK, artikelnummer PK FK, aantal, prijs)\n```\nAanname: het serienummer is uniek over alle merken; anders is de PK (merk, serienummer) of een eigen id. De samengestelde PK van `gebruikte_onderdelen` betekent één rij per onderdeel. Wil je hetzelfde onderdeel twee keer aan een andere prijs, dan voeg je een lijnnummer toe. `totaleKost` wordt berekend en niet bewaard.\n\nc) `Herstelling` is de root van het aggregaat. Een gebruikt onderdeel bestaat niet zonder herstelling en wordt enkel via haar gewijzigd, zodat regels (\"enkel tijdens de herstelling\") altijd gecontroleerd worden. `HerstellingRepository` bewaart beide tabellen samen.",
+  "points": [
+   "(1 p) Klassen en attributen, met GebruiktOnderdeel als aparte klasse met aantal en prijs",
+   "(1 p) Multipliciteiten, met een optionele technieker",
+   "(1 p) FK's telkens aan de veel-kant",
+   "(1 p) Tussentabel met samengestelde PK en eigen kolommen",
+   "(0,5 p) NULL en NOT NULL volgen uit de multipliciteiten",
+   "(0,5 p) Aggregaat correct uitgelegd"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "**Vraag 3 (3 punten), casus HerstelPunt.** Teken het sequentiediagram van `voegOnderdeelToe(herstellingId, artikelnummer, aantal)` in drie lagen. De regel dat dit enkel mag tijdens de herstelling, moet op de juiste plaats gecontroleerd worden. Motiveer die plaats.",
+  "model": "```mermaid\nsequenceDiagram\nactor T as Technieker\nparticipant C as :HerstellingController\nparticipant S as :HerstellingService\nparticipant HR as :HerstellingRepository\nparticipant OR as :OnderdeelRepository\nparticipant H as h:Herstelling\nparticipant G as g:GebruiktOnderdeel\nT->>C: voegOnderdeelToe(herstellingId, artikelnummer, aantal)\nC->>S: voegOnderdeelToe(herstellingId, artikelnummer, aantal)\nS->>HR: findById(herstellingId)\nHR-->>S: h\nS->>OR: findById(artikelnummer)\nOR-->>S: onderdeel\nS->>H: voegOnderdeelToe(onderdeel, aantal)\nH->>H: controleer status\nopt status is in herstelling\nH->>G: create(onderdeel, aantal, onderdeel.getPrijs())\nH->>H: gebruikteOnderdelen.add(g)\nend\nS->>HR: save(h)\nS-->>C: h\nC-->>T: bijgewerkte herstelling\n```\nBij een andere status gooit `h` een `IllegalStateException`; `save` wordt dan niet bereikt.\n\nDe controle hoort in `Herstelling`: zij kent haar status (Information Expert). Staat de controle in de controller of de service, dan kan andere code ze vergeten. `Herstelling` maakt ook het gebruikte onderdeel, want zij bevat het (Creator).",
+  "points": [
+   "(1 p) Lagen correct, geen laag overgeslagen",
+   "(1 p) Domeinobject controleert de regel en maakt de lijn met de huidige prijs",
+   "(0,5 p) Bewaren via de root na de wijziging",
+   "(0,5 p) Motivering met Information Expert of vergelijkbaar"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "**Vraag 4 (4 punten), casus HerstelPunt.** Deze code wordt onhandelbaar:\n```java\npublic class Herstelling {\n  private String status = \"AANGEMELD\";\n  public void start() {\n    if (status.equals(\"AANGEMELD\")) status = \"IN_HERSTELLING\";\n    else throw new IllegalStateException();\n  }\n  public void voegOnderdeelToe(String onderdeel) {\n    if (status.equals(\"IN_HERSTELLING\")) onderdelen.add(onderdeel);\n    else throw new IllegalStateException();\n  }\n  public void werkAf()  { /* zelfde soort if */ }\n  public void haalAf()  { /* zelfde soort if */ }\n}\n```\na) Welk pattern past, en waarom is het geen Strategy?\nb) Teken toestandsdiagram en klassediagram.\nc) Schrijf de code (een `default`-implementatie in de interface mag).",
+  "model": "a) **State**: het gedrag van elke methode hangt af van de fase, en de herstelling gaat zelf over naar de volgende fase. Bij Strategy kiest de client van buitenaf een algoritme en kennen de varianten elkaar niet.\n\nb)\n```mermaid\nstateDiagram-v2\n[*] --> Aangemeld\nAangemeld --> InHerstelling : start\nInHerstelling --> InHerstelling : voegOnderdeelToe\nInHerstelling --> Klaar : werkAf\nKlaar --> Afgehaald : haalAf\nAfgehaald --> [*]\n```\n```mermaid\nclassDiagram\nclass Herstelling {\n  +start()\n  +voegOnderdeelToe(o)\n  +werkAf()\n  +haalAf()\n}\nclass Status {\n  <<interface>>\n  +start() Status\n  +voegOnderdeelToe(h, o)\n  +werkAf() Status\n  +haalAf() Status\n}\nHerstelling --> \"1\" Status : status\nStatus <|.. Aangemeld\nStatus <|.. InHerstelling\nStatus <|.. Klaar\nStatus <|.. Afgehaald\n```\nc)\n```java\npublic interface Status {\n  default Status start()   { throw new IllegalStateException(\"start kan nu niet\"); }\n  default Status werkAf()  { throw new IllegalStateException(\"afwerken kan nu niet\"); }\n  default Status haalAf()  { throw new IllegalStateException(\"afhalen kan nu niet\"); }\n  default void voegOnderdeelToe(Herstelling h, String o) {\n    throw new IllegalStateException(\"onderdeel toevoegen kan nu niet\");\n  }\n}\npublic class Aangemeld implements Status {\n  public Status start() { return new InHerstelling(); }\n}\npublic class InHerstelling implements Status {\n  public void voegOnderdeelToe(Herstelling h, String o) { h.registreer(o); }\n  public Status werkAf() { return new Klaar(); }\n}\npublic class Klaar implements Status {\n  public Status haalAf() { return new Afgehaald(); }\n}\npublic class Afgehaald implements Status { }\n\npublic class Herstelling {\n  private Status status = new Aangemeld();\n  private final List<String> onderdelen = new ArrayList<>();\n\n  public void start()  { status = status.start(); }\n  public void werkAf() { status = status.werkAf(); }\n  public void haalAf() { status = status.haalAf(); }\n  public void voegOnderdeelToe(String o) { status.voegOnderdeelToe(this, o); }\n\n  void registreer(String o) { onderdelen.add(o); }   // enkel voor de toestanden\n  public List<String> getOnderdelen() { return List.copyOf(onderdelen); }\n}\n```\nElke toestand bevat enkel wat er wél mag. Een nieuwe toestand is een nieuwe klasse, al moet je ook de toestand aanpassen die ernaar overgaat.",
+  "points": [
+   "(1 p) State met een correct verschil tegenover Strategy",
+   "(1 p) Toestandsdiagram met begin, overgangen en acties",
+   "(1 p) Klassediagram met interface, vier toestanden en associatie vanuit Herstelling",
+   "(1 p) Code: delegatie, toestand vervangen, verboden acties geven een fout"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "**Vraag 5 (3 punten), casus HerstelPunt.** Als een herstelling klaar is, krijgt de klant een mail en wordt het baliescherm bijgewerkt. Later komen er meldingen bij, zonder dat `HerstellingService` mag wijzigen.\n\na) Noem het pattern en schrijf de code met Spring.\nb) Tijdens demo's mag er geen echte mail vertrekken. Hoe los je dat op zonder Java-code te wijzigen?\nc) Wat is het verschil tussen Dependency Injection en Dependency Inversion in jouw oplossing?",
+  "model": "a) **Observer** (publish-subscribe).\n```java\npublic interface KlaarMelding { void herstellingKlaar(Herstelling h); }\n\n@Component\n@Profile(\"productie\")\npublic class MailMelding implements KlaarMelding {\n  public void herstellingKlaar(Herstelling h) { /* echte mail */ }\n}\n@Component\npublic class BalieScherm implements KlaarMelding {\n  public void herstellingKlaar(Herstelling h) { /* scherm bijwerken */ }\n}\n\n@Service\npublic class HerstellingService {\n  private final HerstellingRepository repository;\n  private final List<KlaarMelding> meldingen;\n\n  public HerstellingService(HerstellingRepository repository, List<KlaarMelding> meldingen) {\n    this.repository = repository;\n    this.meldingen = meldingen;\n  }\n  public void werkAf(long id) {\n    Herstelling h = repository.findById(id).orElseThrow();\n    h.werkAf();\n    repository.save(h);\n    meldingen.forEach(m -> m.herstellingKlaar(h));   // pas na het bewaren\n  }\n}\npublic interface Herstelling { void werkAf(); }\npublic interface HerstellingRepository { Optional<Herstelling> findById(long id); void save(Herstelling h); }\n```\nSpring stopt alle beans van het type `KlaarMelding` in de lijst. Een nieuwe klasse met `@Component` doet vanzelf mee.\n\nb) Met een **profiel**. `MailMelding` heeft `@Profile(\"productie\")` en een `ConsoleMelding` heeft `@Profile(\"demo\")`. In `application.properties` zet je `spring.profiles.active=demo`.\n\nc) **Inversion**: de service hangt af van de interfaces `KlaarMelding` en `HerstellingRepository`, niet van `MailMelding`. **Injection**: Spring geeft de objecten mee via de constructor.",
+  "points": [
+   "(0,5 p) Observer benoemd",
+   "(1 p) Interface, lijst in de constructor en lus in de service",
+   "(0,5 p) Correcte annotaties en melden na het bewaren",
+   "(0,5 p) Profiel met activering in application.properties",
+   "(0,5 p) Principe en techniek uit elkaar gehouden"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "**Vraag 6 (2 punten), casus HerstelPunt.** Beoordeel deze uitspraken en motiveer.\n\na) \"De totale kost (onderdelen plus uren aan 45 euro) berekenen we in de controller, want die moet ze tonen.\"\nb) \"We hebben 40 Cucumber-scenario's, dus unittests zijn overbodig.\"",
+  "model": "a) **Niet akkoord.** De regel is businesslogica en hoort bij de gegevens: `Herstelling.getTotaleKost()` (Information Expert). In de controller zou je ze moeten herhalen voor de factuur, de mail en het baliescherm, en kan je ze niet testen zonder de presentatielaag. De controller vraagt de waarde op en zet ze eventueel in een DTO. De 45 euro is best een constante of een instelling met `@Value`.\n\nb) **Niet akkoord.** Acceptatietests tonen dat de user stories voldaan zijn, maar ze zijn trager en wijzen niet aan welke klasse fout is. Grensgevallen (0 uren, geen onderdelen, elke verboden overgang) test je goedkoper met unittests. De testpiramide: veel unittests, enkele integratietests, een beperkt aantal acceptatietests. Omgekeerd bewijzen unittests niet dat alles samen werkt, dus je hebt beide nodig.",
+  "points": [
+   "(0,5 p) Kost hoort in het domein, met reden",
+   "(0,5 p) Gevolg genoemd: herhaling of moeilijk te testen",
+   "(0,5 p) Verschil in doel tussen unit en acceptatie",
+   "(0,5 p) Testpiramide of concreet grensgeval als argument"
+  ]
+ }
+]

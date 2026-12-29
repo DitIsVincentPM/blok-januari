@@ -1,0 +1,124 @@
+[
+ {
+  "type": "mc",
+  "q": "`RapportMaker` heeft een methode `maak(v: Verkoop): Rapport` en geen attributen. Hoe teken je het verband met `Verkoop`?",
+  "options": [
+   "Een volle lijn met een ruit bij RapportMaker",
+   "Een volle lijn met een driehoek naar Verkoop",
+   "Een volle lijn met een open pijl naar Verkoop",
+   "Een stippellijn met een open pijl naar Verkoop"
+  ],
+  "answer": [
+   3
+  ],
+  "why": "Verkoop is alleen een parameter, dus een tijdelijke afhankelijkheid. Een volle pijl betekent een attribuut. Een ruit betekent bevatten, een driehoek overerving."
+ },
+ {
+  "type": "mc",
+  "q": "Welke Java-code past bij `Team \"1\" --> \"*\" Speler : spelers`?",
+  "options": [
+   "`Speler` heeft een attribuut `Team team`",
+   "`Team` heeft een attribuut `List<Speler> spelers`",
+   "`Team` heeft een attribuut `Speler spelers`",
+   "Beide klassen hebben een attribuut naar elkaar"
+  ],
+  "answer": [
+   1
+  ],
+  "why": "De pijl loopt van Team naar Speler, dus alleen Team kent de andere kant. Het sterretje bij Speler maakt er een verzameling van, en de rolnaam is de naam van het attribuut."
+ },
+ {
+  "type": "mc",
+  "q": "In de volledig bidirectionele oplossing laat iemand de eerste `if` met `return` weg uit `setPet` én `setBoss`. Wat gebeurt er bij `an.setPet(rex)`?",
+  "options": [
+   "Niets bijzonders, de controle is alleen een optimalisatie",
+   "De hond krijgt geen baas, want de tweede setter doet niets",
+   "De setters blijven elkaar oproepen tot een StackOverflowError",
+   "De compiler weigert de code wegens wederzijdse aanroepen"
+  ],
+  "answer": [
+   2
+  ],
+  "why": "setPet roept setBoss op, die roept setPet weer op, enzovoort. De controle \"is dit al zo?\" stopt die lus. De compiler ziet dit niet."
+ },
+ {
+  "type": "open",
+  "q": "**Oef M05.03, taak 2.** Implementeer `setBoss` in `Dog` voor een volledig bidirectionele relatie `Person 0..1 -- 0..1 Dog`. Volg daarna stap voor stap `dog1.setBoss(person2)`, als person1 dog1 heeft en person2 dog2.",
+  "model": "```java\npublic void setBoss(Person boss) {\n    if (this.boss == boss || (this.boss != null && this.boss.equals(boss))) {\n        return;\n    }\n    Person oldOwner = this.boss;\n    this.boss = boss;\n    if (oldOwner != null) {\n        oldOwner.setPet(null);\n    }\n    if (boss != null) {\n        boss.setPet(this);\n    }\n}\n```\n**Verloop**\n1. `dog1.setBoss(person2)`: de oude baas is person1. `dog1.boss` wordt person2.\n2. `person1.setPet(null)`: `person1.pet` wordt null, dan `dog1.setBoss(null)`.\n3. In die aanroep is `dog1.boss` person2. De oude baas is nu person2 en `dog1.boss` wordt null. Dan volgt `person2.setPet(null)`: `person2.pet` wordt null en dog2 verliest zijn baas.\n4. Terug in stap 1: `person2.setPet(dog1)`: `person2.pet` wordt dog1 en `dog1.setBoss(person2)` zet de baas opnieuw. Die roept `person2.setPet(dog1)` op en stopt meteen, want dat klopt al.\n\n**Eindresultaat**: person2 en dog1 kennen elkaar. person1 en dog2 staan alleen. Dat is ook de uitvoer van het programma van de docent. Stap 3 toont hoe ingewikkeld volledig bidirectioneel is: de nieuwe baas wordt even losgemaakt en daarna weer gezet.\n\n`toString` drukt alleen de **naam** van de andere kant af, anders krijg je ook daar een eindeloze lus.",
+  "points": [
+   "Eerst controle, dan oude onthouden, dan nieuwe zetten",
+   "Oude baas en nieuwe baas worden allebei verwittigd",
+   "`null` afgehandeld",
+   "Eindtoestand juist voor alle vier de objecten"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "**Oef M05.03, taak 3 en 4.** a. `Dog.setBoss` wordt alleen nog opgeroepen vanuit `Person.setPet`. Hoe verandert de code? b. Hoe ziet een bidirectionele één-op-veel eruit (een persoon heeft meerdere honden)? En veel-op-veel?",
+  "model": "**a. Master-slave.** `Person` bevat alle logica. `Dog.setBoss` is een gewone setter en niet meer `public`.\n```java\n// Dog\nvoid setBoss(Person boss) { this.boss = boss; }\n\n// Person\npublic void setPet(Dog pet) {\n    if (this.pet != null) {\n        this.pet.setBoss(null);              // vorige hond loslaten\n    }\n    if (pet != null) {\n        if (pet.getBoss() != null) {\n            pet.getBoss().setPet(null);      // vorige baas verliest de hond\n        }\n        pet.setBoss(this);\n    }\n    this.pet = pet;\n}\n```\nGeen lus meer mogelijk, dus geen stopvoorwaarde nodig.\n\n**b. Eén-op-veel**\n```java\nimport java.util.ArrayList;\nimport java.util.List;\n\npublic class Person {\n    private final String name;\n    private final List<Dog> pets = new ArrayList<>();\n\n    public Person(String name) { this.name = name; }\n\n    public void addPet(Dog dog) {\n        if (dog.getBoss() == this) return;          // niets te doen\n        if (dog.getBoss() != null) {\n            dog.getBoss().removePet(dog);           // weg bij de oude baas\n        }\n        pets.add(dog);\n        dog.setBoss(this);\n    }\n\n    public void removePet(Dog dog) {\n        if (pets.remove(dog)) {\n            dog.setBoss(null);\n        }\n    }\n\n    public List<Dog> getPets() { return List.copyOf(pets); }\n}\n```\nJe voegt toe en verwijdert in plaats van te vervangen. Een persoon hoeft zijn oude honden niet los te laten, dus aan die kant is het **eenvoudiger**. De hond heeft nog altijd maar één baas, dus de oude baas moet hem wel kwijtraken. Geef een kopie van de lijst terug, anders kan iemand honden toevoegen zonder dat hun baas verandert.\n\n**Veel-op-veel**: niemand raakt iemand kwijt. Toevoegen is aan beide kanten toevoegen, verwijderen is aan beide kanten verwijderen. Wel controleren of het verband al bestaat (een `Set` helpt). Heeft het verband eigen gegevens, zoals een periode, dan maak je er een klasse van en heb je twee gewone één-op-veel-relaties.",
+  "points": [
+   "Dog.setBoss bevat geen logica en is niet public",
+   "Vorige hond én vorige baas behandeld",
+   "Bij één-op-veel een lijst met add en remove",
+   "Kopie of onwijzigbare lijst teruggeven"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "**Oef M05.04.** `Student` (nr, name) hoort bij een `Institute`. `BachelorStudent` en `MasterStudent` erven van `Student`, elk met een `startdate`. `MasterStudent` heeft `0..1` `Thesis`. Probleem: wordt een student masterstudent, dan moet je het object weggooien. Pas het ontwerp aan. Heb je extra bedrijfslogica nodig om dezelfde betekenis te houden?",
+  "model": "```mermaid\nclassDiagram\nclass Student {\n  -nr: int\n  -name: String\n  +startMaster(startdate: LocalDate) void\n}\nclass Institute {\n  -location: String\n}\nclass StudentRole {\n  <<abstract>>\n  -startdate: LocalDate\n}\nclass BachelorRole\nclass MasterRole {\n  +assignThesis(thesis: Thesis) void\n}\nclass Thesis {\n  -title: String\n}\nStudent \"*\" --> \"1\" Institute : institute\nStudent \"1\" *--> \"1\" StudentRole : role\nStudentRole <|-- BachelorRole\nStudentRole <|-- MasterRole\nMasterRole \"1\" --> \"0..1\" Thesis : thesis\n```\n`startMaster` vervangt de rol. Het `Student`-object, zijn nummer en alle verwijzingen ernaar blijven. Een `startdate` staat bij beide rollen, dus zet je ze in `StudentRole`. `Thesis` hangt aan `MasterRole`, want een bachelor heeft er geen. (De klasoplossing schrijft `0..1` bij de rol; dan kan een student even zonder rol bestaan.)\n\n**Extra bedrijfslogica: ja.** De oude structuur dwong af wat je nu zelf moet bewaken:\n- een student heeft **precies één** huidige rol, ook meteen na het aanmaken;\n- een thesis kan alleen bij een masterstudent;\n- een masterstudent wordt geen bachelor meer en start niet opnieuw een master;\n- alleen `Student` wisselt de rol, dus geen publieke `setRole`.\n\nJe verliest wel iets: na de wissel zijn de gegevens van de bachelorrol weg. De volgende vraag lost dat op.",
+  "points": [
+   "Rol via compositie, Student zelf heeft geen subklassen",
+   "Thesis bij MasterRole, startdate in de abstracte rol",
+   "Overgang via een methode van Student",
+   "Minstens twee regels die je nu zelf moet bewaken"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "**Oef M05.04, uitbreiding.** Pas het ontwerp aan zodat je ook weet welke rol een student op een bepaalde datum had. Geef klassediagram en de code van `Student`.",
+  "model": "```mermaid\nclassDiagram\nclass Student {\n  -nr: int\n  -name: String\n  +startMaster(date: LocalDate) void\n  +roleOn(date: LocalDate) StudentRole\n  +getHistory() List~StudentRole~\n}\nclass StudentRole {\n  <<abstract>>\n  -startDate: LocalDate\n  -endDate: LocalDate\n  +isActiveOn(date: LocalDate) boolean\n  ~closeAt(date: LocalDate) void\n}\nclass BachelorRole\nclass MasterRole {\n  +assignThesis(thesis: Thesis) void\n}\nclass Thesis {\n  -title: String\n}\nStudent \"1\" *--> \"1..*\" StudentRole : roles, geordend\nStudentRole <|-- BachelorRole\nStudentRole <|-- MasterRole\nMasterRole \"1\" --> \"0..1\" Thesis : thesis\n```\n```java\nimport java.time.LocalDate;\nimport java.util.ArrayList;\nimport java.util.List;\nimport java.util.Optional;\n\npublic class Student {\n    private final int nr;\n    private final String name;\n    private final List<StudentRole> roles = new ArrayList<>();\n\n    public Student(int nr, String name, LocalDate start) {\n        this.nr = nr;\n        this.name = name;\n        roles.add(new BachelorRole(start));\n    }\n\n    public void startMaster(LocalDate date) {\n        StudentRole huidige = roles.getLast();\n        if (huidige instanceof MasterRole) {\n            throw new IllegalStateException(\"Deze student is al masterstudent\");\n        }\n        huidige.closeAt(date);\n        roles.add(new MasterRole(date));\n    }\n\n    public Optional<StudentRole> roleOn(LocalDate date) {\n        return roles.stream().filter(r -> r.isActiveOn(date)).findFirst();\n    }\n\n    public List<StudentRole> getHistory() { return List.copyOf(roles); }\n}\n```\n```java\nimport java.time.LocalDate;\n\npublic abstract class StudentRole {\n    private final LocalDate startDate;\n    private LocalDate endDate;              // null = nog lopend\n\n    protected StudentRole(LocalDate startDate) { this.startDate = startDate; }\n\n    public boolean isActiveOn(LocalDate date) {\n        return !date.isBefore(startDate) && (endDate == null || date.isBefore(endDate));\n    }\n\n    void closeAt(LocalDate date) { endDate = date; }\n}\n```\nDe overgang sluit de oude periode af en voegt een nieuwe toe. Niets gaat verloren: de thesis blijft bij haar masterperiode. `roleOn` geeft een `Optional`, want vóór de inschrijving is er geen rol. `closeAt` is niet public: alleen `Student` mag een periode sluiten. Dit volgt de klasoplossing \"met historiek\".",
+  "points": [
+   "`1..*` rollen in plaats van één",
+   "Begin- en einddatum in de rol",
+   "Oude rol afsluiten én nieuwe toevoegen",
+   "Opvragen op datum"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "**Oef M05.05, taak 1 en 2.** Jos is planner voor *The Lion King* (16 uur) en *Star Wars CXVI* (20 uur), en contentmanager voor *TikTak 2*. Vergelijk twee modellen met code en beoordeel ze.\n\n**Model 1, concepten**\n```mermaid\nclassDiagram\nUser <|-- Planner\nUser <|-- ContentManager\nPlanner --> \"*\" Show : manages\nContentManager --> \"*\" Movie : manages\nShow \"*\" --> \"1\" Movie\n```\n**Model 2, associaties**\n```mermaid\nclassDiagram\nUser --> \"*\" Show : shows_scheduled\nUser --> \"*\" Movie : movies_planned\nShow \"*\" --> \"1\" Movie\n```",
+  "model": "**Model 1**\n```java\nimport java.util.ArrayList;\nimport java.util.List;\n\npublic class Planner extends User {\n    private final List<Vertoning> vertoningen = new ArrayList<>();\n    public Planner(String naam) { super(naam); }\n    public void plan(Vertoning v) { vertoningen.add(v); }\n}\n```\n```java\nimport java.time.LocalDate;\n\npublic class Init {\n    public static void main(String[] args) {\n        Film lionKing = new Film(\"The Lion King\");\n        Film starWars = new Film(\"Star Wars CXVI: Chewbacca the Wookiee Emperor\");\n        Film tikTak2 = new Film(\"TikTak 2\");\n        LocalDate vandaag = LocalDate.now();\n\n        Planner josPlanner = new Planner(\"Jos\");\n        josPlanner.plan(new Vertoning(lionKing, vandaag.atTime(16, 0)));\n        josPlanner.plan(new Vertoning(starWars, vandaag.atTime(20, 0)));\n\n        ContentManager josManager = new ContentManager(\"Jos\");  // Jos bestaat nu twee keer!\n        josManager.beheer(tikTak2);\n    }\n}\n```\n**Beoordeling**: slecht voor deze casus. Jos is planner **en** contentmanager. Een object heeft maar één klasse, dus bestaat Jos twee keer. Zijn gegevens staan dubbel en kunnen uit elkaar lopen. Van rol wisselen kan ook niet. Een klasse `PlannerContentManager` lost het niet op: bij meer rollen krijg je een explosie van combinaties, en Java kent geen meervoudige overerving.\n\n**Model 2**\n```java\nimport java.util.ArrayList;\nimport java.util.List;\n\npublic class User {\n    private final String naam;\n    private final List<Vertoning> showsScheduled = new ArrayList<>();\n    private final List<Film> moviesPlanned = new ArrayList<>();\n\n    public User(String naam) { this.naam = naam; }\n    public void plan(Vertoning v) { showsScheduled.add(v); }\n    public void beheer(Film f)    { moviesPlanned.add(f); }\n}\n```\n```java\nimport java.time.LocalDate;\n\npublic class Init {\n    public static void main(String[] args) {\n        LocalDate vandaag = LocalDate.now();\n        User jos = new User(\"Jos\");           // één object voor één persoon\n        jos.plan(new Vertoning(new Film(\"The Lion King\"), vandaag.atTime(16, 0)));\n        jos.plan(new Vertoning(\n            new Film(\"Star Wars CXVI: Chewbacca the Wookiee Emperor\"), vandaag.atTime(20, 0)));\n        jos.beheer(new Film(\"TikTak 2\"));\n    }\n}\n```\n**Beoordeling**: goed. Er is één Jos en hij kan beide rollen tegelijk hebben. Een rol krijg je door een associatie te leggen. Nadelen: elke `User` heeft beide lijsten, ook wie nooit plant; elke nieuwe rol wijzigt `User`; en er is geen plaats voor gegevens over de rol zelf, zoals \"planner sinds\".",
+  "points": [
+   "In model 1 bestaat Jos twee keer",
+   "In model 2 is er één Jos met twee verzamelingen",
+   "Twee vertoningen verwijzen elk naar één film, TikTak 2 heeft er geen nodig",
+   "Voor elk model een oordeel met argument"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "**Oef M05.05, taak 3 en 4.** Pas het rolpatroon toe op de cinema. Teken het klassediagram, toon de code en zeg welk van de drie modellen het beste is.",
+  "model": "```mermaid\nclassDiagram\nclass User {\n  -naam: String\n  +addRol(rol: UserRole) void\n  +getRol(type: Class) Optional\n}\nclass UserRole {\n  <<abstract>>\n}\nclass Planner {\n  +plan(show: Show) void\n}\nclass ContentManager {\n  +beheer(movie: Movie) void\n}\nclass Show {\n  -tijdstip: LocalDateTime\n}\nclass Movie {\n  -naam: String\n}\nUser \"1\" *--> \"*\" UserRole : rollen\nUserRole <|-- Planner\nUserRole <|-- ContentManager\nPlanner --> \"*\" Show : vertoningen\nContentManager --> \"*\" Movie : films\nShow \"*\" --> \"1\" Movie\n```\nIn code heten Show en Movie `Vertoning` en `Film`, zoals in het startproject.\n```java\nimport java.util.ArrayList;\nimport java.util.List;\nimport java.util.Optional;\n\npublic class User {\n    private final String naam;\n    private final List<UserRole> rollen = new ArrayList<>();\n\n    public User(String naam) { this.naam = naam; }\n\n    public void addRol(UserRole rol) { rollen.add(rol); }\n\n    public <R extends UserRole> Optional<R> getRol(Class<R> type) {\n        return rollen.stream().filter(type::isInstance).map(type::cast).findFirst();\n    }\n}\n```\n```java\nimport java.time.LocalDate;\n\npublic class Init {\n    public static void main(String[] args) {\n        LocalDate vandaag = LocalDate.now();\n        Planner planner = new Planner();\n        planner.plan(new Vertoning(new Film(\"The Lion King\"), vandaag.atTime(16, 0)));\n        planner.plan(new Vertoning(\n            new Film(\"Star Wars CXVI: Chewbacca the Wookiee Emperor\"), vandaag.atTime(20, 0)));\n        ContentManager manager = new ContentManager();\n        manager.beheer(new Film(\"TikTak 2\"));\n\n        User jos = new User(\"Jos\");           // één persoon, twee rolobjecten\n        jos.addRol(planner);\n        jos.addRol(manager);\n    }\n}\n```\n\n**Evaluatie**\n\n| | Concepten | Associaties | Rollen |\n|---|---|---|---|\n| Jos één keer | nee | ja | ja |\n| Meerdere rollen tegelijk | nee | ja | ja |\n| Eigen gegevens per rol | ja | nee | ja |\n| Nieuwe rol zonder User te wijzigen | ja | nee | ja |\n| Eenvoud | gemiddeld | **hoog** | laag |\n\n**Besluit**: voor deze casus kies ik **associaties**. De rollen hebben geen eigen gegevens of gedrag; ze zeggen alleen wie wat beheert. Komen er veel rollen bij, of eigen gegevens zoals een startdatum of bevoegdheden, dan verdient het rolpatroon zijn extra klassen terug.",
+  "points": [
+   "User heeft een verzameling rollen (compositie)",
+   "Rollen erven van een abstracte rol, niet van User",
+   "Keuze steunt op de casus, niet op \"rollen is het geavanceerdst\"",
+   "Gezegd wanneer je van keuze zou veranderen"
+  ]
+ },
+ {
+  "type": "mc",
+  "q": "Een `Voertuig` is ofwel een `Fiets` ofwel een `Auto`. Een `Lid` van een sportclub is speler, trainer of beide, en dat wisselt per seizoen. Waar passen subklassen?",
+  "options": [
+   "Bij Voertuig wel, bij Lid niet",
+   "Bij Lid wel, bij Voertuig niet",
+   "Bij allebei, want beide hebben soorten",
+   "Bij geen van beide, want soorten zijn enumerations"
+  ],
+  "answer": [
+   0
+  ],
+  "why": "Een fiets wordt nooit een auto. Een lid kan van rol wisselen en twee rollen tegelijk hebben, wat een object met één vaste klasse niet kan. Een enumeration volstaat alleen als de soorten geen eigen gegevens of gedrag hebben."
+ }
+]

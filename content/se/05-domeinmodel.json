@@ -1,0 +1,109 @@
+[
+ {
+  "type": "mc",
+  "q": "Een auteur schrijft minstens één boek en een boek heeft één of meer auteurs. Hoe schrijf je de multipliciteiten?",
+  "options": [
+   "`1` bij Auteur en `1..*` bij Boek",
+   "`1..*` bij Auteur en `1..*` bij Boek",
+   "`*` bij Auteur en `1` bij Boek",
+   "`0..*` bij Auteur en `1..*` bij Boek"
+  ],
+  "answer": [
+   1
+  ],
+  "why": "Vanuit één boek zie je minstens één auteur, dus 1..* bij Auteur. Vanuit één auteur zie je minstens één boek, dus 1..* bij Boek. Met een 1 bij Auteur zou een boek maar één auteur kunnen hebben."
+ },
+ {
+  "type": "mc",
+  "q": "Wat is hier fout in dit domeinmodel?\n\n```mermaid\nclassDiagram\nclass Bestelling {\n  datum: Date\n  klantId: int\n}\nclass Klant {\n  naam: String\n}\n```",
+  "options": [
+   "`datum` moet een aparte klasse worden, want een datum heeft delen",
+   "`Klant` mag geen attribuut `naam` hebben zonder uniek nummer",
+   "`klantId` verbergt een associatie tussen Bestelling en Klant",
+   "Een domeinmodel mag niet meer dan één klasse per diagram tonen"
+  ],
+  "answer": [
+   2
+  ],
+  "why": "Een verwijzing teken je als associatie met multipliciteit. Sleutels horen bij de databank. Date is een datatype en blijft een attribuut."
+ },
+ {
+  "type": "mc",
+  "q": "Een werknemer kan bediende of manager zijn en kan in zijn loopbaan van functie veranderen. Je wil ook weten sinds wanneer. Wat past het best?",
+  "options": [
+   "Subklassen Bediende en Manager van Werknemer",
+   "Een attribuut `isManager: boolean` bij Werknemer",
+   "Een klasse Functie met een periode, `1..*` bij Werknemer",
+   "Twee losse klassen Bediende en Manager zonder verband"
+  ],
+  "answer": [
+   2
+  ],
+  "why": "De functie wisselt en je wil het verleden kennen, dus je maakt er een aparte klasse met een periode van. Een object kan niet van subklasse wisselen, en een boolean kent geen geschiedenis."
+ },
+ {
+  "type": "fill",
+  "q": "Een klasse `Bestuurder` uit package `persoon` wordt getoond in package `voertuig`. Welke naam schrijf je in het klassevak?",
+  "accept": [
+   "persoon::Bestuurder",
+   "persoon :: Bestuurder"
+  ],
+  "why": "De volledige naam is package, dubbele dubbelpunt, klasse. Zo blijft de associatie visueel binnen `voertuig`. Tussen de packages komt een stippelpijl naar `persoon`."
+ },
+ {
+  "type": "open",
+  "q": "**Oef M04.04.** *Een land bestaat uit provincies, een provincie uit gemeentes. Een gemeente grenst aan andere gemeentes, een provincie aan andere provincies en een land aan andere landen. Elk land, elke provincie en elke gemeente hebben een naam en een oppervlakte.*\n\nModelleer dit. In hoeverre kan je generalisatie toevoegen?",
+  "model": "```mermaid\nclassDiagram\nclass Gebied {\n  <<abstract>>\n  naam: String\n  oppervlakte: double\n}\nclass Land\nclass Provincie\nclass Gemeente\nGebied <|-- Land\nGebied <|-- Provincie\nGebied <|-- Gemeente\nLand \"1\" *-- \"1..*\" Provincie\nProvincie \"1\" *-- \"1..*\" Gemeente\nLand -- Land : grenst aan, * naar *\nProvincie -- Provincie : grenst aan, * naar *\nGemeente -- Gemeente : grenst aan, * naar *\n```\nBij elke \"grenst aan\" schrijf je op papier `*` aan beide uiteinden van de lus.\n\n**Wat kan naar boven?** `naam` en `oppervlakte`, want die gelden voor alle drie met dezelfde betekenis. `Gebied` is abstract: er bestaat geen gebied dat niets van de drie is.\n\n**Kan \"grenst aan\" ook naar boven?** Eén associatie van `Gebied` naar `Gebied` tekent korter, maar laat toe dat een land aan een gemeente grenst. Dat staat niet in de opgave. Je kan het doen als je een notitie toevoegt: \"een gebied grenst alleen aan gebieden van dezelfde soort\". Drie aparte associaties zeggen het zonder notitie.\n\n**Kan \"bestaat uit\" naar boven?** Met `Gebied` bestaat uit `Gebied` kan een gemeente uit landen bestaan. Dan verlies je de vaste niveaus. Dat is alleen nuttig als het aantal niveaus per land verschilt.\n\nHet minimum bij \"grenst aan\" is 0: IJsland grenst aan geen enkel land. De oppervlakte van een provincie zou je als afgeleid kunnen zien (som van de gemeentes).",
+  "points": [
+   "Twee geheel-deelverbanden met de ruit bij het grotere gebied",
+   "Drie associaties van een klasse naar zichzelf, `*` naar `*`",
+   "Abstracte superklasse met naam en oppervlakte",
+   "Uitleg waarom \"grenst aan\" en \"bestaat uit\" niet zomaar naar boven kunnen"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "**Oef M04.05.** a. Maak een domeinmodel voor studenten en hun klasgroep. b. Studenten wisselen soms. Breid uit zodat je weet tot welke klasgroep een student op elk moment behoorde. c. Schets de Java-code die de klasgroep op een datum geeft.",
+  "model": "**a.**\n```mermaid\nclassDiagram\ndirection LR\nclass Student {\n  naam: String\n}\nclass Klasgroep {\n  naam: String\n}\nStudent \"*\" -- \"1\" Klasgroep : zit in\n```\n**b.** Het verband krijgt een periode, dus het wordt een klasse.\n```mermaid\nclassDiagram\ndirection LR\nclass Student {\n  naam: String\n}\nclass Inschrijving {\n  periode: Periode\n}\nclass Klasgroep {\n  naam: String\n}\nStudent \"1\" -- \"1..*\" Inschrijving\nInschrijving \"*\" -- \"1\" Klasgroep\n```\nNotitie bij het model: de periodes van één student overlappen niet. De lopende inschrijving heeft geen einddatum. `Periode` is een value object, dus een attribuut.\n\n`Student * -- * Klasgroep` is **niet** genoeg: dan weet je in welke groepen een student ooit zat, maar niet wanneer.\n\n**c.**\n```java\nimport java.time.LocalDate;\nimport java.util.ArrayList;\nimport java.util.List;\nimport java.util.Optional;\n\npublic class Student {\n    private final String naam;\n    private final List<Inschrijving> inschrijvingen = new ArrayList<>();\n\n    public Student(String naam) { this.naam = naam; }\n\n    public void veranderKlasgroep(Klasgroep nieuwe, LocalDate vanaf) {\n        if (!inschrijvingen.isEmpty()) {\n            inschrijvingen.getLast().sluitAf(vanaf);   // oude periode stopt\n        }\n        inschrijvingen.add(new Inschrijving(nieuwe, vanaf));\n    }\n\n    public Optional<Klasgroep> getKlasgroepOp(LocalDate datum) {\n        return inschrijvingen.stream()\n            .filter(i -> i.isActiefOp(datum))\n            .map(Inschrijving::getKlasgroep)\n            .findFirst();\n    }\n}\n```\n```java\nimport java.time.LocalDate;\n\npublic record Periode(LocalDate van, LocalDate tot) {\n    public Periode {                       // compacte constructor: hier valideer je\n        if (tot != null && tot.isBefore(van)) {\n            throw new IllegalArgumentException(\"tot ligt voor van\");\n        }\n    }\n\n    public boolean bevat(LocalDate datum) {   // van inbegrepen, tot niet inbegrepen\n        return !datum.isBefore(van) && (tot == null || datum.isBefore(tot));\n    }\n\n    public Periode sluitAf(LocalDate einde) { // verandert niets, maakt een nieuwe\n        return new Periode(van, einde);\n    }\n}\n```\nDe nieuwe periode begint op de dag waarop de oude stopt. Omdat `tot` niet meetelt, valt elke dag in precies één periode. (`getLast()` bestaat sinds Java 21; vroeger schreef je `get(size() - 1)`.)",
+  "points": [
+   "Model a: `*` bij Student, `1` bij Klasgroep",
+   "Model b: tussenklasse met periode, `1..*` vanuit Student",
+   "Regel over niet-overlappende periodes vermeld",
+   "Bij een wissel sluit je de oude periode af en voeg je een nieuwe toe"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "**Oef M04.06.** Organiseer in packages: Auto, Cilinder, Bestuurder, Rijbewijs, Motor, Persoon, Wiel. Alle nodige associaties, geen associatie over een packagegrens, volledige namen alleen waar nodig, en correcte afhankelijkheden.",
+  "model": "![Oplossing in drie packages](img/se/m04-auto-packages.svg)\n\nDit volgt de klasoplossing.\n- **voertuig**: Auto met Wiel en Motor, Motor met Cilinder. Dat zijn composities: de onderdelen horen bij één auto.\n- **persoon**: Bestuurder is een soort Persoon.\n- **rijbewijs**: een bestuurder bezit rijbewijzen.\n- `persoon::Bestuurder` staat herhaald in voertuig en rijbewijs. Alleen daar is de volledige naam nodig. In `persoon` zelf schrijf je gewoon Bestuurder.\n- **Afhankelijkheden**: voertuig naar persoon en rijbewijs naar persoon. `persoon` hangt van niets af en er is geen cyclus.\n\nDe klasoplossing gebruikt 3..6 wielen en 0..12 cilinders (0 voor een elektrische motor). Andere getallen kunnen ook, als je ze uitlegt.\n\nRijbewijs in package persoon zetten is een geldig alternatief: dan verdwijnt één afhankelijkheid.",
+  "points": [
+   "Geen enkele associatie kruist een packagegrens",
+   "`persoon::Bestuurder` alleen buiten package persoon",
+   "Stippelpijlen wijzen naar de gebruikte package, zonder cyclus",
+   "Ruit bij Auto en bij Motor, driehoek bij Persoon"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "**Oef M04.07.** Maak een domeinmodel voor de Drill-minicase en verdeel het in packages. Vermeld je aannames.",
+  "model": "**Aannames**: meerkeuzevragen, een examen heeft een pool en een aantal te stellen vragen, een student mag een examen opnieuw doen.\n\n```mermaid\nclassDiagram\nclass Vak {\n  naam: String\n}\nclass Examen {\n  naam: String\n  aantalVragen: int\n}\nclass Vraag {\n  tekst: String\n}\nclass Antwoordoptie {\n  tekst: String\n  juist: boolean\n}\nclass Student {\n  nummer: String\n  naam: String\n}\nclass ExamenDeelname {\n  periode: Period\n  /score: int\n}\nclass Antwoord {\n  volgnummer: int\n}\nVak \"1\" -- \"*\" Examen\nExamen \"1\" *-- \"*\" Vraag : pool\nVraag \"1\" *-- \"2..*\" Antwoordoptie\nStudent \"1\" -- \"*\" ExamenDeelname\nExamenDeelname \"*\" -- \"1\" Examen\nExamenDeelname \"1\" *-- \"1..*\" Antwoord\nAntwoord \"*\" -- \"1\" Vraag\nAntwoord \"*\" -- \"0..1\" Antwoordoptie : gekozen\n```\n**Uitleg**\n- `ExamenDeelname` is één poging. Zonder die klasse kan een student een examen niet twee keer doen.\n- `Antwoord` hoort bij het verband tussen deelname en vraag. `0..1` gekozen optie: de vraag kan nog open staan.\n- `/score` is afgeleid: aantal antwoorden met een juiste optie.\n\n**Packages**\n\n![Drill in packages gebruiker, examen en deelname](img/se/m04-drill-packages.svg)\n\n`deelname` hangt af van `gebruiker` en `examen`, nooit omgekeerd. Een examen hoeft niet te weten wie het maakt. In het packagediagram staan ook Docent en Gebruiker; de keuze voor een antwoord (`Antwoord` naar `examen::Antwoordoptie`) is weggelaten om het leesbaar te houden.",
+  "points": [
+   "Poging (deelname) en examen zijn aparte klassen",
+   "Pool van vragen bij het examen, gekozen vragen via de deelname",
+   "Multipliciteiten in twee richtingen kloppen",
+   "Packages zonder lijnen over de grens en zonder cyclus",
+   "Aannames genoteerd"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "Teken een domeinmodel. *Een garage herstelt auto's. Een klant kan meerdere auto's hebben. Een auto kan verkocht worden aan een andere klant; de garage wil weten wie op elk moment eigenaar was. Bij een herstelling worden onderdelen gebruikt, telkens met een aantal. Een onderdeel heeft een code en een prijs. Een herstelling wordt uitgevoerd door één of meer mecaniciens.*",
+  "model": "```mermaid\nclassDiagram\nclass Klant {\n  naam: String\n}\nclass Eigendom {\n  periode: Periode\n}\nclass Auto {\n  nummerplaat: Nummerplaat\n}\nclass Herstelling {\n  datum: Date\n}\nclass OnderdeelLijn {\n  aantal: int\n  prijs: Geld\n}\nclass Onderdeel {\n  code: String\n  prijs: Geld\n}\nclass Mecanicien {\n  naam: String\n}\nKlant \"1\" -- \"*\" Eigendom\nEigendom \"1..*\" -- \"1\" Auto\nAuto \"1\" -- \"*\" Herstelling\nHerstelling \"1\" *-- \"*\" OnderdeelLijn\nOnderdeelLijn \"*\" -- \"1\" Onderdeel\nHerstelling \"*\" -- \"1..*\" Mecanicien\n```\n- \"Op elk moment eigenaar\" is historiek: `Eigendom` met een periode.\n- Het aantal hoort bij het verband tussen herstelling en onderdeel: `OnderdeelLijn`.\n- De prijs staat ook in de lijn, zodat een oude factuur niet verandert als de prijs van het onderdeel stijgt.\n- De garage zelf is geen klasse: er is er maar één en we onthouden er niets over.",
+  "points": [
+   "Historiek van eigenaars via een klasse met periode",
+   "Aantal in een tussenklasse",
+   "`1..*` mecaniciens",
+   "Garage niet als klasse, of met goede reden wel"
+  ]
+ }
+]

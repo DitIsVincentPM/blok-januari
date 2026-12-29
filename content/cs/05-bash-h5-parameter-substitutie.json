@@ -1,0 +1,129 @@
+[
+ {
+  "type": "open",
+  "q": "**Oefening H5.1 Spaties_weg.** a) Schrijf `cutspace.sh`, dat met parameter substitution alle bestandsnamen in een directory leest en alle spaties vervangt door een underscore. b) Schrijf een `for`-lus die 10 random testbestanden aanmaakt (gebruik `$RANDOM`).",
+  "model": "```bash\n#!/bin/bash\n# Functie:    Vervangt spaties in bestandsnamen door underscores\n# Naam:       cutspace.sh\n# Argumenten: $1 directory (optioneel, default de huidige)\n# Exit:       1 = geen directory\n\ndirectory=\"${1:-.}\"\nif ! [ -d \"$directory\" ]; then\n  echo \"Usage: ./$(basename \"$0\") [directory]\" >&2\n  exit 1\nfi\n\nfor pad in \"$directory\"/*\" \"*      # enkel namen met een spatie\ndo\n  [ -f \"$pad\" ] || continue        # geen match of geen gewoon bestand\n  naam=\"${pad##*/}\"                # enkel de bestandsnaam\n  nieuw=\"${naam// /_}\"             # // vervangt ALLE spaties\n  if [ -e \"$directory/$nieuw\" ]; then\n    echo \"$nieuw bestaat al, $naam overgeslagen\" >&2\n  else\n    mv \"$pad\" \"$directory/$nieuw\"\n  fi\ndone\n```\nTestbestanden maken:\n```bash\n#!/bin/bash\n# Functie: Maakt 10 testbestanden met spaties en een random nummer\n# Naam:    maaktestbestanden.sh\n\nfor nr in {1..10}\ndo\n  touch \"test bestand $nr $RANDOM.txt\"\ndone\n```\n- `*\" \"*` vindt enkel namen met een spatie.\n- `//` vervangt alle spaties, `/` enkel de eerste.\n- De naam wordt eerst van het pad geknipt. Anders pas je ook spaties in de directorynaam aan en mislukt `mv`.\n- De test met `-e` voorkomt dat een bestaand bestand overschreven wordt.",
+  "points": [
+   "`${naam// /_}` met dubbele schuine streep",
+   "Quotes rond beide argumenten van `mv`",
+   "Werkt zonder fout als er niets te hernoemen is",
+   "Tweede lus met `{1..10}` en `$RANDOM`, naam met spaties tussen quotes"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "**Oefening H5.2 thumbnails maken.** Schrijf `maakthumbnail.sh`:\na) Zoek in de huidige directory (niet in subdirectories) alle jpg-bestanden (case insensitive) en maak van elk een thumbnail van 50x50 met naam `thumbnail_naam_zonder_extensie.png`.\nb) Doe het converteren in een functie `maak_thumbnail()` met `convert` en de opties `-thumbnail 50x50 -extent 50x50 -gravity center`.\nc) Namen met spaties moeten werken.\nd) Bij exit code 0 toon je \"Bestand naam.jpg omgezet naar thumbnail_naam.png\".",
+  "model": "```bash\n#!/bin/bash\n# Functie:  Maakt van elke jpg in de huidige directory een png thumbnail\n# Naam:     maakthumbnail.sh\n# Requires: convert (pakket ImageMagick)\n\ncommand -v convert >/dev/null 2>&1 || { echo \"convert ontbreekt. Installeer: sudo dnf install ImageMagick\" >&2; exit 1; }\n\nfunction maak_thumbnail() {\n  # $1 = jpg bestand\n  local thumbnail=\"thumbnail_${1%.*}.png\"\n  if convert \"$1\" -thumbnail 50x50 -gravity center -extent 50x50 \"$thumbnail\"; then\n    echo \"Bestand $1 omgezet naar $thumbnail\"\n  else\n    echo \"Omzetten van $1 mislukt\" >&2\n  fi\n}\n\nIFS=$'\\n'                          # bestandsnamen met spaties heel houden\nfor bestand in $(find . -maxdepth 1 -type f -iname \"*.jpg\")\ndo\n  maak_thumbnail \"${bestand#./}\"   # find zet ./ voor de naam\ndone\nunset IFS\n```\n- `-maxdepth 1` blijft in deze directory, `-iname` negeert hoofdletters.\n- `${1%.*}` knipt de extensie weg, wat die ook is (`.jpg` of `.JPG`).\n- `find` geeft `./foto.jpg`. `${bestand#./}` haalt `./` weg, anders krijg je `thumbnail_./foto.png`.\n- `if convert ...` test meteen de exit code.",
+  "points": [
+   "`find` met `-maxdepth 1` en `-iname \"*.jpg\"`",
+   "`IFS=$'\\n'` en quotes voor spaties",
+   "Functie krijgt het bestand als `$1`",
+   "Melding enkel bij succes"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "**Oefening H5.3 watermerk maken.** Schrijf `maakwatermerk.sh`:\na) Een functie downloadt met `wget` het logo (maximum 1 keer): `https://www.kdg.be/sites/kdg/files/2025-09/KdG-logo-V-zwart-rgb.png`\nb) Combineer het logo met elk jpg-bestand in de huidige directory (case insensitive).\nc) Doe dat in een functie `maak_watermerk()` met `composite -compose bumpmap -tile ${watermerk} ${1} ${1}`; het resultaat krijgt extensie png.\nd) Namen met spaties moeten werken.\ne) Maak het logo lichter met `convert`, bv. brightness en contrast 92x20.",
+  "model": "```bash\n#!/bin/bash\n# Functie:  Geeft alle jpg bestanden in de huidige directory een watermerk\n# Naam:     maakwatermerk.sh\n# Requires: convert en composite (pakket ImageMagick), wget\n# Exit:     1 = programma ontbreekt, 2 = logo niet beschikbaar\n\nlogo_url=\"https://www.kdg.be/sites/kdg/files/2025-09/KdG-logo-V-zwart-rgb.png\"\nlogo=\"kdg-logo.png\"\nwatermerk=\"kdg-watermerk.png\"\n\nfor programma in convert composite wget\ndo\n  command -v \"$programma\" >/dev/null 2>&1 || { echo \"$programma ontbreekt. Installeer: sudo dnf install ImageMagick wget\" >&2; exit 1; }\ndone\n\nfunction haal_logo() {\n  # -s: bestaat en is niet leeg, dan niet opnieuw downloaden\n  if ! [ -s \"$logo\" ]; then\n    wget -q -O \"$logo\" \"$logo_url\" || return 1\n  fi\n}\n\nfunction maak_licht() {\n  # brightness 92, contrast 20: het logo wordt minder dominant\n  convert \"$logo\" -brightness-contrast 92x20 \"$watermerk\"\n}\n\nfunction maak_watermerk() {\n  # $1 = jpg bestand, het resultaat krijgt de extensie png\n  composite -compose bumpmap -tile \"$watermerk\" \"$1\" \"${1%.*}.png\"\n}\n\nif ! haal_logo || ! maak_licht; then\n  echo \"Het logo kon niet gedownload of aangepast worden\" >&2\n  exit 2\nfi\n\nIFS=$'\\n'\nfor bestand in $(find . -maxdepth 1 -type f -iname \"*.jpg\")\ndo\n  maak_watermerk \"$bestand\" || echo \"Watermerk op $bestand mislukt\" >&2\ndone\nunset IFS\n```\n\"Maximum 1 keer\" los je op met `[ -s \"$logo\" ]`: bestaat het logo al en is het niet leeg, dan sla je de download over. Met `-f` zou een mislukte, lege download als geslaagd tellen. De optie voor helderheid en contrast is `-brightness-contrast 92x20`. Het logo zelf is een png, dus de zoekopdracht naar jpg vindt het niet.",
+  "points": [
+   "Download enkel als het bestand nog niet bestaat",
+   "`-brightness-contrast 92x20`",
+   "Uitvoernaam met `${1%.*}.png`",
+   "Quotes en `IFS=$'\\n'` voor spaties",
+   "Exit codes gecontroleerd"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "**Oefening H5.4 cut.** Schrijf `cut.sh`, dat `cut -c` nabootst met enkel parameter substitutie. `./cut.sh -c5-7 /etc/passwd` geeft hetzelfde als `cut -c5-7 /etc/passwd`. Ook `cat /etc/passwd | ./cut.sh -c5-7` werkt. Hints: `cat \"$@\"` vangt alle input op; na `shift` bevat `$@` de argumenten vanaf `$2`.",
+  "model": "```bash\n#!/bin/bash\n# Functie:    Emuleert cut -c met parameter substitutie\n# Naam:       cut.sh\n# Argumenten: $1 -cVAN-TOT, daarna een bestand OF input via stdin\n# Exit:       1 = foute optie\n\nbereik=\"${1#-c}\"                   # -c5-7 wordt 5-7\nvan=\"${bereik%-*}\"                 # 5\ntot=\"${bereik#*-}\"                 # 7\n\nif [ \"$bereik\" = \"$1\" ] || ! [ \"$van\" -ge 1 -a \"$tot\" -ge \"$van\" ] 2>/dev/null; then\n  echo \"Usage: ./$(basename \"$0\") -cVAN-TOT [bestand]\" >&2\n  exit 1\nfi\nshift                              # $@ bevat nu enkel nog de bestanden\n\nlengte=$((tot-van+1))\ncat \"$@\" | while IFS= read -r lijn\ndo\n  # posities beginnen bij 0, cut telt vanaf 1\n  echo \"${lijn:$((van-1)):$lengte}\"\ndone\n```\n- `cut` werkt met van-tot en telt vanaf 1. Bash werkt met positie en lengte en telt vanaf 0. Dus positie = van-1 en lengte = tot-van+1. Voor 5-7 is dat positie 4, lengte 3.\n- Na `shift` is `$@` leeg als er geen bestand is. `cat` zonder argument leest dan STDIN. Zo werken beide vormen met 1 lijn.\n- `while IFS= read -r` behoudt lege lijnen en spaties vooraan. Een `for` met `IFS=$'\\n'` laat lege lijnen weg en wijkt dan af van de echte `cut`.",
+  "points": [
+   "`-c` weggeknipt, daarna `%-*` en `#*-`",
+   "Omzetting naar positie en lengte klopt",
+   "`shift` en `cat \"$@\"`",
+   "Werkt met bestand en met STDIN"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "**Oefening H5.5 poorten.** Schrijf `poorten.sh`, dat uit `netstat -tulpn` enkel de tcp-poorten in toestand LISTEN haalt. Gebruik verder enkel bash, geen andere commando's.\n```\ntcp         0   0 0.0.0.0:111     0.0.0.0:*  LISTEN\ntcp         0   0 0.0.0.0:21      0.0.0.0:*  LISTEN\n```\nUitvoer: `TCP poorten:` gevolgd door `111` en `21`, elk op een lijn.",
+  "model": "```bash\n#!/bin/bash\n# Functie:  Toont de luisterende tcp poorten\n# Naam:     poorten.sh\n# Requires: netstat (pakket net-tools)\n\ncommand -v netstat >/dev/null 2>&1 || { echo \"netstat ontbreekt. Installeer: sudo dnf install net-tools\" >&2; exit 1; }\n\necho \"TCP poorten:\"\nIFS=$'\\n'\nfor lijn in $(netstat -tulpn 2>/dev/null)\ndo\n  if [ \"${lijn:0:4}\" = \"tcp \" -a \"$lijn\" != \"${lijn/LISTEN}\" ]; then\n    # tcp   0   0 0.0.0.0:111   0.0.0.0:*   LISTEN\n    poort=\"${lijn%:*}\"             # knip vanaf de laatste : -> ...0.0.0.0:111   0.0.0.0\n    poort=\"${poort#*:}\"            # knip tot en met de eerste : -> 111   0.0.0.0\n    echo \"${poort%% *}\"            # knip vanaf de eerste spatie -> 111\n  fi\ndone\nunset IFS\n```\n`${lijn/LISTEN}` verwijdert het woord LISTEN. Is het resultaat anders dan de lijn zelf, dan stond het erin. Zo test je \"bevat\" met enkel parameter substitutie. Met `[[ $lijn == *LISTEN* ]]` kan het ook.\n\nHeeft de lijn achteraan een programmanaam met een `:` erin (bv. `12/sshd: x`), dan knipt `%:*` te weinig weg. Toch klopt de uitkomst: `#*:` en `%% *` nemen daarna altijd het stuk tussen de eerste `:` en de volgende spatie.\n\nDe spatie in `\"tcp \"` sluit `tcp6` uit. Wil je die ook, test dan op `\"tcp\"` met `${lijn:0:3}` en knip langer, want een IPv6-adres bevat zelf dubbelpunten.",
+  "points": [
+   "Enkel tcp en enkel LISTEN",
+   "Geen `grep`, `cut` of `awk`",
+   "Knippen in stappen met `%`, `#` en `%%`",
+   "Titel boven de lijst"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "**Oefening H5.6 nslookup.** Schrijf `nslookup.sh`, dat begint met:\n```bash\ninputfile=\"ips.txt\"\necho \"109.74.196.225\" > ips.txt\necho \"91.189.90.40\" >> ips.txt\necho \"185.2.52.44\" >> ips.txt\n```\na) Lees elke lijn één voor één. b) Een functie `fun_nslookup()` krijgt een ip-adres, voert `nslookup $ip` uit en geeft met parameter substitutie ENKEL de naam terug. c) Toon de namen.\n\nDe uitvoer van `nslookup` bevat een lijn zoals `225.196.74.109.in-addr.arpa   name = host.voorbeeld.be.`",
+  "model": "```bash\n#!/bin/bash\n# Functie:  Zet ip adressen uit ips.txt om naar namen\n# Naam:     nslookup.sh\n# Requires: nslookup (pakket bind-utils)\n\ninputfile=\"ips.txt\"\necho \"109.74.196.225\" > ips.txt\necho \"91.189.90.40\" >> ips.txt\necho \"185.2.52.44\" >> ips.txt\n\ncommand -v nslookup >/dev/null 2>&1 || { echo \"nslookup ontbreekt. Installeer: sudo dnf install bind-utils\" >&2; exit 1; }\n\nfunction fun_nslookup() {\n  # $1 = ip adres\n  local uitvoer=$(nslookup \"$1\")\n  local naam=\"${uitvoer#*name = }\"     # alles tot en met \"name = \" weg\n  if [ \"$naam\" = \"$uitvoer\" ]; then    # niets geknipt: geen naam gevonden\n    return 1\n  fi\n  naam=\"${naam%%$'\\n'*}\"               # enkel de eerste lijn\n  echo \"${naam%.}\"                     # punt op het einde weg\n}\n\nwhile read ip\ndo\n  if naam=$(fun_nslookup \"$ip\"); then\n    echo \"$naam\"\n  else\n    echo \"Geen naam gevonden voor $ip\" >&2\n  fi\ndone < \"$inputfile\"\n```\n- Een functie geeft tekst terug met `echo`, en je vangt ze op met `$( )`.\n- `#*name = ` knipt alles tot en met `name = ` weg. Vindt bash dat patroon niet, dan blijft de string gelijk: zo weet je dat er geen naam is.\n- `%%$'\\n'*` houdt enkel de eerste lijn over. `%.` knipt de punt op het einde weg.",
+  "points": [
+   "`while read` met `< \"$inputfile\"`",
+   "Functie gebruikt `$1` en `echo`",
+   "Enkel de naam, zonder punt of extra lijnen",
+   "Geval zonder naam opgevangen"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "**Oefening H5.7 TextBeamer.** a) Toon een string en zet elke letter 1 voor 1, van links naar rechts, in uppercase en dan terug in lowercase, telkens op dezelfde plaats op het scherm. b) Laat het ook van rechts naar links lopen, een aantal keer. c) Tekst en aantal zijn parameters.",
+  "model": "```bash\n#!/bin/bash\n# Functie:    Laat een hoofdletter heen en weer door een tekst lopen\n# Naam:       textbeamer.sh\n# Argumenten: $1 tekst, $2 aantal keer (beide optioneel)\n# Exit:       1 = aantal is geen getal\n\ntekst=\"${1:-even geduld aub}\"\ntekst=\"${tekst,,}\"\naantal=\"${2:-3}\"\n\nif ! [ \"$aantal\" -ge 1 ] 2>/dev/null; then\n  echo \"Usage: ./$(basename \"$0\") [tekst] [aantal]\" >&2\n  exit 1\nfi\n\nfunction toon() {\n  # $1 = positie van de hoofdletter\n  local letter=\"${tekst:$1:1}\"\n  echo -ne \"\\r\"                        # terug naar het begin van de lijn\n  echo -n \"${tekst:0:$1}${letter^^}${tekst:$(($1+1))}\"\n  sleep 0.1\n}\n\nlaatste=$((${#tekst}-1))\nwhile [ $aantal -gt 0 ]\ndo\n  positie=0\n  while [ $positie -lt $laatste ]      # van links naar rechts\n  do\n    toon $positie\n    let positie+=1\n  done\n  while [ $positie -ge 0 ]             # van rechts naar links\n  do\n    toon $positie\n    let positie-=1\n  done\n  let aantal-=1\ndone\necho -e \"\\r$tekst\"\n```\nElke tekening bestaat uit 3 stukken: alles voor de positie, de letter in hoofdletter, en alles erna. `\\r` zet de cursor terug vooraan, zodat je over de vorige tekst schrijft. `${#tekst}-1` is de positie van de laatste letter, want posities beginnen bij 0.",
+  "points": [
+   "`\\r` en `echo -n`",
+   "Drie stukken met `${tekst:...}` en `^^`",
+   "Heen en terug, met de juiste grenzen",
+   "Tekst en aantal als argument, met een default"
+  ]
+ },
+ {
+  "type": "mc",
+  "q": "(Voorbeeldvraag uit de slides) Een script begint met:\n```bash\ndoel=${1:?\"Geef een doelmap op\"}\necho \"Backup naar $doel\"\n```\nWat gebeurt er als het script zonder argumenten wordt opgestart?",
+  "options": [
+   "De melding \"Geef een doelmap op\" verschijnt op kanaal 2 en het script stopt met een exitcode verschillend van 0",
+   "`doel` krijgt de tekst \"Geef een doelmap op\" als waarde en het script loopt verder",
+   "Het script vraagt de gebruiker interactief om een doelmap in te geven",
+   "`doel` blijft leeg en het script toont \"Backup naar \""
+  ],
+  "answer": [
+   0
+  ],
+  "why": "`:?` is de vorm voor een verplichte waarde. Een default met doorlopen is `:-`. Invoer vragen doe je met `read`. Leeg doorlopen gebeurt enkel als je gewoon `doel=$1` schrijft."
+ },
+ {
+  "type": "mc",
+  "q": "(Voorbeeldvraag uit de slides) Gegeven: `bestand=\"backup.tar.gz\"`. Welke opdracht toont enkel de laatste extensie `gz`?",
+  "options": [
+   "`echo ${bestand%.*}`",
+   "`echo ${bestand%%.*}`",
+   "`echo ${bestand#*.}`",
+   "`echo ${bestand##*.}`"
+  ],
+  "answer": [
+   3
+  ],
+  "why": "`##*.` knipt vooraan het langste stuk tot en met een punt: `gz` blijft over. `#*.` knipt het kortste stuk en geeft `tar.gz`. `%.*` knipt achteraan en geeft `backup.tar`. `%%.*` geeft `backup`."
+ },
+ {
+  "type": "fill",
+  "q": "`pad=\"/var/log/httpd/error.log\"`. Schrijf de parameter substitutie die enkel `error.log` geeft.",
+  "accept": [
+   "${pad##*/}",
+   "\"${pad##*/}\"",
+   "echo ${pad##*/}",
+   "echo \"${pad##*/}\""
+  ],
+  "why": "`##*/` knipt vooraan het langste stuk tot en met een `/`. Met een enkele `#` knip je enkel de eerste `/` weg."
+ },
+ {
+  "type": "fill",
+  "q": "Schrijf 1 toekenning: de variabele `map` krijgt de waarde van het eerste argument, of `/tmp` als dat leeg is.",
+  "accept": [
+   "map=${1:-/tmp}",
+   "map=\"${1:-/tmp}\"",
+   "map=${1:-\"/tmp\"}"
+  ],
+  "why": "`:-` geeft de default als `$1` leeg is of ontbreekt. Geen spaties rond `=`."
+ }
+]

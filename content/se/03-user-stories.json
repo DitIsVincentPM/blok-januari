@@ -1,0 +1,117 @@
+[
+ {
+  "type": "mc",
+  "q": "Welke story voldoet het best aan INVEST?",
+  "options": [
+   "Als ontwikkelaar wil ik een tabel Reservatie zodat de data bewaard wordt",
+   "Als lid wil ik een boek reserveren zodat het klaarligt als ik langskom",
+   "Als lid wil ik alles over boeken beheren zodat ik de bibliotheek kan gebruiken",
+   "Als lid wil ik een gebruiksvriendelijke site zodat ik graag boeken reserveer"
+  ],
+  "answer": [
+   1
+  ],
+  "why": "Een boek reserveren is klein, waardevol en testbaar. Een tabel is een technische taak zonder waarde voor de gebruiker. \"Alles beheren\" is een epic. \"Gebruiksvriendelijk\" is niet testbaar."
+ },
+ {
+  "type": "mc",
+  "q": "Je splitst de epic \"online betalen\". Welke splitsing is verticaal?",
+  "options": [
+   "databanktabellen, services, schermen, tests",
+   "analyse, ontwerp, implementatie, documentatie",
+   "betalen met Bancontact, betalen met kredietkaart, terugbetalen",
+   "frontend van betalen, backend van betalen, beveiliging"
+  ],
+  "answer": [
+   2
+  ],
+  "why": "Elke betaalwijze levert zelfstandig waarde en loopt door alle lagen. De andere splitsingen gaan per technische laag of per fase; een los stuk daarvan is niet bruikbaar."
+ },
+ {
+  "type": "mc",
+  "q": "Waarom tonen de teamleden bij planning poker hun kaart tegelijk?",
+  "options": [
+   "Zodat de product owner sneller het gemiddelde kan berekenen",
+   "Zodat de schatting in uren en in punten gelijk uitkomt",
+   "Zodat de scrum master ziet wie er te traag werkt",
+   "Zodat niemand zijn schatting aanpast aan de eerste die spreekt"
+  ],
+  "answer": [
+   3
+  ],
+  "why": "Dat effect heet anchoring. Grote verschillen zijn nuttig: ze tonen dat iemand iets weet wat de rest niet weet. Daarna bespreek je en stem je opnieuw."
+ },
+ {
+  "type": "mc",
+  "q": "\"Alle pagina's werken met een schermlezer.\" Dit geldt voor elke story. Waar zet je het best deze eis?",
+  "options": [
+   "In de sprint goal van de eerste sprint",
+   "In de Definition of Done van het team",
+   "In het \"zodat\"-deel van elke story",
+   "In de Definition of Ready van de backlog"
+  ],
+  "answer": [
+   1
+  ],
+  "why": "Een kwaliteitseis die voor alles geldt, hoort in de DoD. De DoR gaat over de voorbereiding van een story, niet over het resultaat."
+ },
+ {
+  "type": "open",
+  "q": "**Oef M03.03.** Beoordeel deze story. Voldoet ze aan INVEST? Voldoet ze aan de Definition of Ready? Motiveer.\n\n```text\nAls kassier\nWil ik producten ingeven\nZodat het te betalen saldo correct berekend wordt\n```",
+  "model": "**INVEST**\n- **Independent**: grotendeels. Er moeten wel producten met prijzen bestaan. Dat los je op met testproducten, dus je hoeft niet te wachten op \"producten beheren\".\n- **Negotiable**: ja. Er staat niet of je scant, typt of kiest uit een lijst.\n- **Valuable**: ja. Een juist saldo is nodig om te kunnen afrekenen.\n- **Estimable**: beperkt. Onduidelijk zijn kortingen, gewogen producten, meerdere stuks en foute codes. Na een gesprek wel.\n- **Small**: ja, als je kortingen en gewogen producten als aparte stories afsplitst.\n- **Testable**: ja in principe, want het saldo is narekenbaar. Maar er staan nog geen criteria.\n\nBesluit: een goede basis, met Estimable als zwakste punt.\n\n**Definition of Ready**\n\n| Punt | Oordeel |\n|---|---|\n| prioriteit | niet vermeld, dus nee |\n| schatting mogelijk | nog niet, te veel open vragen |\n| belanghebbenden akkoord | niet aangetoond |\n| acceptatiecriteria | ontbreken |\n| testdata | ontbreken |\n| afhankelijkheden klaar | onbekend, producten met prijzen zijn nodig |\n\nBesluit: **niet Ready**. Er is refinement nodig: criteria voor normaal geval, meerdere stuks en onbekend product, plus een tabel met testproducten.\n\nIk gebruik de DoR van de Drill-oefening, omdat die uit de presentatie niet beschikbaar was.",
+  "points": [
+   "Elke INVEST-letter apart gemotiveerd",
+   "Duidelijk besluit: INVEST grotendeels, DoR niet",
+   "Ontbrekende criteria en testdata genoemd",
+   "Voorstel om het op te lossen"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "**Oef M03.01.** Schrijf de functionele user stories voor Drill, voeg niet-functionele behoeften toe en geef een geordende product backlog.",
+  "model": "| Prioriteit | Story |\n|---|---|\n| 1 | Als student wil ik zien voor welke van mijn vakken er oefenexamens zijn, zodat ik gericht kan kiezen. |\n| 2 | **[EPIC]** Als student wil ik een oefenexamen afleggen, zodat ik weet of ik de stof beheers. |\n| 2.1 | Als student wil ik een examen starten, zodat ik een nieuwe reeks vragen krijg. |\n| 2.2 | Als student wil ik een vraag beantwoorden, zodat mijn kennis getest wordt. |\n| 2.3 | Als student wil ik mijn examen stoppen, zodat ik mijn resultaat krijg. |\n| 3 | Als docent wil ik vragen aan een examen toevoegen, zodat studenten relevante stof oefenen. |\n| 4 | Als docent wil ik een examen aanmaken met een aantal vragen, zodat de omvang bij het vak past. |\n| 5 | Als student wil ik na afloop de juiste antwoorden zien, zodat ik uit fouten leer. |\n| 6 | Als alumnus wil ik vragen voorstellen, zodat de pool groeit. |\n| 7 | Als docent wil ik voorstellen van alumni nakijken, zodat de kwaliteit goed blijft. |\n| 8 | Als student wil ik mijn vorige resultaten zien, zodat ik mijn evolutie ken. |\n\n**Niet-functioneel**\n- Alleen KdG-studenten kunnen aanmelden: criterium bij story 1, want de administratie authenticeert.\n- 500 studenten tegelijk zonder merkbare vertraging: aparte story met een belastingstest.\n- Een antwoord gaat niet verloren als de browser sluit: criterium bij 2.2.\n\n**Waarom deze volgorde?** De epic is de kern en levert de meeste waarde. Vraagbeheer kan in het begin met een ingeladen bestand, dus dat komt later. De getallen zijn aannames.",
+  "points": [
+   "Vaste vorm met een concrete rol en echte waarde",
+   "Student, docent en alumnus komen aan bod",
+   "De grote story is een epic met verticale delen",
+   "Niet-functionele eisen zijn meetbaar en hebben een plaats",
+   "Unieke volgorde met argument"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "**Oef M03.02.** Organiseer de Drill-stories in een story map. Duid een MVP en minstens één andere mijlpaal aan. Verantwoord de MVP.",
+  "model": "| | Vak kiezen | Examen afleggen | Resultaat bekijken | Examens beheren |\n|---|---|---|---|---|\n| **MVP** | vakken met examens tonen | starten, vraag beantwoorden, stoppen | score zien | vraag toevoegen |\n| **Release 2: leren uit fouten** | zoeken op vak | verdergaan na onderbreking | juiste antwoorden zien | vraag wijzigen, examen aanmaken |\n| **Release 3: samenwerken** | favorieten | tijdslimiet | evolutie bekijken | alumni stellen vragen voor, docent keurt goed |\n\n**Verantwoording.** Met de MVP kan een student de hele weg afleggen: vak kiezen, examen maken, score krijgen. Er moet minstens één manier zijn om vragen in het systeem te krijgen, dus \"vraag toevoegen\" hoort erbij. Een alternatief is vragen inladen uit een bestand. Juiste antwoorden tonen is waardevol, maar het examen werkt ook zonder.",
+  "points": [
+   "Bovenaan activiteiten in volgorde van gebruik",
+   "MVP bevat elke noodzakelijke activiteit",
+   "Minstens één benoemde tweede mijlpaal",
+   "De verantwoording volgt de weg van de gebruiker"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "**Oef M03.06.** Splits de story \"Als student wil ik een examen starten\" in taken en schat ze. Was het juist om van \"oefenexamen afleggen\" een epic te maken?",
+  "model": "| Taak | Uren |\n|---|---|\n| Scherm met vakken en examens, volgens wireframe | 3 |\n| Vakken ophalen bij de KdG-administratie, met foutafhandeling | 8 |\n| Klassen Examen, Vraag, ExamenDeelname en de keuze van vragen | 5 |\n| Deelname bewaren | 4 |\n| Scherm met de eerste vraag | 4 |\n| Acceptatietests en testdata | 4 |\n| Unit tests | 3 |\n| Review en integratie | 3 |\n| **Totaal** | **34** |\n\nDe koppeling met de administratie is het onzekerst en krijgt daarom de grootste schatting.\n\n**Epic of niet?** Ja, juist. Alleen al starten kost ongeveer 34 uur. Met vragen beantwoorden, stoppen en resultaat berekenen erbij wordt het te groot en te onzeker voor één story. De delen zijn apart testbaar.\n\nDe uren zijn een voorbeeld. Belangrijk zijn volledige taken, een optelling en een redenering.",
+  "points": [
+   "Taken dekken scherm, logica, opslag, koppeling en tests",
+   "Elke taak heeft een schatting en er is een totaal",
+   "Het grootste risico is benoemd",
+   "Besluit over de epic steunt op de omvang"
+  ]
+ },
+ {
+  "type": "mc",
+  "q": "Een backlog bevat 60 stories met prioriteit \"hoog\" en 5 met \"laag\". Wat is het probleem?",
+  "options": [
+   "Een backlog mag volgens Scrum nooit meer dan 50 items bevatten",
+   "De scrum master had de prioriteiten in plaats van de klant moeten geven",
+   "Het team weet niet wat eerst komt, want binnen \"hoog\" is er geen volgorde",
+   "Stories met prioriteit \"laag\" horen niet in een product backlog thuis"
+  ],
+  "answer": [
+   2
+  ],
+  "why": "Een backlog is geordend: elke story heeft een eigen plaats. De product owner kiest die volgorde. Er is geen maximum aantal items."
+ }
+]

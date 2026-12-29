@@ -1,0 +1,118 @@
+[
+ {
+  "type": "mc",
+  "q": "Waar hoort de regel \"een verkooplijn moet een positief aantal hebben\"?",
+  "options": [
+   "In de controller, want die krijgt het aantal binnen",
+   "In het domeinobject dat de lijn toevoegt",
+   "In de repository, vlak voor het opslaan",
+   "In het scherm, zodat de gebruiker het meteen ziet"
+  ],
+  "answer": [
+   1
+  ],
+  "why": "De regel gaat over de gegevens van `Sale` en moet altijd gelden, langs welke weg je ook binnenkomt. Een extra controle in het scherm is vriendelijk, maar niet voldoende."
+ },
+ {
+  "type": "mc",
+  "q": "Welke afhankelijkheden zijn toegelaten in de drielagenarchitectuur van deze les? (meerdere juist)",
+  "options": [
+   "Controller naar service",
+   "Repository naar service",
+   "Service naar repository-interface",
+   "Controller naar repository",
+   "Repository-implementatie naar domeinklasse"
+  ],
+  "answer": [
+   0,
+   2,
+   4
+  ],
+  "why": "Oproepen gaan van boven naar beneden zonder een laag over te slaan. De repository moet domeinobjecten kunnen maken, dus kent hij het domein."
+ },
+ {
+  "type": "mc",
+  "q": "`Person` is de root van een aggregaat met `Address`. Welke repositories maak je?",
+  "options": [
+   "`PersonRepository` en `AddressRepository`",
+   "Enkel `PersonRepository`",
+   "Enkel `AddressRepository`",
+   "Eén `DatabaseRepository` voor alle klassen"
+  ],
+  "answer": [
+   1
+  ],
+  "why": "Je bereikt en bewaart de delen van een aggregaat via de root. Eén repository voor alles heeft lage cohesie."
+ },
+ {
+  "type": "mc",
+  "q": "Wat is het voordeel van een stateless controller?",
+  "options": [
+   "Hij onthoudt de lopende verkoop zodat je geen id moet meegeven",
+   "Hij heeft geen service nodig omdat hij zelf niets bewaart",
+   "Hij kan veel gebruikers bedienen, want er zit geen gebruikersdata in",
+   "Hij schrijft elke wijziging meteen naar de databank"
+  ],
+  "answer": [
+   2
+  ],
+  "why": "Zonder toestand kan geen enkele gebruiker de gegevens van een ander overschrijven, en maakt het niet uit welke server de vraag krijgt. Je moet dan net wél een id meegeven."
+ },
+ {
+  "type": "fill",
+  "q": "Hoe heet het object dat enkel de gegevens bevat die het scherm nodig heeft, zoals `SaleDto`? (afkorting of voluit)",
+  "accept": [
+   "DTO",
+   "Data Transfer Object",
+   "DataTransferObject"
+  ],
+  "why": "Zo geef je geen echte domeinobjecten aan de presentatie."
+ },
+ {
+  "type": "open",
+  "q": "Wat is er mis met deze controller? Noem minstens drie problemen en herschrijf naar drie lagen.\n```java\npublic class OrderController {\n  public double plaatsOrder(long klantId, double bedrag) throws SQLException {\n    if (bedrag >= 100) bedrag = bedrag * 0.9;\n    Connection cx = DriverManager.getConnection(\"jdbc:postgresql://db/shop\");\n    cx.createStatement().executeUpdate(\n        \"INSERT INTO orders VALUES(\" + klantId + \",\" + bedrag + \")\");\n    return bedrag;\n  }\n}\n```",
+  "model": "Problemen: (1) businessregel (korting) in de presentatielaag; (2) SQL in de presentatielaag, de controller hangt vast aan een concrete databank; (3) niet te testen zonder databank; (4) SQL opgebouwd met tekst, verbinding wordt niet gesloten.\n```java\npublic class OrderController {\n  private final OrderService service;\n  public OrderController(OrderService service) { this.service = service; }\n  public double plaatsOrder(long klantId, double bedrag) {\n    return service.plaatsOrder(klantId, bedrag).getTotaal();\n  }\n}\npublic class OrderService {\n  private final OrderRepository orders;\n  public OrderService(OrderRepository orders) { this.orders = orders; }\n  public Order plaatsOrder(long klantId, double bedrag) {\n    Order order = new Order(klantId, bedrag);   // Order past de korting toe\n    orders.insert(order);\n    return order;\n  }\n}\npublic interface OrderRepository { Order insert(Order order); }\npublic class OrderDbRepository implements OrderRepository { /* SQL met PreparedStatement */ }\n```",
+  "points": [
+   "Businesslogica en SQL in de controller benoemd als probleem",
+   "Controller geeft enkel door aan de service",
+   "Repository is een interface met een implementatie",
+   "Kortingsregel staat in business of domein",
+   "Objecten komen via de constructor binnen"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "Een `Bibliotheek`-object krijgt `leenUit(lidId, boekId)`, zoekt in zijn eigen lijsten het lid en het boek, maakt een `Uitlening` en voegt die toe aan een lijst. Teken het sequentiediagram met drie lagen.",
+  "model": "```mermaid\nsequenceDiagram\nactor B as Bediende\nparticipant C as :UitleenController\nparticipant S as :UitleenService\nparticipant LR as :LidRepository\nparticipant BR as :BoekRepository\nparticipant U as u:Uitlening\nparticipant UR as :UitleningRepository\nB->>C: leenUit(lidId, boekId)\nC->>S: leenUit(lidId, boekId)\nS->>LR: findById(lidId)\nLR-->>S: lid\nS->>BR: findById(boekId)\nBR-->>S: boek\nS->>U: create(lid, boek, vandaag)\nS->>UR: insert(u)\nS-->>C: u\nC-->>B: u\n```",
+  "points": [
+   "Controller, service en repositories als aparte levenslijnen",
+   "Controller roept enkel de service op",
+   "Opzoeken gebeurt via repositories",
+   "Nieuwe Uitlening wordt gemaakt en daarna bewaard",
+   "Naam en parameters van de systeemoproep blijven gelijk"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "Teken het packagediagram en het klassediagram voor de addressbook-toepassing in drie lagen, met alle methoden die nodig zijn om een persoon toe te voegen en adressen op postcode te zoeken.",
+  "model": "```mermaid\nflowchart TB\nP[\"presentation\"] -.-> B[\"business\"]\nB -.-> R[\"persistence\"]\nP -.-> D[\"domain\"]\nB -.-> D\nR -.-> D\n```\n```mermaid\nclassDiagram\nclass AddressbookController {\n  +addPerson(nm, str, hNr, zip, city) Person\n  +getAddresses(zip) List~Address~\n}\nclass AddressbookService {\n  +addPerson(nm, str, hNr, zip, city) Person\n  +getAddresses(zip) List~Address~\n}\nclass PersonRepository {\n  <<interface>>\n  +insert(p) Person\n  +findAll() List~Person~\n}\nclass Person {\n  -String name\n  +getAddresses(zip) List~Address~\n}\nAddressbookController --> AddressbookService\nAddressbookService --> PersonRepository\nPersonRepository <|.. PersonMemoryRepository\nPersonRepository ..> Person\nPerson *-- \"*\" Address\n```",
+  "points": [
+   "Vier packages, geen pijlen naar boven",
+   "Repository-interface met implementatie",
+   "Compositie van Person naar Address",
+   "Geen AddressRepository",
+   "Methoden staan bij controller én service"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "\"De businesslaag gebruikt de databank, dus de businesslaag hangt af van de persistentielaag.\" Leg uit waarom dat in een goed ontwerp niet helemaal klopt.",
+  "model": "Tijdens de uitvoering roept de service inderdaad een repository op die naar de databank schrijft. Maar in de code kent de service enkel de interface `SaleRepository`. `SaleDbRepository` implementeert die interface en wijst er dus naartoe. Dat is Dependency Inversion. Gevolg: je kan de databank vervangen door een versie in het geheugen, bijvoorbeeld voor tests, zonder de service te wijzigen.",
+  "points": [
+   "Verschil tussen uitvoering en afhankelijkheid in de code",
+   "Interface benoemd",
+   "Dependency Inversion genoemd",
+   "Concreet voordeel: vervangen of testen"
+  ]
+ }
+]

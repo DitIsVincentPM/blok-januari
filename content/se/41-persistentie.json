@@ -1,0 +1,77 @@
+[
+ {
+  "type": "mc",
+  "q": "Een `Afdeling` heeft veel `Medewerkers`, een medewerker hoort bij één afdeling. Waar komt de vreemde sleutel?",
+  "options": [
+   "In `afdelingen`, met een kolom `medewerker_id`",
+   "In `medewerkers`, met een kolom `afdeling_id`",
+   "In een tussentabel met beide sleutels",
+   "In beide tabellen, zodat je twee richtingen op kan"
+  ],
+  "answer": [
+   1
+  ],
+  "why": "De FK staat aan de veel-kant. Een kolom in `afdelingen` kan maar één medewerker bevatten. Een tussentabel is pas nodig bij veel op veel, en één FK volstaat om in beide richtingen te zoeken."
+ },
+ {
+  "type": "mc",
+  "q": "Wat is een nadeel van single table bij overerving?",
+  "options": [
+   "Je hebt voor elke rekening een join nodig",
+   "Kolommen van één subklasse zijn leeg bij de andere",
+   "Je kan geen vreemde sleutel naar de rekening leggen",
+   "De gemeenschappelijke kolommen staan in elke tabel opnieuw"
+  ],
+  "answer": [
+   1
+  ],
+  "why": "Joins horen bij joined. Geen gewone FK naar de superklasse en herhaalde kolommen horen bij table per class."
+ },
+ {
+  "type": "mc",
+  "q": "Waarom krijgt `Period` (van, tot) geen eigen tabel?",
+  "options": [
+   "Omdat een databank geen datums in een aparte tabel kan bewaren",
+   "Omdat het een value object zonder eigen identiteit is",
+   "Omdat er te weinig kolommen zijn voor een tabel",
+   "Omdat een periode nooit bewaard moet worden"
+  ],
+  "answer": [
+   1
+  ],
+  "why": "Een periode heeft enkel betekenis als deel van haar eigenaar. De gegevens worden wel bewaard, als twee kolommen. Het aantal kolommen is geen criterium: een tabel met één gegeven kan zinvol zijn."
+ },
+ {
+  "type": "fill",
+  "q": "Welke constraint zet je op een FK-kolom om van 1 op veel een 1 op 1 te maken?",
+  "accept": [
+   "UNIQUE",
+   "unique constraint",
+   "een UNIQUE constraint"
+  ],
+  "why": "Dan kan dezelfde waarde maar één keer voorkomen. Je kan ook de FK zelf als PK gebruiken, want die is altijd uniek."
+ },
+ {
+  "type": "open",
+  "q": "Teken het logisch datamodel voor de Customer-opgave: `Customer` 1-1 `Subscription` (duration: Period, type), `Customer` veel-veel `Address`, `Address` veel-1 `Town`, `Town` veel-1 `Province`, `Town` heeft één `mayor` (Customer).",
+  "model": "```text\ncustomers(customer_id PK, last_name, first_name, email)\nsubscriptions(customer_id PK FK, from_date, to_date, type)\naddresses(address_id PK, street, number, town_id FK NOT NULL)\ncustomer_addresses(customer_id PK FK, address_id PK FK)\ntowns(town_id PK, zipcode, name, province_id FK NOT NULL, mayor_id FK UNIQUE NOT NULL)\nprovinces(province_id PK, name)\n```\n`type` krijgt een `CHECK` op BRONZE, SILVER en GOLD.",
+  "points": [
+   "Period als twee kolommen",
+   "Tussentabel met samengestelde PK",
+   "FK's aan de veel-kant",
+   "Mayor als FK in towns",
+   "Subscription uniek per klant"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "`Voertuig` (nummerplaat, merk) is abstract, met `Vrachtwagen` (laadvermogen, aantalAssen, tachograafnummer) en `Bus` (zitplaatsen, staanplaatsen, toegankelijk). Een `Rit` hoort bij één voertuig. Kies een mapping voor de overerving, motiveer en geef de tabellen.",
+  "model": "**Joined**, want de subklassen hebben elk meerdere eigen attributen (single table geeft veel lege kolommen) en `Rit` verwijst naar het algemene `Voertuig` (table per class laat geen gewone FK toe).\n```text\nvoertuigen(nummerplaat PK, merk)\nvrachtwagens(nummerplaat PK FK, laadvermogen NOT NULL, aantal_assen NOT NULL, tachograafnummer NOT NULL)\nbussen(nummerplaat PK FK, zitplaatsen NOT NULL, staanplaatsen NOT NULL, toegankelijk NOT NULL)\nritten(rit_id PK, nummerplaat FK NOT NULL, ...)\n```\nNadeel: om een volledige bus op te halen is een join nodig. Single table met `type` is verdedigbaar als je de lege kolommen vermeldt.",
+  "points": [
+   "Keuze met een reden uit de casus",
+   "Subtabellen delen de PK, die ook FK is",
+   "Rit verwijst naar voertuigen",
+   "Een nadeel van de keuze genoemd"
+  ]
+ }
+]

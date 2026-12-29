@@ -1,0 +1,67 @@
+[
+ {
+  "type": "open",
+  "q": "Waarom gebruikt `classAnalysis` `getDeclaredMethods()` en `runAnnotated` `getMethods()`?",
+  "model": "`classAnalysis` mag volgens de opgave geen geërfde informatie tonen, en `getDeclaredMethods` geeft alleen wat de klasse zelf declareert. `runAnnotated` moet ook `setName` uitvoeren, die `Planet` erft van `CelestialBody`. `getMethods` geeft alle public methoden met de geërfde erbij.",
+  "points": [
+   "Declared: alleen de klasse zelf",
+   "`getMethods`: ook geërfde public methoden",
+   "Voorbeeld met de geërfde `setName`"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "Voeg aan `@CanRun` een element `enabled` toe (standaard `true`) en laat `runAnnotated` methoden met `enabled = false` overslaan.",
+  "model": "```java\n@Retention(RetentionPolicy.RUNTIME)\n@Target(ElementType.METHOD)\npublic @interface CanRun {\n    String value() default \"dummy\";\n    boolean enabled() default true;\n}\n\n// in runAnnotated:\nif (canRun != null && canRun.enabled()\n        && parameterTypes.length == 1 && parameterTypes[0] == String.class) {\n    method.invoke(object, canRun.value());\n}\n\n// gebruik:\n@CanRun(value = \"Alpha Centauri\", enabled = false)\npublic void setStarSystem(String starSystem) { /* ... */ }\n```",
+  "points": [
+   "Nieuw element met default, dus bestaande code blijft werken",
+   "Eerst de controle op `null`",
+   "Bij twee elementen schrijf je `value =` voluit"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "Wat gebeurt er bij `runAnnotated(CelestialBody.class)` en waarom?",
+  "model": "Er volgt een `NoSuchMethodException`. `getDeclaredConstructor()` zonder argumenten zoekt een constructor zonder parameters, en `CelestialBody` heeft alleen een constructor met drie parameters. Oplossing: een default-constructor toevoegen.",
+  "points": [
+   "`NoSuchMethodException`",
+   "Geen default-constructor in `CelestialBody`"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "Leg uit waarom een `TreeSet<Planet>` nog werkt nadat `compareTo` naar `CelestialBody` verhuisd is.",
+  "model": "`Planet` erft van `CelestialBody` en is dus ook `Comparable<CelestialBody>`. De set roept `compareTo` op met een andere `Planet` als argument, en dat is een `CelestialBody`. De vergelijking gebeurt nog altijd op naam.",
+  "points": [
+   "Overerving van `Comparable`",
+   "Een `Planet` is een `CelestialBody`"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "Pas `classAnalysis` aan zodat ze niet crasht op een interface.",
+  "model": "`getSuperclass()` geeft `null` voor een interface en voor `Object`.\n\n```java\nClass<?> superclass = aClass.getSuperclass();\nSystem.out.println(\"Naam van de superklasse: \"\n        + (superclass == null ? \"geen\" : superclass.getSimpleName()));\n```",
+  "points": [
+   "Weet dat `getSuperclass()` `null` kan zijn",
+   "Controle voor `getSimpleName()`"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "Schrijf een methode die alle methoden van een klasse met `@CanRun` toont, met hun waarde.",
+  "model": "```java\npublic static void printAnnotated(Class<?> aClass) {\n    for (Method method : aClass.getDeclaredMethods()) {\n        CanRun canRun = method.getAnnotation(CanRun.class);\n        if (canRun != null) {\n            System.out.println(method.getName() + \" -> \" + canRun.value());\n        }\n    }\n}\n```\n\nVoor `Planet` toont dit alleen `setStarSystem`. Met `getMethods()` komt ook de geërfde `setName` erbij.",
+  "points": [
+   "Annotation opvragen en op `null` testen",
+   "Kan uitleggen welke methoden ontbreken"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "In de uitvoer staat `compareTo` twee keer bij `CelestialBody`. Leg uit hoe dat komt.",
+  "model": "`Comparable<CelestialBody>` is generisch. Na het compileren verwacht de interface een `compareTo(Object)`. De compiler voegt daarom een brugmethode `compareTo(Object)` toe die de echte `compareTo(CelestialBody)` oproept. `getDeclaredMethods` toont ze allebei. Met `method.isBridge()` kan je ze overslaan.",
+  "points": [
+   "Brugmethode door generics",
+   "`isBridge()` om te filteren"
+  ]
+ }
+]

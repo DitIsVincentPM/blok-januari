@@ -1,0 +1,104 @@
+[
+ {
+  "type": "mc",
+  "q": "Een team toont op het einde van de sprint het nieuwe zoekscherm aan de klant. De klant wil liever filters. Welk event is dit, en wat gebeurt er met de opmerking?",
+  "options": [
+   "De retrospective; het team past in de volgende sprint zijn werkwijze aan",
+   "De sprint review; de opmerking wordt verwerkt in de product backlog",
+   "De daily scrum; de developers bouwen de filters nog in deze sprint",
+   "De sprint planning; de filters komen rechtstreeks in de sprint backlog"
+  ],
+  "answer": [
+   1
+  ],
+  "why": "In de review bekijk je het product met belanghebbenden. Feedback gaat naar de product backlog, waar de product owner ze een plaats geeft. De retrospective gaat over de werkwijze van het team."
+ },
+ {
+  "type": "mc",
+  "q": "Welke uitspraak over UP klopt?",
+  "options": [
+   "In elaboration teken je alleen diagrammen; programmeren begint in construction",
+   "Inception levert de volledige en definitieve lijst van behoeften op",
+   "In elaboration bouw en test je al de kern van de architectuur om risico's weg te nemen",
+   "Elke fase bestaat uit precies één iteratie met precies één discipline"
+  ],
+  "answer": [
+   2
+  ],
+  "why": "UP pakt de grootste risico's vroeg aan met echte, geteste code. Fasen bevatten één of meer iteraties en elke iteratie mengt disciplines. De andere uitspraken beschrijven eigenlijk waterfall."
+ },
+ {
+  "type": "mc",
+  "q": "Een team van 3 mensen heeft een velocity van 40 storypoints en sprints van 2 weken. Hoeveel punten plan je ongeveer in één sprint?",
+  "options": [
+   "13, want je deelt door het aantal mensen",
+   "80, want een sprint duurt twee weken",
+   "120, want elk teamlid haalt 40 punten",
+   "40, want velocity geldt al per team en per sprint"
+  ],
+  "answer": [
+   3
+  ],
+  "why": "Velocity is het gemiddelde dat het hele team in één sprint afwerkt. Teamgrootte en sprintduur zitten er al in."
+ },
+ {
+  "type": "mc",
+  "q": "Wie beslist hoeveel items het team in een sprint opneemt?",
+  "options": [
+   "De product owner, want die kent de waarde",
+   "De scrum master, want die leidt het team",
+   "De developers, want zij doen en schatten het werk",
+   "De klant, want die betaalt voor de sprint"
+  ],
+  "answer": [
+   2
+  ],
+  "why": "De product owner bepaalt de volgorde, de developers bepalen hoeveel haalbaar is. De scrum master deelt geen werk uit."
+ },
+ {
+  "type": "mc",
+  "q": "Welke van deze regels horen in een Definition of Done? (meerdere juist)",
+  "options": [
+   "Alle unit- en acceptatietests slagen",
+   "Een korting van 10% geldt vanaf 100 euro",
+   "De code is door een collega gereviewd",
+   "De story heeft een schatting in storypoints"
+  ],
+  "answer": [
+   0,
+   2
+  ],
+  "why": "De DoD geldt voor elk item: tests en review. De kortingsregel is een acceptatiecriterium van één story. De schatting hoort bij de Definition of Ready."
+ },
+ {
+  "type": "open",
+  "q": "**Oef M01.** De echte product backlog staat in een bestand achter login. Gebruik deze zelfgemaakte backlog voor een programma om contracten te reviewen (volgorde = prioriteit):\n\n| Nr | Story | Punten |\n|---|---|---|\n| 1 | contract opladen | 13 |\n| 2 | contract lezen | 8 |\n| 3 | opmerking toevoegen | 13 |\n| 4 | contract goedkeuren | 8 |\n| 5 | reviewer toewijzen | 8 |\n| 6 | melding bij opmerking | 5 |\n| 7 | versies vergelijken | 20 |\n| 8 | contract zoeken | 13 |\n| 9 | rapport maken | 8 |\n| 10 | exporteren naar pdf | 5 |\n| 11 | aanmelden via bedrijfsaccount | 13 |\n\nDrie mensen, sprints van 2 weken, velocity 40.\na. Maak de sprint backlog voor de eerste 3 sprints.\nb. Verandert er na de start nog iets aan deze sprint backlogs?",
+  "model": "**a.** Velocity 40 geldt voor het team per sprint, dus hoogstens ongeveer 40 punten per sprint, in volgorde van prioriteit.\n\n| Sprint | Stories | Punten |\n|---|---|---|\n| 1 | 1, 2, 3 en 6 | 13 + 8 + 13 + 5 = 39 |\n| 2 | 4, 5 en 7 | 8 + 8 + 20 = 36 |\n| 3 | 8, 9, 10 en 11 | 13 + 8 + 5 + 13 = 39 |\n\nNa 1, 2 en 3 zit sprint 1 op 34. Story 4 (8 punten) past niet meer, story 6 (5 punten) wel en hangt alleen van story 3 af. Dat spreek je af met de product owner. Sprint 1 op 34 laten is ook correct.\n\n**b.** Ja. De backlogs van sprint 2 en 3 zijn alleen een voorspelling. Na elke review kan de product owner prioriteiten wijzigen, stories toevoegen of schrappen. De echte velocity kan afwijken van 40 en schattingen worden beter. Je stelt een sprint backlog pas echt op in de sprint planning. Ook binnen de lopende sprint kan het team het plan aanpassen, zolang de sprint goal niet in gevaar komt.",
+  "points": [
+   "Hoogstens 40 punten per sprint, zonder te vermenigvuldigen met 3 mensen",
+   "Prioriteit gevolgd, een afwijking is uitgelegd",
+   "Sprint 2 en 3 zijn een voorspelling",
+   "Minstens twee oorzaken van verandering genoemd: feedback, prioriteit, velocity, schatting"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "Kies en beargumenteer een proces voor elk project.\n1. Software in een pacemaker. De eisen liggen vast in een norm, de hardware is klaar, een fout kan dodelijk zijn.\n2. Een webshop voor een nieuwe winkelketen die nog niet weet welke diensten zullen aanslaan.",
+  "model": "**1. Eerder waterfall, of UP met strikte documentatie.** De eisen zijn stabiel, dus vooraf uitwerken is realistisch. De norm vraagt bewijs per stap: goedgekeurde documenten en traceerbare tests. Een wijziging na uitrol is heel duur. Nadeel: laat ontdekte fouten. Dat vang je op door vroeg prototypes op de hardware te testen, wat ook UP in elaboration doet.\n\n**2. Scrum.** De behoeften zijn onzeker, dus je wil elke sprint iets tonen en bijsturen. Een webshop update je goedkoop en vaak. Je start met een MVP: catalogus, winkelmandje, betalen. Nadeel: scope en eindprijs liggen niet vast. Dat vang je op met een vast budget per sprint en een product owner die scherp ordent.\n\nEen andere keuze kan ook punten krijgen als elk argument uit de casus komt.",
+  "points": [
+   "Voor elk project één duidelijke keuze",
+   "Elk argument verwijst naar een feit uit de opgave",
+   "Per keuze een nadeel en hoe je het opvangt"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "Leg het verschil uit tussen Definition of Ready, acceptatiecriteria en Definition of Done. Geef van elk een voorbeeld voor \"Als kassier wil ik producten ingeven\".",
+  "model": "- **Definition of Ready**: voorwaarden om een story in een sprint te mogen opnemen. Voorbeeld: er zijn testproducten met prijzen beschikbaar en het team kan de story schatten.\n- **Acceptatiecriteria**: voorwaarden waaraan het gedrag van deze ene story moet voldoen. Voorbeeld: bij 2 stuks van een product van 3 euro stijgt het totaal met 6 euro.\n- **Definition of Done**: kwaliteitseisen voor elk afgewerkt item. Voorbeeld: code gereviewd, alle tests slagen, geïntegreerd in main.\n\nChronologisch: eerst Ready (voor de sprint), dan bouwen tot de acceptatiecriteria slagen, dan Done.",
+  "points": [
+   "Ready = voor de sprint, Done = na afwerking",
+   "Acceptatiecriteria gelden voor één story, DoD voor alle",
+   "Drie voorbeelden die niet onderling verwisselbaar zijn"
+  ]
+ }
+]

@@ -1,0 +1,114 @@
+[
+ {
+  "type": "mc",
+  "q": "Een feature heeft een Background, 2 gewone scenario's en 1 Scenario Outline met 4 rijen in Examples. Hoe vaak wordt de Background uitgevoerd?",
+  "options": [
+   "1 keer, voor het hele bestand",
+   "3 keer, één keer per geschreven scenario",
+   "4 keer, één keer per rij in Examples",
+   "6 keer, voor elke uitvoering van een scenario"
+  ],
+  "answer": [
+   3
+  ],
+  "why": "Elke rij van Examples is een aparte uitvoering. Dat geeft 2 + 4 = 6 uitvoeringen, telkens met een verse Background."
+ },
+ {
+  "type": "mc",
+  "q": "Wat is hier het grootste probleem?\n\n```gherkin\nScenario: Winkelen\n  Given een leeg winkelmandje\n  When ik een boek toevoeg\n  And ik afreken\n  And ik mijn adres wijzig\n  Then werkt alles correct\n```",
+  "options": [
+   "\"Given\" mag niet over een leeg mandje gaan, want dat is geen actie",
+   "Er zijn drie acties en de uitkomst is niet concreet controleerbaar",
+   "\"And\" mag niet na \"When\" komen, alleen na een \"Given\" of \"Then\"",
+   "Er ontbreekt een Examples-tabel met verschillende boeken"
+  ],
+  "answer": [
+   1
+  ],
+  "why": "Bij een fout weet je niet welke actie faalde, en \"werkt alles correct\" kan je niet controleren. Een leeg mandje is een prima begintoestand en And mag na elk soort stap."
+ },
+ {
+  "type": "mc",
+  "q": "Je wil controleren dat een winkelmandje met drie verschillende producten het juiste totaal geeft. Wat gebruik je om de producten in te voeren?",
+  "options": [
+   "Een DataTable bij de stap, want alle rijen horen bij één uitvoering",
+   "Een Scenario Outline, want er zijn drie rijen met waarden nodig",
+   "Een Examples-tabel bij een gewoon Scenario, want dat is korter",
+   "Drie Backgrounds, want elk product heeft een eigen begintoestand"
+  ],
+  "answer": [
+   0
+  ],
+  "why": "De drie producten zitten samen in één mandje. Met Examples zou je drie aparte uitvoeringen krijgen met telkens één product. Een feature heeft hoogstens één Background."
+ },
+ {
+  "type": "fill",
+  "q": "Met welk Gherkin-sleutelwoord begint de tabel met waarden onder een Scenario Outline?",
+  "accept": [
+   "Examples",
+   "Examples:"
+  ],
+  "why": "Onder `Examples:` staat een hoofdrij met de parameternamen en daaronder één rij per uitvoering."
+ },
+ {
+  "type": "mc",
+  "q": "Tickets kosten 8 euro voor kinderen onder 12 en 12 euro vanaf 12 jaar. Welke testleeftijden vinden het snelst een fout in de vergelijking?",
+  "options": [
+   "5 en 40",
+   "6 en 10",
+   "11 en 12",
+   "12 en 65"
+  ],
+  "answer": [
+   2
+  ],
+  "why": "11 en 12 liggen aan weerszijden van de grens. Schrijft iemand `<= 12` in plaats van `< 12`, dan faalt net de test met 12."
+ },
+ {
+  "type": "open",
+  "q": "**Oef M03.04.** Verfijn de Drill-story met de hoogste prioriteit: \"Als student wil ik een oefenexamen afleggen\". Maak er zo nodig een epic van, schrijf acceptatiecriteria en controleer de Definition of Ready.",
+  "model": "**Epic?** Ja. De story bevat starten, vragen beantwoorden en stoppen met resultaat. Dat is te groot en elk deel is apart te testen.\n\n- Story A: Als student wil ik een examen starten zodat ik een nieuwe reeks vragen krijg.\n- Story B: Als student wil ik een vraag beantwoorden zodat mijn kennis getest wordt.\n- Story C: Als student wil ik mijn examen stoppen zodat ik mijn resultaat krijg.\n\nDe criteria van story A staan uitgewerkt in de les. Voor B en C:\n\n```gherkin\nFeature: Vraag beantwoorden\n  Background:\n    Given An heeft een lopende deelname met deze vragen:\n      | vraag | juist antwoord |\n      | V1    | A              |\n      | V2    | C              |\n\n  Scenario: Een vraag beantwoorden\n    When An op V1 het antwoord \"A\" geeft\n    Then is het antwoord \"A\" bij V1 bewaard\n    And is V2 de volgende vraag\n\n  Scenario: Antwoorden na het stoppen\n    Given An heeft haar deelname gestopt\n    When An op V2 het antwoord \"C\" geeft\n    Then krijgt An de melding \"Dit examen is afgelopen\"\n    And heeft V2 geen antwoord\n```\n```gherkin\nFeature: Examen stoppen\n  Scenario Outline: Resultaat berekenen\n    Given An heeft een deelname met 2 vragen\n    And An heeft <juist> vragen juist beantwoord\n    When An haar examen stopt\n    Then is haar resultaat <score> op 2\n\n    Examples:\n      | juist | score |\n      | 0     | 0     |\n      | 1     | 1     |\n      | 2     | 2     |\n```\n\n**Definition of Ready**\n\n| Punt | Status |\n|---|---|\n| prioriteit | ja, hoogste |\n| schatting mogelijk | ja, na het splitsen |\n| belanghebbenden akkoord | nog te bevestigen met docent en student |\n| acceptatiecriteria | ja |\n| testdata | ja, in de Background |\n| afhankelijkheden klaar | nee zolang de koppeling met de KdG-administratie niet bestaat; tijdelijk op te vangen met een nagebootste administratie |\n\nAannames: meerkeuzevragen, één punt per juist antwoord, geen giscorrectie.",
+  "points": [
+   "Epic verticaal gesplitst in minstens starten en beantwoorden",
+   "Normaal verloop en minstens één foutgeval",
+   "Concrete testdata en controleerbare Then",
+   "Elk punt van de DoR eerlijk beoordeeld, ook wat nog ontbreekt"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "Schrijf acceptatiecriteria voor: \"Als klant wil ik geld afhalen zodat ik cash heb\". Regels: je kan niet meer afhalen dan je saldo, alleen veelvouden van 10, hoogstens 500 euro per keer. Gebruik een Scenario Outline.",
+  "model": "```gherkin\nFeature: Geld afhalen\n  Als klant\n  wil ik geld afhalen\n  zodat ik cash heb\n\n  Scenario Outline: Geldig bedrag afhalen\n    Given mijn saldo is <saldo> euro\n    When ik <bedrag> euro afhaal\n    Then krijg ik <bedrag> euro\n    And is mijn saldo <nieuw saldo> euro\n\n    Examples:\n      | saldo | bedrag | nieuw saldo |\n      | 100   | 40     | 60          |\n      | 100   | 100    | 0           |\n      | 800   | 500    | 300         |\n\n  Scenario Outline: Ongeldig bedrag weigeren\n    Given mijn saldo is <saldo> euro\n    When ik <bedrag> euro afhaal\n    Then krijg ik de melding \"<melding>\"\n    And is mijn saldo <saldo> euro\n\n    Examples:\n      | saldo | bedrag | melding                   |\n      | 100   | 110    | Onvoldoende saldo         |\n      | 100   | 45     | Kies een veelvoud van 10  |\n      | 800   | 510    | Hoogstens 500 euro        |\n```\nDe grenzen zitten erin: precies het volledige saldo (100) en net erboven (110), precies 500 en net erboven (510). Bij een weigering controleer je dat het saldo gelijk blijft.",
+  "points": [
+   "Elke regel heeft een geval dat lukt en een dat faalt",
+   "Grenswaarden 500 en 510, saldo en saldo plus 10",
+   "Bij weigering blijft het saldo ongewijzigd",
+   "Parameternamen tussen punthaken komen exact overeen met de kolommen"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "Verbeter dit scenario en leg elke wijziging uit.\n\n```gherkin\nScenario: test\n  Given ik klik op het veld gebruikersnaam en typ \"an\"\n  When ik klik op de blauwe knop\n  And ik klik op \"Mijn vakken\"\n  Then zie ik iets\n```",
+  "model": "```gherkin\nScenario: Vakken met oefenexamens bekijken\n  Given de student \"An\" is aangemeld\n  And An volgt de vakken \"SE2\" en \"Netwerken 2\"\n  And er is alleen voor \"SE2\" een oefenexamen\n  When An haar vakken met oefenexamens opvraagt\n  Then ziet An alleen het vak \"SE2\"\n```\n- **Titel**: \"test\" zegt niets; de titel noemt nu het gedrag.\n- **Given**: was een klik, is nu een toestand. Aanmelden is de voorgeschiedenis, niet het onderwerp.\n- **When**: nog één actie, zonder kleur of knop. Het scenario overleeft een nieuw scherm.\n- **Then**: \"iets\" is niet te controleren; nu staat er een exact resultaat.\n- De testdata maken het verwachte resultaat navolgbaar. Eén vak zonder examen toont dat er gefilterd wordt.",
+  "points": [
+   "Given beschrijft een toestand",
+   "Eén When, zonder schermdetails",
+   "Then heeft een exacte uitkomst die uit de Given volgt",
+   "Titel beschrijft gedrag"
+  ]
+ },
+ {
+  "type": "mc",
+  "q": "Een examen kiest willekeurig 2 vragen uit een pool van 3. Welke Then is een goede controle?",
+  "options": [
+   "Then krijgt An de vragen V1 en V3",
+   "Then krijgt An 2 verschillende vragen uit de pool",
+   "Then krijgt An een willekeurige selectie van vragen",
+   "Then kiest het systeem de vragen met Collections.shuffle"
+  ],
+  "answer": [
+   1
+  ],
+  "why": "Bij toeval controleer je eigenschappen die altijd gelden. V1 en V3 zou soms falen, \"willekeurig\" is niet te controleren, en shuffle is een implementatiedetail."
+ }
+]

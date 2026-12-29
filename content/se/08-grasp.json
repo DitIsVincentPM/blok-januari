@@ -1,0 +1,110 @@
+[
+ {
+  "type": "mc",
+  "q": "`Order` kent zijn `OrderLijn`en. `OrderLijn` kent aantal en `Product`. `Product` kent prijs en gewicht. Waar komt de berekening van het gewicht van **één lijn**?",
+  "options": [
+   "In `Order`, want die heeft alle lijnen",
+   "In `OrderLijn`, want die kent aantal en product",
+   "In `Product`, want die kent het gewicht per stuk",
+   "In `OrderController`, want die vraagt het gewicht op"
+  ],
+  "answer": [
+   1
+  ],
+  "why": "Gewicht van een lijn = aantal x gewicht per stuk. OrderLijn heeft het aantal zelf en kan het gewicht aan haar product vragen. Order telt daarna de lijnen op. Product kent het aantal niet."
+ },
+ {
+  "type": "mc",
+  "q": "Een `BestelController` berekent kortingen, controleert de voorraad en stelt de mail op. Welk probleem is dit vooral?",
+  "options": [
+   "Een bloated controller met lage cohesie",
+   "Een schending van Creator, want hij maakt niets",
+   "Een teveel aan Indirection tussen scherm en domein",
+   "Een correcte controller, want hij stuurt alles aan"
+  ],
+  "answer": [
+   0
+  ],
+  "why": "Een controller ontvangt en delegeert. Hier doet hij drie taken die niets met elkaar te maken hebben. Korting hoort bij de bestelling of een kortingsklasse, voorraad bij het product, mail bij een aparte service."
+ },
+ {
+  "type": "mc",
+  "q": "Je code bevat `if (type == BUS) ... else if (type == TREIN) ...` om de ticketprijs te berekenen, op vier plaatsen. Welk principe helpt het meest?",
+  "options": [
+   "Creator: laat één klasse alle tickets maken",
+   "Controller: zet de vier berekeningen in de controller",
+   "Polymorphism: geef elke soort een eigen `berekenPrijs()`",
+   "Information Expert: voeg het type toe aan de klant"
+  ],
+  "answer": [
+   2
+  ],
+  "why": "Het gedrag verschilt per soort. Elke soort vult dezelfde operatie zelf in. Een nieuw vervoermiddel is dan één nieuwe klasse in plaats van vier wijzigingen."
+ },
+ {
+  "type": "fill",
+  "q": "Welk GRASP-principe verantwoordt dat je een klasse `SaleRepository` maakt, hoewel die niet in het domein bestaat?",
+  "accept": [
+   "Pure Fabrication",
+   "PureFabrication",
+   "Pure-Fabrication"
+  ],
+  "why": "Volgens Information Expert zou Sale zichzelf bewaren, maar dat verlaagt de cohesie en koppelt het domein aan de databank. Een verzonnen klasse lost dat op."
+ },
+ {
+  "type": "mc",
+  "q": "Wat is het verschil tussen Low Coupling en High Cohesion?",
+  "options": [
+   "Coupling gaat over methoden, cohesion over attributen van een klasse",
+   "Coupling meet je in het domeinmodel, cohesion alleen in de code",
+   "Ze betekenen hetzelfde, maar cohesion geldt voor hele packages",
+   "Coupling gaat over banden tussen klassen, cohesion over samenhang erbinnen"
+  ],
+  "answer": [
+   3
+  ],
+  "why": "Je beoordeelt ze samen. Alles in één klasse steken geeft weinig koppeling, maar ook een klasse waarvan de taken niets met elkaar te maken hebben."
+ },
+ {
+  "type": "open",
+  "q": "Leg uit met welk GRASP-principe je elke beslissing in de POS-kassa verantwoordt.\n1. `Register` ontvangt `enterItem(id, qty)`.\n2. `Sale` maakt `SalesLineItem`.\n3. `SalesLineItem` berekent `getSubTotal()`.\n4. `ProductCatalog` zoekt een product op id.\n5. `Sale` maakt `Payment`, en niet `Register`.",
+  "model": "1. **Controller**: `Register` is het eerste object na het scherm en stelt het toestel voor waarop de kassier werkt.\n2. **Creator**: `Sale` bevat de lijnen.\n3. **Information Expert**: `SalesLineItem` kent het aantal en het product met de prijs.\n4. **Information Expert**: `ProductCatalog` heeft de verzameling van alle producten.\n5. **Low Coupling** (en Creator): `Sale` gebruikt en bewaart de betaling. Zou `Register` ze maken, dan hangt `Register` ook van `Payment` af. `Register` blijft zo ook cohesiever.",
+  "points": [
+   "Elk antwoord heeft principe én reden",
+   "Creator en Expert niet verwisseld",
+   "Bij 5 staat welke afhankelijkheid je uitspaart"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "Verbeter dit ontwerp met GRASP. Geef de nieuwe code en noem de principes.\n\n```java\nclass RapportScherm {\n    void toon(Klas klas) {\n        double som = 0;\n        for (Student s : klas.getStudenten()) {\n            double p = 0;\n            for (Punt punt : s.getPunten()) p += punt.getWaarde();\n            som += p / s.getPunten().size();\n        }\n        System.out.println(som / klas.getStudenten().size());\n    }\n}\n```",
+  "model": "Het scherm bevat bedrijfslogica en kent `Klas`, `Student` én `Punt`. Een ander scherm zou de berekening moeten kopiëren.\n\n```java\nclass Student {\n    private final List<Punt> punten = new ArrayList<>();\n\n    public double getGemiddelde() {\n        double som = 0;\n        for (Punt punt : punten) {\n            som += punt.getWaarde();\n        }\n        return som / punten.size();\n    }\n}\n\nclass Klas {\n    private final List<Student> studenten = new ArrayList<>();\n\n    public double getGemiddelde() {\n        double som = 0;\n        for (Student student : studenten) {\n            som += student.getGemiddelde();\n        }\n        return som / studenten.size();\n    }\n}\n\nclass RapportScherm {\n    void toon(Klas klas) {\n        System.out.println(klas.getGemiddelde());\n    }\n}\n```\n- **Information Expert**: `Student` kent zijn punten, `Klas` kent haar studenten.\n- **Low Coupling**: het scherm kent alleen nog `Klas`.\n- **High Cohesion**: het scherm toont, het domein rekent.\n\nIn een volledig systeem loopt de vraag via een **Controller**. Let ook op een lege lijst: delen door 0 geeft hier `NaN`, dus spreek af wat je dan teruggeeft.",
+  "points": [
+   "Twee methoden bij de juiste expert",
+   "Scherm heeft geen berekening meer",
+   "Minstens drie principes met reden",
+   "Lege lijst opgemerkt"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "Een webshop berekent verzendkosten via bpost. Later komen er waarschijnlijk andere vervoerders bij. Nu roept `Bestelling` rechtstreeks `new BpostApi().prijs(kg)` aan. Verbeter het ontwerp, teken het klassediagram en noem de principes.",
+  "model": "```mermaid\nclassDiagram\nclass Bestelling {\n  +getVerzendkost(v: Vervoerder) double\n  +getGewicht() double\n}\nclass Vervoerder {\n  <<interface>>\n  +berekenKost(kg: double) double\n}\nclass BpostAdapter {\n  +berekenKost(kg: double) double\n}\nclass PostNlAdapter {\n  +berekenKost(kg: double) double\n}\nclass BpostApi {\n  +prijs(kg: double) double\n}\nBestelling ..> Vervoerder\nVervoerder <|.. BpostAdapter\nVervoerder <|.. PostNlAdapter\nBpostAdapter --> BpostApi\n```\n```java\npublic double getVerzendkost(Vervoerder vervoerder) {\n    return vervoerder.berekenKost(getGewicht());\n}\n```\n- **Protected Variations**: de vervoerder zal veranderen, dus staat er een stabiele interface voor.\n- **Indirection**: de adapter staat tussen `Bestelling` en de externe API.\n- **Polymorphism**: elke vervoerder vult `berekenKost` zelf in.\n- **Low Coupling**: `Bestelling` kent geen enkele externe API meer.\n- **Information Expert**: `Bestelling` kent haar gewicht en geeft het door.\n\nEen nieuwe vervoerder is één nieuwe klasse. `Bestelling` wijzigt niet. Testen kan met een nepvervoerder.",
+  "points": [
+   "Interface tussen Bestelling en vervoerders",
+   "Gestippelde pijl met driehoek voor `implements`",
+   "Minstens drie principes juist gekoppeld aan een plaats in het ontwerp",
+   "Uitleg wat je moet doen voor een nieuwe vervoerder"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "Een collega zegt: \"Volgens Information Expert moet `Factuur` zichzelf als pdf afdrukken, want die heeft alle gegevens.\" Reageer.",
+  "model": "De redenering past Expert letterlijk toe, maar botst met twee andere principes.\n- **High Cohesion**: een factuur beheert bedragen en lijnen. Lettertypes en paginaranden hebben daar niets mee te maken.\n- **Low Coupling**: `Factuur` zou afhangen van een pdf-bibliotheek. Vervang je die, dan moet je een domeinklasse wijzigen en opnieuw testen.\n\nBetere oplossing: een **Pure Fabrication** `FactuurPdfMaker` die de factuur om haar gegevens vraagt. De berekening van het totaal blijft wel in `Factuur`: dat is domeinlogica en daar is ze de expert.\n\nGRASP-principes zijn richtlijnen die je tegen elkaar afweegt.",
+  "points": [
+   "Cohesie én koppeling als tegenargument",
+   "Alternatief met naam: Pure Fabrication",
+   "Onderscheid tussen domeinlogica en techniek"
+  ]
+ }
+]

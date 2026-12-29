@@ -1,0 +1,107 @@
+[
+ {
+  "type": "mc",
+  "q": "Wat is het verschil tussen een page en een frame?",
+  "options": [
+   "Een page is een stuk proces, een frame een even groot stuk RAM",
+   "Een page is een stuk RAM, een frame een even groot stuk proces",
+   "Een page heeft een vaste grootte, een frame een variabele grootte",
+   "Een page staat altijd op schijf, een frame altijd in de processor"
+  ],
+  "answer": [
+   0
+  ],
+  "why": "Pages en frames zijn even groot, zodat elke page in elk frame past. De page table koppelt ze."
+ },
+ {
+  "type": "mc",
+  "q": "Een proces wacht tot de schijf klaar is met lezen. In welke toestand zit het?",
+  "options": [
+   "Blocked",
+   "Ready",
+   "Running",
+   "New"
+  ],
+  "answer": [
+   0
+  ],
+  "why": "Wachten op een gebeurtenis zoals I/O is blocked. Ready betekent dat het enkel nog op de processor wacht."
+ },
+ {
+  "type": "fill",
+  "q": "Hoe heet de code die uitgevoerd wordt als reactie op een interrupt (voluit of afkorting)?",
+  "accept": [
+   "ISR",
+   "Interrupt Service Routine"
+  ],
+  "why": "De interrupttabel koppelt het interruptnummer aan het adres van de ISR."
+ },
+ {
+  "type": "fill",
+  "q": "Hoe heet de datastructuur waarin het OS de context van een proces bewaart (voluit of afkorting)?",
+  "accept": [
+   "PCB",
+   "Process Control Block"
+  ],
+  "why": "Hierin zitten o.a. registers, proces-id, geheugenconfiguratie en open files."
+ },
+ {
+  "type": "mc",
+  "q": "Welke begrippen horen bij geheugenverlies *binnen* een toegewezen blok?",
+  "options": [
+   "Interne fragmentatie bij vaste partities",
+   "Interne fragmentatie bij paging",
+   "Externe fragmentatie bij dynamische partities",
+   "Compactation bij dynamische partities"
+  ],
+  "answer": [
+   0,
+   1
+  ],
+  "why": "Intern is het ongebruikte deel in een partitie, page of schijfblok. Extern zijn de gaten ertussen, en compactation lost die op."
+ },
+ {
+  "type": "fill",
+  "q": "Hoe heet het als een proces nooit aan de beurt komt omdat andere steeds voorgaan?",
+  "accept": [
+   "starvation",
+   "uithongering"
+  ],
+  "why": "Het risico bestaat bij SPN en SRT."
+ },
+ {
+  "type": "mc",
+  "q": "Welke operatie verlaagt een semafoor?",
+  "options": [
+   "`sem_wait()`",
+   "`sem_post()`",
+   "`sem_init()`",
+   "`sem_destroy()`"
+  ],
+  "answer": [
+   0
+  ],
+  "why": "`sem_wait` verlaagt met 1, of wacht als de waarde 0 is. `sem_post` verhoogt met 1."
+ },
+ {
+  "type": "open",
+  "q": "Leg het verschil uit tussen een page fault en een segmentation fault.",
+  "model": "Een page fault treedt op bij virtueel geheugen als de gevraagde page niet in het RAM staat. Het OS laadt de page van schijf en het proces gaat verder. Dat is normaal gedrag.\n\nEen segmentation fault treedt op als de offset buiten de lengte van het segment valt. Het proces gebruikt een adres dat niet van hem is. Dat is een fout.",
+  "points": [
+   "Page niet in RAM, wordt geladen",
+   "Offset buiten het segment",
+   "Normaal tegenover fout"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "Leg in een of twee zinnen uit: DMA, copy-on-write, critical section, hypervisor.",
+  "model": "- DMA: een controller verplaatst data tussen apparaat en RAM zonder dat de CPU elk stuk kopieert.\n- Copy-on-write: een wijziging komt in een nieuw blok, het oude wordt niet overschreven. Dat maakt snapshots eenvoudig.\n- Critical section: code die maar door een thread of proces tegelijk uitgevoerd mag worden.\n- Hypervisor: software die virtuele machines laat draaien, op de hardware (type 1) of op een host OS (type 2).",
+  "points": [
+   "DMA zonder CPU",
+   "Nieuw blok in plaats van overschrijven",
+   "Een tegelijk",
+   "Type 1 en type 2"
+  ]
+ }
+]

@@ -1,0 +1,111 @@
+[
+ {
+  "type": "mc",
+  "q": "Wat drukt deze code af? `interest(10)` geeft een nieuw `Money` met 10% erbij.\n\n```java\nMoney spaargeld = new Money(new BigDecimal(\"100\"), Currency.getInstance(\"EUR\"));\nspaargeld.interest(10);\nSystem.out.println(spaargeld);\n```",
+  "options": [
+   "`110.00 EUR`, want de interest is toegevoegd",
+   "`100.00 EUR`, want het resultaat is weggegooid",
+   "`10.00 EUR`, want alleen de interest blijft over",
+   "Niets, want een immutable object geeft hier een compileerfout"
+  ],
+  "answer": [
+   1
+  ],
+  "why": "Een immutable object verandert nooit. Je moet het nieuwe object opvangen: `spaargeld = spaargeld.interest(10);`. Compileren lukt wel, en daarom is dit een gevaarlijke fout."
+ },
+ {
+  "type": "mc",
+  "q": "Welke zijn in een webshop value objects? (meerdere juist)",
+  "options": [
+   "Een geldbedrag met munt",
+   "Een klant met klantnummer",
+   "Een leverperiode van datum tot datum",
+   "Een bestelling met bestelnummer"
+  ],
+  "answer": [
+   0,
+   2
+  ],
+  "why": "Twee gelijke bedragen of twee gelijke periodes zijn uitwisselbaar. Twee klanten of bestellingen met toevallig dezelfde gegevens zijn dat niet: die hebben een identiteit."
+ },
+ {
+  "type": "mc",
+  "q": "`Bestelling` is aggregate root van `Bestellijn`. Hoe pas je het aantal van een lijn aan?",
+  "options": [
+   "`lijnRepository.findById(3).setAantal(5)`",
+   "`bestelling.getLijnen().get(3).setAantal(5)`",
+   "`bestelling.wijzigAantal(productId, 5)`",
+   "`new Bestellijn(bestelling, productId, 5)`"
+  ],
+  "answer": [
+   2
+  ],
+  "why": "Alleen de root biedt wijzigingen aan, zodat ze regels kan bewaken (\"betaalde bestelling wijzigt niet\") en haar totaal klopt. De andere manieren omzeilen de root."
+ },
+ {
+  "type": "fill",
+  "q": "Welk stereotype gebruikt dit vak in het domeinmodel voor een value object? (zonder de aanhalingstekens)",
+  "accept": [
+   "dataType",
+   "«dataType»",
+   "<<dataType>>",
+   "data type"
+  ],
+  "why": "De projectopdracht vraagt «dataType» voor value objects en «event» voor events. Alles zonder stereotype is een entity."
+ },
+ {
+  "type": "open",
+  "q": "**Oef M04.01.** Schrijf een Java-klasse `Rijksregisternummer` volgens de conventies voor een value object.",
+  "model": "```java\nimport java.util.Objects;\n\npublic final class Rijksregisternummer {\n    private final String cijfers;   // altijd exact 11 cijfers\n\n    public Rijksregisternummer(String invoer) {\n        Objects.requireNonNull(invoer, \"rijksregisternummer is verplicht\");\n        String enkelCijfers = invoer.replaceAll(\"[.\\\\- ]\", \"\");\n        if (!enkelCijfers.matches(\"\\\\d{11}\")) {\n            throw new IllegalArgumentException(\"Een rijksregisternummer heeft 11 cijfers\");\n        }\n        if (!controlegetalKlopt(enkelCijfers)) {\n            throw new IllegalArgumentException(\"Het controlegetal klopt niet\");\n        }\n        this.cijfers = enkelCijfers;\n    }\n\n    // controlegetal = 97 - (eerste 9 cijfers modulo 97)\n    // voor wie vanaf 2000 geboren is, zet je een 2 voor die 9 cijfers\n    private static boolean controlegetalKlopt(String c) {\n        long basis = Long.parseLong(c.substring(0, 9));\n        int controle = Integer.parseInt(c.substring(9));\n        return controle == 97 - basis % 97\n            || controle == 97 - (2_000_000_000L + basis) % 97;\n    }\n\n    public String getCijfers() {\n        return cijfers;\n    }\n\n    @Override\n    public boolean equals(Object o) {\n        if (this == o) return true;\n        if (o == null || getClass() != o.getClass()) return false;\n        return cijfers.equals(((Rijksregisternummer) o).cijfers);\n    }\n\n    @Override\n    public int hashCode() {\n        return cijfers.hashCode();\n    }\n\n    @Override\n    public String toString() {\n        return cijfers.replaceFirst(\"(..)(..)(..)(...)(..)\", \"$1.$2.$3-$4.$5\");\n    }\n}\n```\n\n**Waarom zo?**\n- `final` klasse, `private final` attribuut, geen setter: immutable.\n- De constructor weigert ongeldige waarden, dus elk bestaand object is geldig.\n- Spaties, punten en streepjes gaan weg vóór het bewaren. Daardoor zijn `85.07.30-033.28` en `85073003328` gelijk.\n- `equals` en `hashCode` kijken naar de waarde.\n\nDe controle met 97 is op papier een extra. Zonder die methode maar met de controle op 11 cijfers heb je de conventies van een value object ook getoond.",
+  "points": [
+   "Klasse en attribuut zijn final, geen setters",
+   "Constructor controleert en gooit een exception",
+   "`equals` en `hashCode` samen, op de waarde",
+   "Uitleg waarom het geen entity is: het nummer zelf is de waarde. De Persoon is de entity."
+  ]
+ },
+ {
+  "type": "open",
+  "q": "**Oef M04.02.** Een reisbureau heeft deze klasse. Welk soort object is `Reis`? Overloop elk attribuut: entity of value object, waarom, en zou je het anders modelleren?\n\n```mermaid\nclassDiagram\nclass Reis {\n  code: Reiscode\n  besteming: Land\n  hotel: Hotel\n  maxAantalDeelnemers: Getal\n  reisleiders: NaamLijst\n}\n```",
+  "model": "`Reis` is een **entity**. Ze heeft een eigen code. Wijzigt het hotel, dan blijft het dezelfde reis.\n\n| Attribuut | Soort | Waarom | Anders? |\n|---|---|---|---|\n| code: Reiscode | value object | de waarde identificeert de reis; twee gelijke codes zijn dezelfde code | goed zo, met controle op het formaat |\n| bestemming: Land | value object als alleen naam of landcode telt | België is België | entity met associatie als het bureau per land gegevens beheert, zoals reisadvies |\n| hotel: Hotel | entity | twee hotels met dezelfde naam zijn verschillend; adres en sterren kunnen wijzigen | **associatie** `* naar 1`, geen attribuut |\n| maxAantalDeelnemers: Getal | primitief datatype | gewoon een getal zonder eigen regels | `int`, controle groter dan 0 in Reis |\n| reisleiders: NaamLijst | lijst van entities | een reisleider is een persoon met een eigen leven en andere reizen | klasse `Reisleider` met associatie `* naar 1..*` |\n\n```mermaid\nclassDiagram\ndirection LR\nclass Reis {\n  code: Reiscode\n  bestemming: Land\n  maxAantalDeelnemers: int\n}\nclass Hotel {\n  naam: String\n  adres: Adres\n}\nclass Reisleider {\n  naam: String\n}\nReis \"*\" -- \"1\" Hotel : verblijft in\nReis \"*\" -- \"1..*\" Reisleider : begeleidt\n```\nEen lijst van namen is geen goed attribuut: je kan twee leiders met dezelfde naam niet onderscheiden en niet opvragen welke reizen iemand begeleidt.",
+  "points": [
+   "Reis is een entity, met identiteit als argument",
+   "Hotel en Reisleider worden klassen met een associatie",
+   "Reiscode blijft een value object",
+   "Bij Land staat dat het van de context afhangt"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "**Oef M04.03.** Breid `Money` uit met `interest(percentage: double)`, die een jaar interest toevoegt. Respecteer de immutability. Hoe bereken je twee jaar?",
+  "model": "```java\nimport java.math.BigDecimal;\nimport java.math.RoundingMode;\nimport java.util.Currency;\nimport java.util.Objects;\n\npublic final class Money {\n    private final BigDecimal amount;\n    private final Currency currency;\n\n    public Money(BigDecimal amount, Currency currency) {\n        this.amount = amount.setScale(2, RoundingMode.HALF_UP);\n        this.currency = Objects.requireNonNull(currency);\n    }\n\n    public Money add(Money other) {\n        if (!currency.equals(other.currency)) {\n            throw new IllegalArgumentException(\"Verschillende munten\");\n        }\n        return new Money(amount.add(other.amount), currency);\n    }\n\n    /** Geeft een nieuw bedrag terug met één jaar interest erbij. percentage 3 betekent 3%. */\n    public Money interest(double percentage) {\n        BigDecimal factor = BigDecimal.ONE.add(\n            BigDecimal.valueOf(percentage).divide(BigDecimal.valueOf(100)));\n        return new Money(amount.multiply(factor), currency);\n    }\n\n    public BigDecimal getAmount() { return amount; }\n    public Currency getCurrency() { return currency; }\n\n    @Override\n    public boolean equals(Object o) {\n        if (this == o) return true;\n        if (o == null || getClass() != o.getClass()) return false;\n        Money money = (Money) o;\n        return amount.equals(money.amount) && currency.equals(money.currency);\n    }\n\n    @Override\n    public int hashCode() { return Objects.hash(amount, currency); }\n\n    @Override\n    public String toString() { return amount + \" \" + currency; }\n}\n```\n\nTwee jaar:\n```java\nMoney start = new Money(new BigDecimal(\"1000\"), Currency.getInstance(\"EUR\"));\nMoney naTweeJaar = start.interest(3).interest(3);   // 1060.90 EUR\n// start is nog altijd 1000.00 EUR\n```\nDe methode verandert `amount` niet, maar geeft een nieuw `Money` terug. Daarom kan je aanroepen aan elkaar rijgen. `BigDecimal` vermijdt afrondingsfouten van `double`. Met een klasse die intern `double` gebruikt, schrijf je `return new Money(amount * (1 + percentage / 100), currency);`.",
+  "points": [
+   "Returntype is `Money`, niet `void`",
+   "Er staat `return new Money(...)` en geen toekenning aan een attribuut",
+   "De munt gaat mee naar het nieuwe object",
+   "3 betekent 3%, dus delen door 100"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "Deze klasse moet een value object zijn. Geef alle fouten en verbeter.\n\n```java\npublic class Adres {\n    public String straat;\n    private String gemeente;\n\n    public Adres(String straat, String gemeente) {\n        this.straat = straat;\n        this.gemeente = gemeente;\n    }\n    public void verhuis(String straat) { this.straat = straat; }\n}\n```",
+  "model": "**Fouten**\n1. `straat` is `public`: iedereen kan ze wijzigen.\n2. De attributen zijn niet `final`.\n3. `verhuis` wijzigt het object. Wie hetzelfde adres deelt, verhuist mee.\n4. Geen controle in de constructor.\n5. Geen `equals` en `hashCode`: twee gelijke adressen zijn volgens Java verschillend.\n6. De klasse is niet `final`.\n\n```java\npublic record Adres(String straat, String gemeente) {\n    public Adres {\n        if (straat == null || straat.isBlank() || gemeente == null || gemeente.isBlank()) {\n            throw new IllegalArgumentException(\"straat en gemeente zijn verplicht\");\n        }\n    }\n    public Adres metStraat(String nieuweStraat) {\n        return new Adres(nieuweStraat, gemeente);\n    }\n}\n```\nVerhuizen is iets wat een **persoon** doet: `persoon.verhuis(nieuwAdres)` vervangt het hele adres.",
+  "points": [
+   "Minstens vijf fouten gevonden",
+   "Wijziging geeft een nieuw object terug",
+   "Controle in de constructor",
+   "Verhuizen hoort bij de entity Persoon"
+  ]
+ },
+ {
+  "type": "open",
+  "q": "Bepaal aggregaten, roots en repositories. *Een forum heeft onderwerpen. Een onderwerp heeft berichten. Een gesloten onderwerp krijgt geen nieuwe berichten. Elk bericht heeft een auteur (gebruiker). Gebruikers bestaan ook zonder berichten.*",
+  "model": "```mermaid\nclassDiagram\nnamespace Aggregaat_Onderwerp {\n  class Onderwerp {\n    <<aggregate root>>\n    titel: String\n    gesloten: boolean\n  }\n  class Bericht {\n    tekst: String\n    geplaatstOp: DateTime\n  }\n}\nnamespace Aggregaat_Gebruiker {\n  class Gebruiker {\n    <<aggregate root>>\n    naam: String\n  }\n}\nOnderwerp \"1\" *-- \"*\" Bericht\nBericht \"*\" -- \"1\" Gebruiker : auteur\n```\n- **Onderwerp** is root van zijn berichten. De regel over gesloten onderwerpen gaat over beide, dus plaats je een bericht via `onderwerp.plaatsBericht(tekst, auteur)`.\n- **Gebruiker** is een eigen aggregaat: hij leeft los van berichten en wordt door veel onderwerpen gebruikt.\n- **Repositories**: `OnderwerpRepository` en `GebruikerRepository`. Geen `BerichtRepository`.\n- Bericht verwijst naar Gebruiker. Dat mag, want Gebruiker is een root.",
+  "points": [
+   "Onderwerp is root en Bericht zit erin",
+   "Gebruiker is een apart aggregaat, met reden",
+   "Precies twee repositories",
+   "De regel over gesloten onderwerpen staat bij de root"
+  ]
+ }
+]

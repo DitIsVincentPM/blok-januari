@@ -1,0 +1,84 @@
+[
+ {
+  "type": "open",
+  "q": "Leg luidop uit: wat is het verschil tussen DOM en StAX, en wanneer kies je welk?",
+  "model": "\"DOM leest het hele document in en bouwt een boom in het geheugen. Ik kan dan vrij navigeren en elementen opvragen, maar een groot bestand kost veel geheugen. StAX houdt het document niet in het geheugen: ik loop er van boven naar onder door en vraag telkens het volgende event op, bijvoorbeeld een start-tag of tekst. Dat is een pull API. Voor grote bestanden kies ik StAX, voor kleine bestanden waarin ik wil navigeren DOM.\"",
+  "points": [
+   "Boom in het geheugen tegenover stroom van events",
+   "Pull: de code vraagt zelf het volgende event",
+   "Keuze gekoppeld aan bestandsgrootte en navigatie"
+  ]
+ },
+ {
+  "type": "mc",
+  "q": "Welke uitspraken kloppen?",
+  "options": [
+   "Een valid document is altijd ook well-formed",
+   "Een well-formed document is altijd ook valid",
+   "Een XML-schema kan vastleggen hoeveel keer een element voorkomt",
+   "Een XML-document mag meerdere root-elementen hebben"
+  ],
+  "answer": [
+   0,
+   2
+  ],
+  "why": "Valid is strenger: eerst moet de syntax kloppen, daarna de regels van het schema. Een schema legt onder andere aantallen vast via `minOccurs` en `maxOccurs`. Er is altijd exact één root-element."
+ },
+ {
+  "type": "mc",
+  "q": "Een klasse heeft de properties `titel`, `genre` en `prijs`. `genre` heeft `@XmlAttribute`, `prijs` heeft `@XmlElement(name = \"verkoop-prijs\")`. Wat is de juiste `propOrder`?",
+  "options": [
+   "`{\"titel\", \"genre\", \"prijs\"}`",
+   "`{\"titel\", \"verkoop-prijs\"}`",
+   "`{\"titel\", \"prijs\"}`",
+   "`{\"genre\", \"titel\", \"verkoop-prijs\"}`"
+  ],
+  "answer": [
+   2
+  ],
+  "why": "`propOrder` gebruikt de Java-namen van de properties, niet de tagnamen, en bevat enkel elementen. Attributen hebben geen volgorde en horen er niet in."
+ },
+ {
+  "type": "open",
+  "q": "Waarom heb je voor `LocalDate` een adapter nodig, zowel bij JAXB als bij Gson? Schrijf de twee.",
+  "model": "Beide libraries weten niet hoe ze `LocalDate` als tekst moeten schrijven en teruglezen. Gson zou via reflection aan de private velden moeten, wat op recente Java-versies geblokkeerd is. Ik doe de omzetting dus zelf met `toString()` en `LocalDate.parse()`.\n\n```java\npublic class LocalDateXmlAdapter extends XmlAdapter<String, LocalDate> {\n    @Override public LocalDate unmarshal(String tekst) { return LocalDate.parse(tekst); }\n    @Override public String marshal(LocalDate datum)   { return datum.toString(); }\n}\n```\n\n```java\npublic class LocalDateGsonAdapter extends TypeAdapter<LocalDate> {\n    @Override public void write(JsonWriter w, LocalDate d) throws IOException { w.value(d.toString()); }\n    @Override public LocalDate read(JsonReader r) throws IOException { return LocalDate.parse(r.nextString()); }\n}\n```\n\nDe XML-adapter koppel ik met `@XmlJavaTypeAdapter` boven de setter, de Gson-adapter registreer ik met `registerTypeAdapter` op de `GsonBuilder`.",
+  "points": [
+   "`XmlAdapter<String, LocalDate>` met `marshal` en `unmarshal`",
+   "`TypeAdapter<LocalDate>` met `write` en `read`",
+   "Weet waar je elke adapter koppelt"
+  ]
+ },
+ {
+  "type": "mc",
+  "q": "Waarom heeft JAXB een constructor zonder parameters nodig en Gson volgens de slides niet?",
+  "options": [
+   "JAXB maakt eerst een leeg object en vult het daarna op, Gson kan een object ook zonder constructor aanmaken",
+   "JAXB roept bij het marshallen de constructor op om de volgorde van de tags te bepalen",
+   "Gson zoekt zelf de constructor met de meeste parameters en geeft daar de JSON-waarden aan door",
+   "JAXB heeft de constructor nodig om de annotaties van de klasse te kunnen inlezen"
+  ],
+  "answer": [
+   0
+  ],
+  "why": "Bij unmarshallen instantieert JAXB het object via de lege constructor en roept dan de setters op. Gson vult de velden rechtstreeks en redt zich zonder lege constructor."
+ },
+ {
+  "type": "open",
+  "q": "Wat is hier fout, en wat gebeurt er?\n```java\nwriter.writeStartElement(\"boek\");\nwriter.writeStartElement(\"titel\");\nwriter.writeCharacters(\"Dune\");\nwriter.writeEndElement();\nwriter.writeAttribute(\"genre\", \"FANTASY\");\nwriter.writeEndElement();\n```",
+  "model": "Een attribuut hoort in de start-tag `<boek ...>`. Zodra je een child-element begint, is die start-tag afgesloten. `writeAttribute` gooit dan een `XMLStreamException`. Oplossing: `writeAttribute(\"genre\", \"FANTASY\")` meteen na `writeStartElement(\"boek\")`.",
+  "points": [
+   "Attribuut moet meteen na de start-tag",
+   "Gevolg is een `XMLStreamException`"
+  ]
+ },
+ {
+  "type": "fill",
+  "q": "Met welke annotatie geef je bij Gson een veld een andere naam in de JSON?",
+  "accept": [
+   "@SerializedName",
+   "SerializedName",
+   "@SerializedName(\"naam\")"
+  ],
+  "why": "`@SerializedName(\"breedte\")` boven het veld. Bij JAXB doe je dat met `@XmlElement(name = ...)`."
+ }
+]
